@@ -1,0 +1,47 @@
+id: db_one_arm_row
+name: Remo con mancuerna a una mano
+aliases: [One-arm dumbbell row]
+equipment: [dumbbells, flatBench]
+loading: single
+pattern: horizontalPull
+compound: true
+unilateral: true
+muscles:
+  primary: [lats, upperBack]
+  secondary: [biceps, rearDelts]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: extensión}
+    - {joint: escápula, action: retracción}
+    - {joint: codo, action: flexión}
+  resistance_profile: Más difícil arriba, con el codo atrás y la mancuerna junto a la cadera.
+prescription:
+  rep_range: [8, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Rodilla y mano del mismo lado sobre el banco; espalda paralela al suelo.
+    - La mancuerna cuelga bajo el hombro con el brazo extendido.
+  execution:
+    - Lleva el codo hacia la cadera, no hacia arriba.
+    - Baja hasta estirar por completo el brazo y sentir el dorsal estirado.
+  cues: [Codo al bolsillo, Pecho quieto, Estira abajo]
+  common_faults:
+    - id: torso_rotation
+      description: Girar el tronco para subir la mancuerna.
+      risk: La espalda baja compensa y el dorsal trabaja menos.
+      correction: Mantén el pecho paralelo al suelo; baja el peso.
+    - id: partial_rom
+      description: No subir el codo hasta la altura del tronco o no estirar abajo.
+      risk: Menos estímulo.
+      correction: Completa ambos extremos del recorrido.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 80}
+  faults:
+    - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 100, message: Lleva el codo más atrás.}
+    - {id: partial_rom, phase: rest, angle: elbow, when: below, deg: 145, message: Estira el brazo por completo abajo.}
+  thresholds_provisional: true
+evidence_note: >-
+  Remo básico para casa; el apoyo en el banco reduce la carga lumbar.
+  La rotación del tronco no se puede medir bien de perfil, así que se corrige con la técnica.

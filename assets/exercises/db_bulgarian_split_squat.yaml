@@ -1,0 +1,46 @@
+id: db_bulgarian_split_squat
+name: Sentadilla búlgara
+aliases: [Bulgarian split squat, Rear-foot-elevated split squat]
+equipment: [dumbbells, flatBench]
+loading: pair
+pattern: lunge
+compound: true
+unilateral: true
+muscles:
+  primary: [quads, glutes]
+biomechanics:
+  joint_actions:
+    - {joint: rodilla delantera, action: extensión}
+    - {joint: cadera delantera, action: extensión}
+  resistance_profile: Más difícil abajo, con la rodilla trasera cerca del suelo.
+prescription:
+  rep_range: [6, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Empeine del pie trasero sobre el banco; pie delantero a un paso largo.
+    - Una mancuerna en cada mano (hasta 22 kg en total con tu equipo).
+  execution:
+    - Baja recto hasta que la rodilla trasera casi toque el suelo.
+    - Sube empujando con el pie delantero.
+    - Tronco más vertical = más cuádriceps; algo inclinado = más glúteo.
+  cues: [Baja recto, Rodilla sigue al pie, Empuja con el talón delantero]
+  common_faults:
+    - id: shallow_depth
+      description: Recorrido corto.
+      risk: Menos estímulo.
+      correction: Baja hasta casi tocar el suelo con la rodilla trasera.
+    - id: knee_caves
+      description: La rodilla delantera se va hacia adentro.
+      risk: Estrés en la rodilla.
+      correction: Alinea la rodilla con el segundo dedo del pie.
+vision:
+  camera_view: lateral
+  rep: {angle: knee, rest_deg: 165, turn_deg: 90}
+  faults:
+    - {id: shallow_depth, phase: turn, angle: knee, when: above, deg: 105, message: Baja más con la pierna delantera.}
+  thresholds_provisional: true
+easier: [db_goblet_squat, db_reverse_lunge]
+evidence_note: >-
+  Al trabajar una pierna a la vez, la carga relativa por pierna es mucho mayor:
+  la mejor opción de pierna con mancuernas ligeras.

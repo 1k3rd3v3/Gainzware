@@ -1,0 +1,35 @@
+id: db_incline_curl
+name: Curl inclinado
+aliases: [Incline dumbbell curl]
+equipment: [dumbbells, inclineBench]
+loading: pair
+pattern: elbowFlexion
+compound: false
+unilateral: false
+muscles:
+  primary: [biceps]
+biomechanics:
+  joint_actions:
+    - {joint: codo, action: flexión con el hombro extendido}
+  resistance_profile: Más difícil abajo; el bíceps trabaja estirado porque el brazo queda detrás del tronco.
+prescription:
+  rep_range: [8, 15]
+  target_rir: 1
+technique:
+  setup:
+    - Recostado en un banco a 45–60°, brazos colgando por detrás del tronco.
+  execution:
+    - Sube sin adelantar los codos.
+    - Baja hasta estirar por completo.
+  cues: [Brazos colgando atrás, Estira completo]
+  common_faults:
+    - id: elbow_drift
+      description: Los codos se van hacia adelante.
+      risk: Se pierde el estiramiento que da sentido al ejercicio.
+      correction: Deja los brazos colgando y baja el peso.
+easier: [db_curl]
+sources:
+  - {citation: "Pedrosa GF, et al. (2022). Partial range of motion training elicits favorable improvements in muscular adaptations when carried out at long muscle lengths. Eur J Sport Sci 22(8):1250-1260.", verified: false}
+evidence_note: >-
+  Entrenar el músculo en posiciones estiradas muestra resultados favorables en varios estudios
+  (la cita es de extensión de rodilla, no de bíceps: la extrapolación es una hipótesis).

@@ -1,0 +1,34 @@
+id: db_chest_supported_row
+name: Remo con pecho apoyado
+aliases: [Chest-supported dumbbell row]
+equipment: [dumbbells, inclineBench]
+loading: pair
+pattern: horizontalPull
+compound: true
+unilateral: false
+muscles:
+  primary: [upperBack, lats]
+  secondary: [rearDelts, biceps]
+biomechanics:
+  joint_actions:
+    - {joint: escápula, action: retracción}
+    - {joint: hombro, action: extensión}
+    - {joint: codo, action: flexión}
+  resistance_profile: Más difícil arriba, con las escápulas juntas.
+prescription:
+  rep_range: [8, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Boca abajo sobre un banco a 30–45°, pecho apoyado, brazos colgando.
+  execution:
+    - Junta las escápulas y lleva los codos atrás.
+    - Baja hasta estirar los brazos y separar las escápulas.
+  cues: [Pecho pegado al banco, Junta escápulas, Estira abajo]
+  common_faults:
+    - id: chest_lifts
+      description: Despegar el pecho del banco para ayudarte.
+      risk: Impulso con la espalda baja.
+      correction: Baja el peso y mantén el pecho apoyado.
+easier: [db_one_arm_row]
+evidence_note: El apoyo del pecho elimina el impulso y la carga lumbar. Requiere banco ajustable.

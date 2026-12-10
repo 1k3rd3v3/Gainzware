@@ -1,0 +1,32 @@
+id: db_hip_thrust
+name: Hip thrust con mancuerna
+aliases: [Dumbbell hip thrust]
+equipment: [dumbbells, flatBench]
+loading: single
+pattern: hipExtension
+compound: true
+unilateral: false
+muscles:
+  primary: [glutes]
+  secondary: [hamstrings]
+biomechanics:
+  joint_actions:
+    - {joint: cadera, action: extensión}
+  resistance_profile: Más difícil arriba, con la cadera extendida.
+prescription:
+  rep_range: [10, 20]
+  target_rir: 2
+technique:
+  setup:
+    - Parte alta de la espalda apoyada en el banco, mancuerna sobre la cadera sujeta con las manos.
+    - Pies a la anchura de la cadera; las espinillas verticales arriba.
+  execution:
+    - Sube la cadera hasta alinear el tronco con los muslos.
+    - Aprieta glúteos un segundo arriba y baja controlando.
+  cues: [Barbilla al pecho, Costillas abajo, Aprieta arriba]
+  common_faults:
+    - id: lumbar_hyperextension
+      description: Arquear la espalda baja arriba en vez de extender la cadera.
+      risk: Estrés lumbar y menos glúteo.
+      correction: Mete las costillas y mira al frente, no al techo.
+evidence_note: Útil en casa porque el glúteo trabaja con una sola mancuerna pesada.

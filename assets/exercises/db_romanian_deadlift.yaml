@@ -1,0 +1,49 @@
+id: db_romanian_deadlift
+name: Peso muerto rumano con mancuernas
+aliases: [Dumbbell Romanian deadlift, RDL]
+equipment: [dumbbells]
+loading: pair
+pattern: hinge
+compound: true
+unilateral: false
+muscles:
+  primary: [hamstrings, glutes]
+  secondary: [upperBack]
+biomechanics:
+  joint_actions:
+    - {joint: cadera, action: extensión con rodillas casi fijas}
+  resistance_profile: Más difícil abajo, con los isquiotibiales estirados.
+prescription:
+  rep_range: [8, 12]
+  target_rir: 2
+technique:
+  setup:
+    - De pie, mancuernas frente a los muslos, rodillas ligeramente flexionadas.
+  execution:
+    - Lleva la cadera hacia atrás manteniendo la espalda neutra; las mancuernas bajan pegadas a las piernas.
+    - Baja hasta sentir estiramiento fuerte en los isquiotibiales (habitualmente a media espinilla).
+    - Sube empujando la cadera hacia adelante.
+  cues: [Cadera atrás, Espalda larga, Mancuernas pegadas]
+  common_faults:
+    - id: rounded_back
+      description: Redondear la espalda baja.
+      risk: Estrés en la columna lumbar.
+      correction: Baja solo hasta donde mantengas la espalda neutra.
+    - id: squatting
+      description: Doblar mucho las rodillas.
+      risk: Se convierte en sentadilla y los isquiotibiales se estiran menos.
+      correction: Rodillas casi fijas; el movimiento es de cadera.
+    - id: partial_rom
+      description: Bajar muy poco.
+      risk: Se pierde el estiramiento.
+      correction: Baja hasta el estiramiento con la espalda neutra.
+vision:
+  camera_view: lateral
+  rep: {angle: hip, rest_deg: 170, turn_deg: 95}
+  faults:
+    - {id: partial_rom, phase: turn, angle: hip, when: above, deg: 115, message: Lleva la cadera más atrás.}
+    - {id: squatting, phase: whole, angle: knee, when: below, deg: 140, message: Rodillas más estiradas; es un movimiento de cadera.}
+  thresholds_provisional: true
+evidence_note: >-
+  La visión NO puede detectar la espalda redondeada: el modelo de pose no tiene puntos
+  en la columna. Ese fallo depende de tu técnica y del espejo, no de la app.

@@ -1,0 +1,57 @@
+id: db_flat_press
+name: Press de banca plano con mancuernas
+aliases: [Dumbbell bench press]
+equipment: [dumbbells, flatBench]
+loading: pair
+pattern: horizontalPush
+compound: true
+unilateral: false
+muscles:
+  primary: [chest]
+  secondary: [triceps, frontDelts]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: aducción horizontal}
+    - {joint: codo, action: extensión}
+  resistance_profile: >-
+    Más difícil abajo, donde el brazo queda más lejos de la vertical del hombro;
+    casi sin tensión arriba con los brazos extendidos.
+prescription:
+  rep_range: [6, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Siéntate en el extremo del banco con las mancuernas sobre los muslos y recuéstate llevándolas al pecho.
+    - Junta las escápulas y bájalas; mantenlas así toda la serie.
+    - Pies firmes en el suelo; ligero arco natural en la espalda baja.
+  execution:
+    - Baja controlando hasta que las mancuernas queden a la altura del pecho y sientas estiramiento.
+    - Codos a unos 45–60° del tronco, no pegados ni a 90°.
+    - Empuja hacia arriba y ligeramente hacia adentro sin chocar las mancuernas.
+  cues: [Escápulas en el bolsillo trasero, Baja hasta estirar el pecho, Antebrazos verticales]
+  common_faults:
+    - id: partial_rom
+      description: Bajar solo hasta la mitad del recorrido.
+      risk: Menos estímulo en la parte más estirada del pecho.
+      correction: Baja hasta que las mancuernas queden a la altura del pecho; reduce el peso si hace falta.
+    - id: elbows_flared
+      description: Codos abiertos a 90° del tronco.
+      risk: Más carga sobre la parte frontal del hombro.
+      correction: Cierra los codos a 45–60°, como una flecha y no una T.
+    - id: scapulae_lost
+      description: Los hombros se despegan del banco al empujar.
+      risk: Menos estabilidad y más estrés en el hombro.
+      correction: Vuelve a juntar las escápulas antes de cada repetición.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 160, turn_deg: 85}
+  faults:
+    - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 105, message: Baja más; te quedaste a medio recorrido.}
+  thresholds_provisional: true
+harder: [db_incline_press]
+easier: [push_up]
+sources:
+  - {citation: "Schoenfeld BJ, et al. (2021). Loading recommendations for muscle strength, hypertrophy, and local endurance. Sports 9(2):32.", verified: false}
+evidence_note: >-
+  Ejercicio básico de empuje horizontal. Las mancuernas permiten más recorrido que la barra.
+  La apertura de codos recomendada es práctica habitual, no un umbral demostrado.

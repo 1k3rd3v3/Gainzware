@@ -1,0 +1,37 @@
+id: db_seated_shoulder_press
+name: Press de hombro sentado con mancuernas
+aliases: [Seated dumbbell shoulder press]
+equipment: [dumbbells, flatBench]
+loading: pair
+pattern: verticalPush
+compound: true
+unilateral: false
+muscles:
+  primary: [frontDelts]
+  secondary: [sideDelts, triceps]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: flexión/abducción}
+    - {joint: codo, action: extensión}
+  resistance_profile: Más difícil abajo, con las mancuernas a la altura de las orejas.
+prescription:
+  rep_range: [6, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Sentado con el tronco erguido; si el banco tiene respaldo, úsalo.
+    - Mancuernas a la altura de los hombros, codos ligeramente adelante del tronco.
+  execution:
+    - Empuja hasta casi extender los codos sin arquear la espalda.
+    - Baja controlando hasta la altura de las orejas o un poco más.
+  cues: [Costillas abajo, Codos ligeramente al frente, Empuja hacia el techo]
+  common_faults:
+    - id: excessive_arch
+      description: Arquear mucho la espalda baja para empujar.
+      risk: Estrés lumbar; se convierte en un press inclinado.
+      correction: Aprieta el abdomen y baja el peso.
+    - id: partial_rom
+      description: No bajar de la altura de la frente.
+      risk: Menos estímulo.
+      correction: Baja al menos hasta las orejas.
+evidence_note: Empuje vertical básico; el deltoide anterior es el motor principal.

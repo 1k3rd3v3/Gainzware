@@ -1,0 +1,32 @@
+id: db_reverse_lunge
+name: Zancada hacia atrás
+aliases: [Reverse lunge]
+equipment: [dumbbells]
+loading: pair
+pattern: lunge
+compound: true
+unilateral: true
+muscles:
+  primary: [quads, glutes]
+biomechanics:
+  joint_actions:
+    - {joint: rodilla delantera, action: extensión}
+    - {joint: cadera delantera, action: extensión}
+  resistance_profile: Más difícil abajo.
+prescription:
+  rep_range: [8, 12]
+  target_rir: 2
+technique:
+  setup:
+    - De pie con una mancuerna en cada mano.
+  execution:
+    - Da un paso largo hacia atrás y baja hasta que la rodilla trasera casi toque el suelo.
+    - Vuelve empujando con el pie delantero.
+  cues: [Paso largo, Baja recto, Empuja con el pie de adelante]
+  common_faults:
+    - id: knee_caves
+      description: La rodilla delantera se va hacia adentro.
+      risk: Estrés en la rodilla.
+      correction: Alinea la rodilla con el pie.
+harder: [db_bulgarian_split_squat]
+evidence_note: Más estable que la zancada hacia adelante y más suave para la rodilla; buena preparación para la búlgara.

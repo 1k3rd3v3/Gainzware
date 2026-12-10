@@ -1,0 +1,13 @@
+/// Motor de decisiones de Gainzware: Dart puro, sin Flutter ni I/O.
+/// Importa solo este archivo desde fuera del motor.
+library;
+
+export 'bodyweight.dart';
+export 'e1rm.dart';
+export 'evidence.dart';
+export 'explanation.dart';
+export 'models.dart';
+export 'nutrition.dart';
+export 'progression.dart';
+export 'stats.dart';
+export 'volume.dart';

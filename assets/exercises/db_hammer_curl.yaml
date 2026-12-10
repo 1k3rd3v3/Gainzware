@@ -1,0 +1,33 @@
+id: db_hammer_curl
+name: Curl martillo
+aliases: [Hammer curl]
+equipment: [dumbbells]
+loading: pair
+pattern: elbowFlexion
+compound: false
+unilateral: false
+muscles:
+  primary: [biceps]
+biomechanics:
+  joint_actions:
+    - {joint: codo, action: flexión con agarre neutro}
+  resistance_profile: Más difícil a mitad del recorrido.
+prescription:
+  rep_range: [8, 15]
+  target_rir: 1
+technique:
+  setup:
+    - De pie, palmas enfrentadas (como sujetando un martillo).
+  execution:
+    - Sube doblando los codos sin moverlos de su sitio.
+    - Baja controlando hasta extender.
+  cues: [Pulgares al hombro, Codos quietos]
+  common_faults:
+    - id: body_swing
+      description: Balancear el tronco.
+      risk: Impulso en vez de músculo.
+      correction: Baja el peso.
+harder: [db_curl]
+evidence_note: >-
+  El agarre neutro aumenta la participación del braquial y el braquiorradial
+  (que este modelo agrupa con el bíceps).

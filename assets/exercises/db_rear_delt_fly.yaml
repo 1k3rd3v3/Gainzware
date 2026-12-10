@@ -1,0 +1,32 @@
+id: db_rear_delt_fly
+name: Pájaros (deltoide posterior)
+aliases: [Rear delt fly, Reverse fly]
+equipment: [dumbbells]
+loading: pair
+pattern: shoulderHorizontalAbduction
+compound: false
+unilateral: false
+muscles:
+  primary: [rearDelts]
+  secondary: [upperBack]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: abducción horizontal}
+  resistance_profile: Más difícil arriba, con los brazos abiertos a la altura del tronco.
+prescription:
+  rep_range: [12, 20]
+  target_rir: 1
+technique:
+  setup:
+    - Inclinado hacia adelante con la espalda recta (o sentado en el borde del banco con el pecho sobre los muslos).
+    - Brazos colgando, codos ligeramente flexionados.
+  execution:
+    - Abre los brazos hacia los lados hasta la línea del tronco.
+    - Baja controlando.
+  cues: [Abre en arco, Hombros lejos de las orejas, Sin impulso]
+  common_faults:
+    - id: body_swing
+      description: Levantar el tronco para impulsar las mancuernas.
+      risk: El deltoide trabaja menos.
+      correction: Mantén el tronco quieto; baja el peso.
+evidence_note: El deltoide posterior suele quedarse atrás con solo remos; este aislamiento lo cubre.

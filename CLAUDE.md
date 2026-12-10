@@ -4,7 +4,30 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del proyecto
 
-Gainzware: app Android **personal** (un solo usuario) para entrenamiento de hipertrofia, con un motor de decisiones y visión artificial on-device. Proyecto recién creado con `flutter create` (Flutter 3.50 / Dart 3.14, solo plataforma Android, org `dev.gainzware`). `lib/` todavía tiene la app de ejemplo; la estructura de "Arquitectura objetivo" aún no existe.
+Gainzware: app Android **personal** (un solo usuario) para entrenamiento de hipertrofia, con un motor de decisiones y visión artificial on-device. Proyecto recién creado con `flutter create` (Flutter 3.50 / Dart 3.14, solo plataforma Android, org `dev.gainzware`). El **motor v1** ya existe en `lib/engine/`:
+- e1RM, progresión, volumen, tendencia de peso, TDEE adaptativo y calorías;
+- tests en `test/engine/`;
+- fundamento de cada regla en `docs/science/motor-v1.md`.
+
+La **capa de datos** ya existe en `lib/data/`:
+- base cifrada con Drift;
+- series como eventos append-only, peso y comida;
+- repositorios que entregan los modelos del motor;
+- tests en `test/data/` y un test de integración que corre dentro de Android (`integration_test/`).
+
+La **exportación cifrada** también existe en `lib/data/backup.dart` (ADR 0003):
+- código de recuperación de 120 bits;
+- AES-256-GCM;
+- restaurar = fusionar sin duplicados, reportando conflictos.
+
+Falta su parte de UI: mostrar y obligar a anotar el código, guardar o compartir el archivo fuera del teléfono, y recordar exportar.
+
+La **biblioteca de ejercicios** existe en `assets/exercises/*.yaml`; su lector y validador está en `lib/library/` y el formato en `docs/biblioteca-ejercicios.md`.
+- 21 ejercicios, 7 de ellos con configuración de visión.
+- Todos los umbrales son provisionales y todas las citas están sin verificar.
+- Los tests garantizan que con el equipo de casa se cubren todos los músculos.
+
+`main.dart` sigue siendo la app de ejemplo: todavía no hay UI ni visión. Las descargas y la gestión del descanso quedan para el motor v2.
 
 ## Cómo trabajar con el usuario (obligatorio)
 
@@ -24,15 +47,27 @@ El usuario es novato en programación. Le interesa más aprender a decidir, gest
 4. **Interfaz:** oscura, con animaciones suaves, densa en datos y explicativa para principiantes. Ni un minimalismo que oculte datos ni un glassmorphism recargado.
 
 Contexto que condiciona el alcance:
-- Equipo actual: solo mancuernas y banco; gimnasio comercial en unos meses. La biblioteca y la visión empiezan por ejercicios de mancuerna y banco. La detección de máquinas y agarres en máquina queda para después.
+- Equipo actual: banco y un par de mancuernas ajustables. Maneral de 2 kg; discos 4×2 kg, 8×1 kg y 4×0.5 kg.
+  - Con el par: 2–11 kg por mancuerna, en pasos de 1 kg.
+  - Con todos los discos en una sola: 2–20 kg.
+  - `LoadLadder.fromAdjustableDumbbells` calcula esto.
+  - El tren inferior se queda corto de carga, así que conviene priorizar ejercicios a una pierna.
+  - Gimnasio comercial en unos meses. La biblioteca y la visión empiezan por ejercicios de mancuerna y banco. La detección de máquinas y agarres en máquina queda para después.
 - Dispositivos: Motorola Edge 60 Fusion (Android), Galaxy Fit 3 y báscula Xiaomi. No hay iPhone.
+- **El Motorola está administrado por un tercero**: las Opciones de desarrollador están bloqueadas, así que no hay adb ni `flutter run` en él. No intentes saltarte esa restricción. El desarrollo se hace con tests y con el emulador de Android (la webcam de la Mac sirve como cámara virtual). Las métricas de rendimiento (fps) solo valen si se miden en hardware real.
+- Como un administrador podría borrar el teléfono a distancia, el criterio de "0 pérdidas de datos" exige además una **exportación o respaldo cifrado** fuera del dispositivo.
 - El usuario es muy delgado y le cuesta subir de peso. Por eso el **superávit calórico y la tendencia de peso son entradas de primera clase del motor**, no un extra.
 - Los datos personales del usuario (edad, peso, medidas, fotos) **no** van en este archivo ni en el repo. Viven en la base de datos cifrada de la app.
 
 ## Stack (cada punto debe tener su ADR)
 
 - **Flutter (Dart), Android primero.** Se eligió frente a Angular/Ionic porque un WebView rinde mal en visión en tiempo real y en segundo plano. Se eligió frente a Kotlin nativo porque el mismo código sirve después para la vista en computadora (web/desktop) y para iOS.
-- **Base local:** SQLite con Drift, cifrada con SQLCipher. Es la fuente de verdad. No hay backend en el MVP.
+- **Base local:** Drift sobre SQLite3 Multiple Ciphers (no SQLCipher: `sqlcipher_flutter_libs` llegó a fin de vida), activado con `hooks.user_defines` en `pubspec.yaml` (ADR 0002). Es la fuente de verdad; no hay backend en el MVP.
+  - La llave vive en el Keystore.
+  - `configureConnection` aplica la llave y luego verifica que el motor sea sqlite3mc: sin esa verificación, SQLite normal ignoraría la llave en silencio.
+  - Las bases en memoria no se pueden cifrar, así que los tests usan archivos temporales.
+  - `android:allowBackup="false"`, porque un respaldo restaurado no traería la llave.
+- **Dependencias:** se fijan versiones exactas con al menos ~2 semanas publicadas, revisadas en pub.dev (no confíes en lo que recuerdes: varios paquetes cambiaron o se discontinuaron).
 - **Pose:** ML Kit Pose Detection on-device (33 puntos). Si no alcanza los criterios de precisión, evaluar MediaPipe Pose Landmarker (modelos full/heavy) mediante un canal nativo. Hay que validarlo con un prototipo antes de construir encima.
 - **Salud:** Health Connect, con el paquete `health`.
   - Google Fit está deprecado: no integrarlo.
@@ -71,8 +106,10 @@ Principios que cruzan varios módulos:
 - **El RPE es subjetivo.** La visión nunca "mide" RPE. El RIR estimado por visión (pérdida de velocidad) se muestra como estimación con margen de error y se calibra con el RIR que reporta el usuario.
 - **Offline-first sin pérdida de datos.**
   - Cada serie se guarda como evento append-only (UUID y timestamp) en cuanto se completa.
-  - Editar = crear un evento nuevo.
-  - Se escribe en disco antes de actualizar la UI.
+  - Editar = crear un evento nuevo con `supersedes`; borrar = un evento con `isDeletion`. La columna `supersedes` es única, así que dos ediciones de la misma versión producen un error explícito.
+  - Se escribe en disco antes de actualizar la UI (`synchronous = FULL`).
+  - Las fechas se guardan en UTC y los repositorios las devuelven en hora local.
+  - Los datos se validan con los constructores del motor antes de escribir, y además con `CHECK` y llaves foráneas en SQL.
 - **Privacidad.**
   - Nunca persistir video: solo landmarks y métricas.
   - Quitar EXIF de las fotos de progreso.
@@ -110,7 +147,10 @@ flutter analyze                                   # lint; debe quedar sin issues
 flutter test                                      # todos los tests
 flutter test test/engine/e1rm_test.dart           # un archivo de tests
 flutter test --plain-name "nombre del test"       # un test por nombre
-flutter run                                       # ejecutar en el Motorola conectado por USB (depuración USB activada)
+dart run build_runner build                       # regenerar código de Drift tras cambiar tablas (lib/data/*.g.dart se versiona)
+flutter test integration_test -d emulator-5554    # tests que corren dentro de Android (Keystore y cifrado reales)
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_37.0 &   # arrancar el emulador (cámara trasera = webcam de la Mac)
+flutter run                                       # ejecutar en el emulador
 flutter doctor                                    # diagnosticar el entorno
 ```
 

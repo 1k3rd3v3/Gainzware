@@ -1,0 +1,40 @@
+id: db_incline_press
+name: Press inclinado con mancuernas
+aliases: [Incline dumbbell press]
+equipment: [dumbbells, inclineBench]
+loading: pair
+pattern: horizontalPush
+compound: true
+unilateral: false
+muscles:
+  primary: [chest, frontDelts]
+  secondary: [triceps]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: flexión y aducción horizontal}
+    - {joint: codo, action: extensión}
+  resistance_profile: Más difícil abajo, con el pecho estirado; se alivia al extender los brazos.
+prescription:
+  rep_range: [6, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Banco a 30–45°; más inclinación pasa el trabajo al hombro.
+    - Escápulas juntas y abajo, pies firmes.
+  execution:
+    - Baja hasta la parte alta del pecho con los codos a 45–60°.
+    - Empuja hacia arriba siguiendo la línea de los hombros.
+  cues: [Pecho alto, Baja a la clavícula, No choques las mancuernas]
+  common_faults:
+    - id: bench_too_steep
+      description: Banco a más de 45°.
+      risk: Se convierte en un press de hombro y el pecho trabaja menos.
+      correction: Baja el respaldo a 30–45°.
+    - id: partial_rom
+      description: Recorrido corto.
+      risk: Menos estímulo en la posición estirada.
+      correction: Baja hasta sentir estiramiento en la parte alta del pecho.
+easier: [db_flat_press]
+evidence_note: >-
+  La inclinación orienta el trabajo hacia la porción clavicular del pecho.
+  Requiere banco ajustable.

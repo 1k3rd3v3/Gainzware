@@ -1,0 +1,38 @@
+id: db_overhead_triceps_extension
+name: Extensión de tríceps sobre la cabeza
+aliases: [Overhead triceps extension]
+equipment: [dumbbells]
+loading: single
+pattern: elbowExtension
+compound: false
+unilateral: false
+muscles:
+  primary: [triceps]
+biomechanics:
+  joint_actions:
+    - {joint: codo, action: extensión con el hombro flexionado}
+  resistance_profile: Más difícil abajo, con el tríceps estirado detrás de la cabeza.
+prescription:
+  rep_range: [10, 15]
+  target_rir: 2
+technique:
+  setup:
+    - Sentado o de pie, sujeta una mancuerna con ambas manos por encima de la cabeza.
+  execution:
+    - Baja la mancuerna detrás de la cabeza doblando solo los codos.
+    - Extiende los codos sin mover los brazos.
+  cues: [Codos al techo, Estira el tríceps abajo, Costillas abajo]
+  common_faults:
+    - id: elbows_flare
+      description: Los codos se abren mucho hacia los lados.
+      risk: Menos tensión en el tríceps y molestia en el codo.
+      correction: Mantén los codos apuntando al frente o al techo.
+    - id: excessive_arch
+      description: Arquear la espalda baja.
+      risk: Estrés lumbar.
+      correction: Aprieta el abdomen; hazlo sentado con respaldo.
+sources:
+  - {citation: "Maeo S, et al. (2023). Triceps brachii hypertrophy is substantially greater after elbow extension training performed in the overhead versus neutral arm position. Eur J Sport Sci 23(7):1240-1250.", verified: false}
+evidence_note: >-
+  Con el brazo por encima de la cabeza, la porción larga del tríceps trabaja estirada;
+  un estudio mostró mayor hipertrofia que la misma extensión con el brazo abajo.

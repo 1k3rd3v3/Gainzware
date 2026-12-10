@@ -1,0 +1,37 @@
+id: db_pullover
+name: Pullover con mancuerna
+aliases: [Dumbbell pullover]
+equipment: [dumbbells, flatBench]
+loading: single
+pattern: shoulderExtension
+compound: false
+unilateral: false
+muscles:
+  primary: [lats]
+  secondary: [chest, triceps]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: extensión}
+  resistance_profile: Más difícil con los brazos detrás de la cabeza (dorsal estirado); casi nula sobre el pecho.
+prescription:
+  rep_range: [10, 15]
+  target_rir: 2
+technique:
+  setup:
+    - Recostado en el banco, sujeta una mancuerna con ambas manos sobre el pecho, codos ligeramente flexionados.
+  execution:
+    - Lleva la mancuerna en arco detrás de la cabeza hasta sentir estiramiento.
+    - Regresa en arco hasta encima del pecho sin doblar más los codos.
+  cues: [Costillas abajo, Codos fijos, Arco largo]
+  common_faults:
+    - id: elbows_bend
+      description: Doblar los codos para bajar más.
+      risk: Se convierte en extensión de tríceps.
+      correction: Fija el ángulo del codo.
+    - id: rib_flare
+      description: Arquear la espalda y abrir las costillas al bajar.
+      risk: Estrés lumbar y falso recorrido.
+      correction: Aprieta el abdomen; baja solo hasta donde controles.
+evidence_note: >-
+  En casa no hay jalón ni dominadas con carga; el pullover es la opción para trabajar
+  el dorsal en extensión de hombro.

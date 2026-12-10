@@ -1,0 +1,52 @@
+id: db_goblet_squat
+name: Sentadilla goblet
+aliases: [Goblet squat]
+equipment: [dumbbells]
+loading: single
+pattern: squat
+compound: true
+unilateral: false
+muscles:
+  primary: [quads]
+  secondary: [glutes]
+biomechanics:
+  joint_actions:
+    - {joint: rodilla, action: extensión}
+    - {joint: cadera, action: extensión}
+  resistance_profile: Más difícil abajo, en la parte más profunda.
+prescription:
+  rep_range: [8, 15]
+  target_rir: 2
+technique:
+  setup:
+    - Sujeta una mancuerna vertical contra el pecho.
+    - Pies algo más abiertos que la cadera, puntas ligeramente hacia afuera.
+  execution:
+    - Baja entre las piernas con el pecho alto hasta que los muslos queden al menos paralelos al suelo.
+    - Rodillas en la dirección de las puntas de los pies.
+    - Sube empujando el suelo con todo el pie.
+  cues: [Pecho alto, Rodillas afuera, Todo el pie en el suelo]
+  common_faults:
+    - id: shallow_depth
+      description: No bajar hasta los muslos paralelos.
+      risk: Menos estímulo de cuádriceps y glúteo.
+      correction: Baja más; eleva los talones sobre un disco si te falta movilidad.
+    - id: knees_cave
+      description: Las rodillas se van hacia adentro.
+      risk: Estrés en la rodilla.
+      correction: Empuja las rodillas hacia afuera; se detecta mejor de frente.
+    - id: excessive_lean
+      description: El tronco se inclina mucho hacia adelante.
+      risk: Se convierte en un ejercicio de cadera y carga la espalda.
+      correction: Mantén la mancuerna pegada al pecho y el pecho alto.
+vision:
+  camera_view: lateral
+  rep: {angle: knee, rest_deg: 170, turn_deg: 85}
+  faults:
+    - {id: shallow_depth, phase: turn, angle: knee, when: above, deg: 100, message: Baja más; muslos al menos paralelos.}
+    - {id: excessive_lean, phase: whole, angle: trunkLean, when: above, deg: 45, message: Pecho más alto.}
+  thresholds_provisional: true
+harder: [db_bulgarian_split_squat]
+evidence_note: >-
+  Con 20 kg como máximo, la goblet se queda corta pronto para alguien de 1.78 m;
+  el motor extenderá repeticiones y luego sugerirá la sentadilla búlgara.

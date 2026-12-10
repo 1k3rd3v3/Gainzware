@@ -1,0 +1,39 @@
+id: push_up
+name: Flexiones
+aliases: [Push-up, Lagartijas]
+loading: bodyweight
+pattern: horizontalPush
+compound: true
+unilateral: false
+muscles:
+  primary: [chest]
+  secondary: [triceps, frontDelts, abs]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: aducción horizontal}
+    - {joint: codo, action: extensión}
+  resistance_profile: Más difícil abajo, con el pecho cerca del suelo.
+prescription:
+  rep_range: [8, 25]
+  target_rir: 2
+technique:
+  setup:
+    - Manos algo más abiertas que los hombros, cuerpo recto de la cabeza a los talones.
+    - Glúteos y abdomen apretados.
+  execution:
+    - Baja el pecho hasta casi tocar el suelo con los codos a unos 45°.
+    - Empuja manteniendo el cuerpo como una tabla.
+  cues: [Cuerpo de tabla, Pecho al suelo, Codos en flecha]
+  common_faults:
+    - id: hips_sag
+      description: La cadera se hunde o se eleva.
+      risk: Estrés en la zona lumbar y menos trabajo de pecho.
+      correction: Aprieta glúteos y abdomen; si no puedes, apoya las rodillas.
+    - id: partial_rom
+      description: No bajar lo suficiente.
+      risk: Menos estímulo.
+      correction: Pon un objeto bajo el pecho como referencia de profundidad.
+harder: [db_flat_press]
+evidence_note: >-
+  Con suficiente proximidad al fallo, las flexiones producen hipertrofia del pecho comparable
+  al press en principiantes. Útil cuando las mancuernas se quedan cortas.

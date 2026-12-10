@@ -35,6 +35,14 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  drift: 2.35.4
+  drift_flutter: 0.3.1
+  sqlite3: 3.9.2
+  flutter_secure_storage: 11.2.0
+  uuid: 4.6.0
+  path_provider: 2.1.6
+  cryptography: 2.9.0
+  yaml: 3.1.4
 
 dev_dependencies:
   flutter_test:
@@ -46,6 +54,10 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  drift_dev: 2.35.3
+  build_runner: 2.17.1
+  integration_test:
+    sdk: flutter
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -57,6 +69,8 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/exercises/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
@@ -88,3 +102,9 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Motor SQLite con cifrado (SQLite3 Multiple Ciphers). Ver docs/decisions/0002.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc

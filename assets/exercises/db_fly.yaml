@@ -1,0 +1,35 @@
+id: db_fly
+name: Aperturas con mancuernas
+aliases: [Dumbbell fly]
+equipment: [dumbbells, flatBench]
+loading: pair
+pattern: shoulderHorizontalAdduction
+compound: false
+unilateral: false
+muscles:
+  primary: [chest]
+  secondary: [frontDelts]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: aducción horizontal}
+  resistance_profile: Máxima abajo con el pecho estirado; casi nula arriba.
+prescription:
+  rep_range: [10, 15]
+  target_rir: 2
+technique:
+  setup:
+    - Recostado con las mancuernas arriba, palmas enfrentadas y codos ligeramente flexionados.
+  execution:
+    - Abre los brazos en arco hasta sentir estiramiento en el pecho sin pasar la línea del hombro.
+    - Cierra el arco como si abrazaras un árbol, sin cambiar el ángulo del codo.
+  cues: [Abraza un árbol, Codos fijos, Estira sin forzar]
+  common_faults:
+    - id: turns_into_press
+      description: Doblar y extender los codos en cada repetición.
+      risk: Se convierte en un press y el pecho pierde la tensión en el estiramiento.
+      correction: Fija el ángulo del codo y baja el peso.
+    - id: overstretch
+      description: Bajar los brazos muy por debajo del banco.
+      risk: Estrés en la parte frontal del hombro.
+      correction: Detente cuando los codos lleguen a la altura del banco.
+evidence_note: Aislamiento de pecho con máxima tensión en la posición estirada.

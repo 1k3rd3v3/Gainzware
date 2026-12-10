@@ -1,0 +1,30 @@
+id: db_weighted_crunch
+name: Crunch con mancuerna
+aliases: [Weighted crunch]
+equipment: [dumbbells]
+loading: single
+pattern: spinalFlexion
+compound: false
+unilateral: false
+muscles:
+  primary: [abs]
+biomechanics:
+  joint_actions:
+    - {joint: columna, action: flexión}
+  resistance_profile: Más difícil a mitad del recorrido.
+prescription:
+  rep_range: [10, 20]
+  target_rir: 1
+technique:
+  setup:
+    - Boca arriba con rodillas flexionadas, mancuerna sobre el pecho.
+  execution:
+    - Enrolla la columna acercando las costillas a la cadera.
+    - Baja controlando sin dejar caer la cabeza.
+  cues: [Costillas a la cadera, Exhala al subir]
+  common_faults:
+    - id: neck_pull
+      description: Tirar del cuello en vez de enrollar la columna.
+      risk: Molestia cervical.
+      correction: Mira al techo y piensa en acercar costillas y cadera.
+evidence_note: El recto abdominal se entrena como cualquier músculo, con carga progresiva y cerca del fallo.

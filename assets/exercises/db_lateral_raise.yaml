@@ -1,0 +1,48 @@
+id: db_lateral_raise
+name: Elevaciones laterales
+aliases: [Lateral raise]
+equipment: [dumbbells]
+loading: pair
+pattern: shoulderAbduction
+compound: false
+unilateral: false
+muscles:
+  primary: [sideDelts]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: abducción}
+  resistance_profile: Más difícil arriba, con el brazo horizontal; casi sin tensión abajo.
+prescription:
+  rep_range: [10, 20]
+  target_rir: 1
+technique:
+  setup:
+    - De pie, mancuernas a los lados, codos ligeramente flexionados.
+    - Tronco ligeramente inclinado hacia adelante.
+  execution:
+    - Sube los brazos hacia los lados hasta la altura de los hombros.
+    - Baja en 2–3 segundos sin balancearte.
+  cues: [Empuja hacia afuera, no hacia arriba, Meñique ligeramente alto, Sin impulso]
+  common_faults:
+    - id: body_swing
+      description: Usar el tronco para impulsar la mancuerna.
+      risk: El deltoide trabaja menos y la espalda baja sufre.
+      correction: Baja el peso; puedes apoyar el pecho en un banco inclinado.
+    - id: partial_rom
+      description: No llegar a la altura de los hombros.
+      risk: Se pierde la parte donde el ejercicio es más eficaz.
+      correction: Usa menos peso y llega a la horizontal.
+    - id: shrugging
+      description: Subir los hombros hacia las orejas.
+      risk: El trapecio toma el trabajo.
+      correction: Mantén los hombros abajo y lejos de las orejas.
+vision:
+  camera_view: frontal
+  rep: {angle: shoulderAbduction, rest_deg: 15, turn_deg: 85}
+  faults:
+    - {id: partial_rom, phase: turn, angle: shoulderAbduction, when: below, deg: 70, message: Sube hasta la altura del hombro.}
+    - {id: body_swing, phase: whole, angle: trunkLean, when: above, deg: 15, message: Te estás balanceando; baja el peso.}
+  thresholds_provisional: true
+evidence_note: >-
+  Aislamiento principal del deltoide lateral, que los empujes trabajan poco.
+  Con pesos ligeros, las repeticiones altas cerca del fallo son eficaces.
