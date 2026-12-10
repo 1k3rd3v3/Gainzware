@@ -44,7 +44,7 @@ technique:
       correction: Vuelve a juntar las escápulas antes de cada repetición.
 vision:
   camera_view: lateral
-  rep: {angle: elbow, rest_deg: 160, turn_deg: 85}
+  rep: {angle: elbow, rest_deg: 160, turn_deg: 85, concentric: toRest}
   faults:
     - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 105, message: Baja más; te quedaste a medio recorrido.}
   thresholds_provisional: true

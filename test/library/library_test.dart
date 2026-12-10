@@ -181,7 +181,7 @@ void main() {
         () => parse(yaml(vision: '''
 vision:
   camera_view: lateral
-  rep: {angle: elbow, rest_deg: 160, turn_deg: 55}
+  rep: {angle: elbow, rest_deg: 160, turn_deg: 55, concentric: toTurn}
   faults:
     - {id: no_existe, phase: turn, angle: elbow, when: above, deg: 75, message: m}
   thresholds_provisional: true
@@ -195,7 +195,7 @@ vision:
         () => parse(yaml(vision: '''
 vision:
   camera_view: lateral
-  rep: {angle: elbow, rest_deg: 160, turn_deg: 150}
+  rep: {angle: elbow, rest_deg: 160, turn_deg: 150, concentric: toTurn}
   thresholds_provisional: true
 ''')),
         throwsA(isA<LibraryFormatException>()),

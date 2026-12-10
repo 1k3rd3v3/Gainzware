@@ -37,7 +37,7 @@ technique:
       correction: Completa ambos extremos del recorrido.
 vision:
   camera_view: lateral
-  rep: {angle: elbow, rest_deg: 165, turn_deg: 80}
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 80, concentric: toTurn}
   faults:
     - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 100, message: Lleva el codo más atrás.}
     - {id: partial_rom, phase: rest, angle: elbow, when: below, deg: 145, message: Estira el brazo por completo abajo.}

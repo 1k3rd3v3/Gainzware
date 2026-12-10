@@ -27,7 +27,15 @@ La **biblioteca de ejercicios** existe en `assets/exercises/*.yaml`; su lector y
 - Todos los umbrales son provisionales y todas las citas están sin verificar.
 - Los tests garantizan que con el equipo de casa se cubren todos los músculos.
 
-`main.dart` sigue siendo la app de ejemplo: todavía no hay UI ni visión. Las descargas y la gestión del descanso quedan para el motor v2.
+El **prototipo de visión** existe (ADR 0004):
+- núcleo puro en `lib/vision/` (ángulos, filtro 1€, contador de reps con histéresis, fallos, tempo y pérdida de velocidad), probado con poses sintéticas en `test/vision/`;
+- adaptador de ML Kit en `lib/camera/`;
+- `main.dart` abre el laboratorio de visión (`lib/features/vision_lab/`), una herramienta de prueba y no la UI final.
+
+Falta validar la precisión con datos reales. Las descargas y la gestión del descanso quedan para el motor v2.
+
+- **Material:** en Flutter 3.50 se importa desde `package:material_ui/material_ui.dart`; `package:flutter/material.dart` está deprecado.
+- **Webcam en el emulador:** macOS debe dar permiso de cámara al proceso que lanza el emulador. Arráncalo desde Android Studio (Device Manager), no desde la terminal de Claude: así el permiso queda en Android Studio y no en Claude.
 
 ## Cómo trabajar con el usuario (obligatorio)
 

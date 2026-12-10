@@ -39,7 +39,7 @@ technique:
       correction: Baja hasta el estiramiento con la espalda neutra.
 vision:
   camera_view: lateral
-  rep: {angle: hip, rest_deg: 170, turn_deg: 95}
+  rep: {angle: hip, rest_deg: 170, turn_deg: 95, concentric: toRest}
   faults:
     - {id: partial_rom, phase: turn, angle: hip, when: above, deg: 115, message: Lleva la cadera más atrás.}
     - {id: squatting, phase: whole, angle: knee, when: below, deg: 140, message: Rodillas más estiradas; es un movimiento de cadera.}

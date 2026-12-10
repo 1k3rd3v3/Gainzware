@@ -1,0 +1,137 @@
+/// Adaptador: cámara → ML Kit Pose → `PoseFrame`. Es la única pieza que
+/// conoce ML Kit; si se cambia a MediaPipe, solo cambia este archivo.
+library;
+
+import 'dart:ui' show Size;
+
+import 'package:camera/camera.dart';
+import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
+
+import '../vision/vision.dart';
+
+class PoseCameraFrame {
+  const PoseCameraFrame({
+    required this.pose,
+    required this.imageSize,
+    required this.processing,
+  });
+
+  final PoseFrame pose;
+
+  /// Tamaño de la imagen ya rotada (en el que vienen las coordenadas).
+  final Size imageSize;
+
+  /// Cuánto tardó el modelo en este fotograma.
+  final Duration processing;
+}
+
+const _landmarks = {
+  (Side.left, BodyPoint.shoulder): PoseLandmarkType.leftShoulder,
+  (Side.left, BodyPoint.elbow): PoseLandmarkType.leftElbow,
+  (Side.left, BodyPoint.wrist): PoseLandmarkType.leftWrist,
+  (Side.left, BodyPoint.hip): PoseLandmarkType.leftHip,
+  (Side.left, BodyPoint.knee): PoseLandmarkType.leftKnee,
+  (Side.left, BodyPoint.ankle): PoseLandmarkType.leftAnkle,
+  (Side.right, BodyPoint.shoulder): PoseLandmarkType.rightShoulder,
+  (Side.right, BodyPoint.elbow): PoseLandmarkType.rightElbow,
+  (Side.right, BodyPoint.wrist): PoseLandmarkType.rightWrist,
+  (Side.right, BodyPoint.hip): PoseLandmarkType.rightHip,
+  (Side.right, BodyPoint.knee): PoseLandmarkType.rightKnee,
+  (Side.right, BodyPoint.ankle): PoseLandmarkType.rightAnkle,
+};
+
+class PoseCamera {
+  CameraController? controller;
+  late CameraDescription _camera;
+  final _detector = PoseDetector(
+    options: PoseDetectorOptions(
+      mode: PoseDetectionMode.stream,
+      model: PoseDetectionModel.base,
+    ),
+  );
+  final _clock = Stopwatch();
+  bool _busy = false;
+  bool _disposed = false;
+
+  /// Fotogramas que llegaron en un formato que no sabemos convertir.
+  int unsupportedFrames = 0;
+
+  Future<void> start(void Function(PoseCameraFrame frame) onFrame) async {
+    final cameras = await availableCameras();
+    if (cameras.isEmpty) throw StateError('No hay cámaras disponibles');
+    _camera = cameras.firstWhere(
+      (c) => c.lensDirection == CameraLensDirection.back,
+      orElse: () => cameras.first,
+    );
+    final c = CameraController(
+      _camera,
+      ResolutionPreset.medium,
+      enableAudio: false,
+      imageFormatGroup: ImageFormatGroup.nv21,
+    );
+    controller = c;
+    await c.initialize();
+    _clock.start();
+    await c.startImageStream((image) => _process(image, onFrame));
+  }
+
+  Future<void> _process(CameraImage image, void Function(PoseCameraFrame) onFrame) async {
+    // Mientras el modelo procesa un fotograma, los que llegan se descartan:
+    // mejor analizar menos fotogramas que acumular retraso.
+    if (_busy || _disposed) return;
+    _busy = true;
+    final arrived = _clock.elapsed;
+    try {
+      final input = _toInputImage(image);
+      if (input == null) {
+        unsupportedFrames++;
+        return;
+      }
+      final poses = await _detector.processImage(input);
+      if (_disposed) return;
+      final rotated = _camera.sensorOrientation % 180 == 90;
+      final size = rotated
+          ? Size(image.height.toDouble(), image.width.toDouble())
+          : Size(image.width.toDouble(), image.height.toDouble());
+      onFrame(PoseCameraFrame(
+        pose: _toFrame(poses.isEmpty ? null : poses.first, arrived)
+            .insideImage(size.width, size.height),
+        imageSize: size,
+        processing: _clock.elapsed - arrived,
+      ));
+    } finally {
+      _busy = false;
+    }
+  }
+
+  InputImage? _toInputImage(CameraImage image) {
+    if (image.format.group != ImageFormatGroup.nv21 || image.planes.length != 1) {
+      return null;
+    }
+    final plane = image.planes.first;
+    return InputImage.fromBytes(
+      bytes: plane.bytes,
+      metadata: InputImageMetadata(
+        size: Size(image.width.toDouble(), image.height.toDouble()),
+        rotation: InputImageRotationValue.fromRawValue(_camera.sensorOrientation) ??
+            InputImageRotation.rotation0deg,
+        format: InputImageFormat.nv21,
+        bytesPerRow: plane.bytesPerRow,
+      ),
+    );
+  }
+
+  PoseFrame _toFrame(Pose? pose, Duration timestamp) => PoseFrame(timestamp, {
+        if (pose != null)
+          for (final MapEntry(key: key, value: type) in _landmarks.entries)
+            if (pose.landmarks[type] case final l?) key: Keypoint(l.x, l.y, l.likelihood),
+      });
+
+  Future<void> dispose() async {
+    _disposed = true;
+    final c = controller;
+    if (c != null && c.value.isStreamingImages) await c.stopImageStream();
+    await c?.dispose();
+    await _detector.close();
+  }
+}

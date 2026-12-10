@@ -38,11 +38,11 @@ technique:
       correction: Mantén los hombros abajo y lejos de las orejas.
 vision:
   camera_view: frontal
-  rep: {angle: shoulderAbduction, rest_deg: 15, turn_deg: 85}
+  rep: {angle: shoulderAbduction, rest_deg: 15, turn_deg: 85, concentric: toTurn}
   faults:
     - {id: partial_rom, phase: turn, angle: shoulderAbduction, when: below, deg: 70, message: Sube hasta la altura del hombro.}
-    - {id: body_swing, phase: whole, angle: trunkLean, when: above, deg: 15, message: Te estás balanceando; baja el peso.}
   thresholds_provisional: true
 evidence_note: >-
   Aislamiento principal del deltoide lateral, que los empujes trabajan poco.
   Con pesos ligeros, las repeticiones altas cerca del fallo son eficaces.
+  El balanceo es hacia adelante y atrás: de frente casi no se ve, así que la visión no lo evalúa.

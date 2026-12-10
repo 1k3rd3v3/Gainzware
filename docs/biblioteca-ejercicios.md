@@ -32,7 +32,7 @@ El lector (`lib/library/exercise.dart`) es estricto:
 ```yaml
 vision:
   camera_view: lateral            # lateral | frontal
-  rep: {angle: elbow, rest_deg: 160, turn_deg: 55}
+  rep: {angle: elbow, rest_deg: 160, turn_deg: 55, concentric: toTurn}
   faults:
     - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 75, message: Sube un poco más.}
   thresholds_provisional: true

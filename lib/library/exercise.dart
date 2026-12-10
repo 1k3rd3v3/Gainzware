@@ -121,15 +121,30 @@ class Technique {
   final List<TechniqueFault> faults;
 }
 
+/// En qué tramo de la repetición se vence la carga (fase concéntrica).
+enum ConcentricPhase {
+  /// Del inicio al punto de giro: curl, remo, elevación lateral.
+  toTurn,
+
+  /// Del punto de giro de vuelta al inicio: press, sentadilla, peso muerto.
+  toRest,
+}
+
 /// Una repetición = el ángulo sale de [restDeg], llega a [turnDeg] y vuelve.
 /// Sirve para cualquier dirección: en el press el codo se cierra al bajar;
 /// en el curl también, pero al subir.
 class RepSignal {
-  const RepSignal({required this.angle, required this.restDeg, required this.turnDeg});
+  const RepSignal({
+    required this.angle,
+    required this.restDeg,
+    required this.turnDeg,
+    required this.concentric,
+  });
 
   final JointAngle angle;
   final int restDeg;
   final int turnDeg;
+  final ConcentricPhase concentric;
 }
 
 class VisionFault {
@@ -336,6 +351,7 @@ class Exercise {
         angle: r.enumValue('angle', JointAngle.values),
         restDeg: r.degrees('rest_deg'),
         turnDeg: r.degrees('turn_deg'),
+        concentric: r.enumValue('concentric', ConcentricPhase.values),
       );
       r.done();
       if ((rep.restDeg - rep.turnDeg).abs() < 20) {

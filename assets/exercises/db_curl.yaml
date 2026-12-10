@@ -37,7 +37,7 @@ technique:
       correction: Completa el recorrido aunque uses menos peso.
 vision:
   camera_view: lateral
-  rep: {angle: elbow, rest_deg: 160, turn_deg: 55}
+  rep: {angle: elbow, rest_deg: 160, turn_deg: 55, concentric: toTurn}
   faults:
     - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 75, message: Sube un poco más.}
     - {id: partial_rom, phase: rest, angle: elbow, when: below, deg: 140, message: Estira más el brazo abajo.}
