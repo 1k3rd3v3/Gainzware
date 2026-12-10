@@ -1,0 +1,117 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Estado del proyecto
+
+Gainzware: app Android **personal** (un solo usuario) para entrenamiento de hipertrofia, con un motor de decisiones y visión artificial on-device. Proyecto recién creado con `flutter create` (Flutter 3.50 / Dart 3.14, solo plataforma Android, org `dev.gainzware`). `lib/` todavía tiene la app de ejemplo; la estructura de "Arquitectura objetivo" aún no existe.
+
+## Cómo trabajar con el usuario (obligatorio)
+
+El usuario es novato en programación. Le interesa más aprender a decidir, gestionar el proyecto y usar Claude Code que escribir código a mano, pero quiere entender su código y poder explicarlo.
+
+- Antes de ejecutar una instrucción, revisa si contradice este archivo, si es una mala práctica o si hay una tecnología mejor. Si es así, detente, explica el problema y recomienda una alternativa concreta. No obedezcas por obedecer.
+- Explica el porqué de cada decisión en 2-3 frases. Al introducir un concepto nuevo (migración, máquina de estados, etc.), da una analogía corta.
+- Al cerrar cada bloque de trabajo, deja **una** tarea pequeña al usuario (leer y explicar una función, ajustar un parámetro, escribir un test simple). No bloquees el avance esperándola.
+- Registra toda decisión de arquitectura o tecnología como ADR en `docs/decisions/NNNN-titulo.md` (contexto, opciones, decisión, consecuencias).
+- Responde en español. Código e identificadores en inglés; comentarios y documentación en español.
+
+## Producto: prioridades en orden
+
+1. **Motor de decisiones.** Progresión de carga y volumen, días de descanso, semanas de descarga y calorías, a partir de entrenamiento, peso corporal, nutrición y salud (sueño, frecuencia cardiaca).
+2. **Visión artificial precisa.** Durante la serie, on-device: conteo de repeticiones, ROM, ángulos, tempo y fallos de técnica. Alimenta al motor.
+3. **Biblioteca de ejercicios basada en ciencia:** biomecánica, vista de cámara, técnica y fallos.
+4. **Interfaz:** oscura, con animaciones suaves, densa en datos y explicativa para principiantes. Ni un minimalismo que oculte datos ni un glassmorphism recargado.
+
+Contexto que condiciona el alcance:
+- Equipo actual: solo mancuernas y banco; gimnasio comercial en unos meses. La biblioteca y la visión empiezan por ejercicios de mancuerna y banco. La detección de máquinas y agarres en máquina queda para después.
+- Dispositivos: Motorola Edge 60 Fusion (Android), Galaxy Fit 3 y báscula Xiaomi. No hay iPhone.
+- El usuario es muy delgado y le cuesta subir de peso. Por eso el **superávit calórico y la tendencia de peso son entradas de primera clase del motor**, no un extra.
+- Los datos personales del usuario (edad, peso, medidas, fotos) **no** van en este archivo ni en el repo. Viven en la base de datos cifrada de la app.
+
+## Stack (cada punto debe tener su ADR)
+
+- **Flutter (Dart), Android primero.** Se eligió frente a Angular/Ionic porque un WebView rinde mal en visión en tiempo real y en segundo plano. Se eligió frente a Kotlin nativo porque el mismo código sirve después para la vista en computadora (web/desktop) y para iOS.
+- **Base local:** SQLite con Drift, cifrada con SQLCipher. Es la fuente de verdad. No hay backend en el MVP.
+- **Pose:** ML Kit Pose Detection on-device (33 puntos). Si no alcanza los criterios de precisión, evaluar MediaPipe Pose Landmarker (modelos full/heavy) mediante un canal nativo. Hay que validarlo con un prototipo antes de construir encima.
+- **Salud:** Health Connect, con el paquete `health`.
+  - Google Fit está deprecado: no integrarlo.
+  - Galaxy Fit 3 → Samsung Health → Health Connect.
+  - Báscula Xiaomi → su app oficial → Health Connect (verificar que el modelo lo soporte).
+  - Nunca conectar por Bluetooth directo a dispositivos.
+- **Nutrición dentro de la app:** Open Food Facts (gratis, por código de barras) más alimentos personalizados.
+- **Tokens y secretos:** `flutter_secure_storage` (Android Keystore).
+
+## Arquitectura objetivo
+
+```
+lib/engine/    Dart puro: sin Flutter ni I/O; determinista y testeable al 100 %
+lib/vision/    cámara → pose → filtro de suavizado → ángulos → máquina de estados de reps → métricas
+lib/library/   carga y valida la biblioteca de ejercicios
+lib/data/      Drift, repositorios, registro de eventos
+lib/health/    Health Connect y nutrición
+lib/features/  pantallas
+assets/exercises/  biblioteca como datos (un archivo por ejercicio)
+docs/decisions/    ADRs
+docs/science/      fundamento y fuentes de cada regla, fórmula y constante
+```
+
+Principios que cruzan varios módulos:
+
+- **Los ejercicios son datos, no código.** Cada ejercicio declara músculos, patrón de movimiento, vista de cámara requerida (lateral o frontal), articulaciones y ángulos que definen el ROM, umbrales de fallos de técnica, cues y fuentes. El pipeline de visión es genérico y se configura con esos datos: agregar un ejercicio no debe requerir código nuevo.
+- **Toda recomendación del motor es explicable.** Devuelve la decisión, la regla aplicada, los datos usados y la fuente, y la UI lo muestra.
+  - Sin números mágicos: cada constante tiene su fundamento en `docs/science/`.
+  - Nunca inventes citas. Si no estás seguro de una fuente, márcala "sin verificar".
+- **"Algoritmos que aprenden", no ML entrenado.** Un solo usuario no genera datos suficientes para entrenar modelos. Se usan algoritmos adaptativos:
+  - tendencia de peso con media móvil exponencial;
+  - TDEE adaptativo (ingesta vs. cambio de peso);
+  - calibración personal del RIR (reps predichas vs. reales);
+  - tasa de progresión por ejercicio.
+- **e1RM con límites.** Solo series de ≤10 repeticiones. Reps hasta el fallo = reps + RIR. Se combinan varias series recientes ponderadas por fecha. En ejercicios de aislamiento no se calcula 1RM; se usan récords por repeticiones.
+- **El RPE es subjetivo.** La visión nunca "mide" RPE. El RIR estimado por visión (pérdida de velocidad) se muestra como estimación con margen de error y se calibra con el RIR que reporta el usuario.
+- **Offline-first sin pérdida de datos.**
+  - Cada serie se guarda como evento append-only (UUID y timestamp) en cuanto se completa.
+  - Editar = crear un evento nuevo.
+  - Se escribe en disco antes de actualizar la UI.
+- **Privacidad.**
+  - Nunca persistir video: solo landmarks y métricas.
+  - Quitar EXIF de las fotos de progreso.
+  - Fotos y medidas tras bloqueo biométrico.
+  - Los datos de salud no salen del teléfono en el MVP.
+  - Al desconectar una integración, revocar el token con el proveedor y borrarlo.
+
+## Fuera de alcance del MVP
+
+No construir sin una decisión explícita (ADR): backend o multiusuario, sincronización entre dispositivos, comunidad y leaderboards, suscripciones, Spotify, calendario, iOS, certificate pinning (aún no hay servidor), detección de máquinas.
+
+Sí hay que diseñar para no bloquearlos (por ejemplo, IDs UUID y dueño en cada registro), pero sin implementarlos.
+
+## Criterios de éxito medibles
+
+**Visión**, medida contra videos propios anotados a mano (`test/fixtures/vision/`):
+- conteo de repeticiones ≥95 % correcto;
+- error de ángulo y ROM ≤10° frente a la anotación manual;
+- fallos de técnica detectados con precisión ≥90 %;
+- ≥20 fps de procesamiento en el Edge 60 Fusion.
+
+**Datos:** 0 series perdidas en las pruebas de modo avión, cierre forzado de la app y apagado a mitad de serie.
+
+**Estabilidad:** ≥99 % de sesiones sin cierre inesperado.
+
+**Motor:** toda regla y fórmula con tests unitarios, y el 100 % de las recomendaciones con explicación.
+
+**Resultado real:** adherencia ≥85 % a las sesiones planificadas, con tendencia de peso y de e1RM al alza.
+
+## Comandos
+
+```bash
+flutter pub get                                   # instalar dependencias tras cambiar pubspec.yaml
+flutter analyze                                   # lint; debe quedar sin issues antes de dar algo por terminado
+flutter test                                      # todos los tests
+flutter test test/engine/e1rm_test.dart           # un archivo de tests
+flutter test --plain-name "nombre del test"       # un test por nombre
+flutter run                                       # ejecutar en el Motorola conectado por USB (depuración USB activada)
+flutter doctor                                    # diagnosticar el entorno
+```
+
+La advertencia de Xcode en `flutter doctor` se ignora (no hay objetivo iOS). La telemetría de Flutter y Dart está desactivada en esta máquina.
