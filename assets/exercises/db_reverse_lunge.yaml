@@ -29,6 +29,11 @@ technique:
       risk: Estrés en la rodilla.
       correction: Alinea la rodilla con el pie.
 harder: [db_bulgarian_split_squat]
+vision:
+  camera_view: lateral
+  rep: {angle: knee, rest_deg: 170, turn_deg: 90, concentric: toRest}
+  stability: {point: hip, max_drift_pct: 25, message: "Baja recto; el tronco no se va adelante."}
+  thresholds_provisional: true
 evidence_note: Más estable que la zancada hacia adelante y más suave para la rodilla; buena preparación para la búlgara.
 figure:
   support: floor

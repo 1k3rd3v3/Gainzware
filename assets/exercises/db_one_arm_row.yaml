@@ -41,6 +41,7 @@ vision:
   faults:
     - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 100, message: Lleva el codo más atrás.}
     - {id: partial_rom, phase: rest, angle: elbow, when: below, deg: 145, message: Estira el brazo por completo abajo.}
+  stability: {point: shoulder, max_drift_pct: 12, message: "Tronco quieto; no gires para subir."}
   thresholds_provisional: true
 evidence_note: >-
   Remo básico para casa; el apoyo en el banco reduce la carga lumbar.

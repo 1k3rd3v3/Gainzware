@@ -27,6 +27,19 @@ const double restTolerance = 0.05;
 /// medir, sus métricas se marcan como poco confiables.
 const double lowConfidenceInvalidRatio = 0.3;
 
+/// Atasco (sticking point): durante la fase de esfuerzo, el progreso se
+/// queda dentro de una franja de 4 % del recorrido durante al menos 0,3 s,
+/// lejos de los extremos (15–85 %), donde una pausa es normal.
+/// SUPOSICIÓN DEL MOTOR, a calibrar con videos (docs/science/vision-coach.md).
+const double stallBand = 0.04;
+const Duration stallMin = Duration(milliseconds: 300);
+const double stallFrom = 0.15;
+const double stallTo = 0.85;
+
+/// La estabilidad solo se juzga si el punto se vio en al menos el 60 % de
+/// los fotogramas de la repetición.
+const double minStabilityCoverage = 0.6;
+
 class DetectedFault {
   const DetectedFault({
     required this.id,
@@ -52,6 +65,8 @@ class RepMetrics {
     required this.concentricDegPerSec,
     required this.faults,
     required this.lowConfidence,
+    this.driftPct,
+    this.stall = Duration.zero,
   });
 
   final int index;
@@ -72,13 +87,26 @@ class RepMetrics {
 
   final List<DetectedFault> faults;
   final bool lowConfidence;
+
+  /// Desvío horizontal del punto de estabilidad, en % del tronco. `null` si
+  /// el ejercicio no lo vigila o el punto no se vio lo suficiente.
+  final double? driftPct;
+
+  /// Pausa más larga a mitad de la fase de esfuerzo (atasco). Cero si no hubo.
+  final Duration stall;
+  bool get stuck => stall >= stallMin;
 }
 
 class _Sample {
-  const _Sample(this.timestamp, this.angles);
+  const _Sample(this.timestamp, this.angles, {this.pointX, this.torso});
 
   final Duration timestamp;
   final Map<JointAngle, double> angles;
+
+  /// Posición horizontal del punto de estabilidad y largo del tronco, en
+  /// píxeles (si se vieron).
+  final double? pointX;
+  final double? torso;
 }
 
 class RepAnalyzer {
@@ -119,6 +147,10 @@ class RepAnalyzer {
   int _validSinceRest = 0;
   int _invalidSinceRest = 0;
   Duration _leftRestAt = Duration.zero;
+
+  /// Fotogramas desde que se salió del reposo (antes y durante la
+  /// repetición): de aquí salen el atasco y la estabilidad.
+  final _trace = <(_Sample, double)>[];
 
   double get trackingQuality => totalFrames == 0 ? 0 : validFrames / totalFrames;
 
@@ -166,8 +198,10 @@ class RepAnalyzer {
         _leftRestAt = sample.timestamp;
         _validSinceRest = 0;
         _invalidSinceRest = 0;
+        _trace.clear();
       }
       _validSinceRest++;
+      _trace.add((sample, p));
       if (p >= leaveRestProgress && _rest != null) {
         _inRep = true;
         _extreme = sample;
@@ -184,6 +218,7 @@ class RepAnalyzer {
 
     _repFrames++;
     _track(sample);
+    _trace.add((sample, p));
     if (p > _extremeProgress) {
       _extreme = sample;
       _extremeProgress = p;
@@ -197,6 +232,9 @@ class RepAnalyzer {
       _leftRestAt = sample.timestamp;
       _validSinceRest = 0;
       _invalidSinceRest = 0;
+      _trace
+        ..clear()
+        ..add((sample, p));
       return rep;
     }
     return null;
@@ -218,6 +256,7 @@ class RepAnalyzer {
     _leftRestAt = Duration.zero;
     _validSinceRest = 0;
     _invalidSinceRest = 0;
+    _trace.clear();
   }
 
   void _track(_Sample s) {
@@ -274,7 +313,50 @@ class RepAnalyzer {
       concentricDegPerSec: seconds > 0 ? travel / seconds : 0,
       faults: faults,
       lowConfidence: _repInvalid / (_repFrames + _repInvalid) > lowConfidenceInvalidRatio,
+      driftPct: _drift(),
+      stall: _stall(extreme.timestamp, concentricToTurn),
     );
+  }
+
+  /// Rango horizontal del punto de estabilidad durante la repetición.
+  double? _drift() {
+    if (spec.stability == null || _trace.isEmpty) return null;
+    var seen = 0;
+    var minX = double.infinity, maxX = -double.infinity, torso = 0.0;
+    for (final (s, _) in _trace) {
+      final x = s.pointX, t = s.torso;
+      if (x == null || t == null) continue;
+      seen++;
+      minX = math.min(minX, x);
+      maxX = math.max(maxX, x);
+      torso += t;
+    }
+    if (seen == 0 || seen / (_repFrames + _repInvalid) < minStabilityCoverage) return null;
+    torso /= seen;
+    return torso <= 0 ? null : (maxX - minX) / torso * 100;
+  }
+
+  /// Pausa más larga a mitad de la fase de esfuerzo.
+  Duration _stall(Duration turnAt, bool concentricToTurn) {
+    final phase = [
+      for (final (s, p) in _trace)
+        if ((concentricToTurn ? s.timestamp <= turnAt : s.timestamp >= turnAt) &&
+            p >= stallFrom &&
+            p <= stallTo)
+          (s.timestamp, p),
+    ];
+    var longest = Duration.zero;
+    for (var i = 0; i < phase.length; i++) {
+      var lo = phase[i].$2, hi = lo;
+      for (var j = i + 1; j < phase.length; j++) {
+        lo = math.min(lo, phase[j].$2);
+        hi = math.max(hi, phase[j].$2);
+        if (hi - lo > stallBand) break;
+        final span = phase[j].$1 - phase[i].$1;
+        if (span > longest) longest = span;
+      }
+    }
+    return longest;
   }
 
   _Sample? _measure(PoseFrame frame) {
@@ -287,7 +369,36 @@ class RepAnalyzer {
       }
       angles[a] = (_filters[a] ??= OneEuroFilter()).filter(raw, frame.seconds);
     }
-    return _Sample(frame.timestamp, angles);
+    final point = spec.stability?.point;
+    if (point == null) return _Sample(frame.timestamp, angles);
+    return _Sample(
+      frame.timestamp,
+      angles,
+      pointX: _pointX(frame, BodyPoint.values.byName(point.name)),
+      torso: _torso(frame),
+    );
+  }
+
+  /// Lados a usar: el fijado en vista lateral; ambos de frente.
+  Iterable<Side> get _sides =>
+      spec.view == CameraView.frontal ? Side.values : [?lockedSide];
+
+  double? _pointX(PoseFrame frame, BodyPoint point) {
+    final xs = [
+      for (final side in _sides)
+        if (frame.point(side, point) case final k? when k.likelihood >= minLikelihood) k.x,
+    ];
+    return xs.isEmpty ? null : xs.reduce((a, b) => a + b) / xs.length;
+  }
+
+  double? _torso(PoseFrame frame) {
+    final lengths = [
+      for (final side in _sides)
+        if ((frame.point(side, BodyPoint.shoulder), frame.point(side, BodyPoint.hip))
+            case (final s?, final h?) when s.likelihood >= minLikelihood && h.likelihood >= minLikelihood)
+          math.sqrt(math.pow(s.x - h.x, 2) + math.pow(s.y - h.y, 2)),
+    ];
+    return lengths.isEmpty ? null : lengths.reduce((a, b) => a + b) / lengths.length;
   }
 
   double? _raw(PoseFrame frame, JointAngle angle) {

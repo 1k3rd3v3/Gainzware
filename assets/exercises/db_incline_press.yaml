@@ -35,6 +35,13 @@ technique:
       risk: Menos estímulo en la posición estirada.
       correction: Baja hasta sentir estiramiento en la parte alta del pecho.
 easier: [db_flat_press]
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 160, turn_deg: 85, concentric: toRest}
+  faults:
+    - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 105, message: Baja más; te quedaste a medio recorrido.}
+  stability: {point: wrist, max_drift_pct: 30, message: "Mancuernas en línea recta sobre la parte alta del pecho."}
+  thresholds_provisional: true
 evidence_note: >-
   La inclinación orienta el trabajo hacia la porción clavicular del pecho.
   Requiere banco ajustable.

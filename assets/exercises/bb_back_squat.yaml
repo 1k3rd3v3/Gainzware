@@ -1,0 +1,71 @@
+id: bb_back_squat
+name: Sentadilla trasera con barra
+aliases: [Barbell back squat]
+equipment: [barbell, squatRack]
+loading: barbell
+pattern: squat
+compound: true
+unilateral: false
+muscles:
+  primary: [quads, glutes]
+  secondary: [hamstrings]
+biomechanics:
+  joint_actions:
+    - {joint: rodilla, action: extensión}
+    - {joint: cadera, action: extensión}
+  resistance_profile: Más difícil abajo, al salir del punto más profundo.
+prescription:
+  rep_range: [5, 10]
+  target_rir: 2
+technique:
+  setup:
+    - Barra sobre la parte alta de la espalda, no sobre el cuello; agarre algo más ancho que los hombros.
+    - Pies al ancho de hombros, puntas un poco hacia fuera.
+  execution:
+    - Baja sentándote entre los talones, rodillas en la dirección de los pies.
+    - Llega al menos a que la cadera quede a la altura de las rodillas.
+    - Sube empujando el suelo, con el pecho y la cadera a la vez.
+  cues: [Respira y aprieta, Rodillas afuera, Pecho y cadera juntos]
+  common_faults:
+    - id: partial_rom
+      description: Bajar poco.
+      risk: Menos estímulo de cuádriceps y glúteo.
+      correction: Baja hasta la paralela o más, si tu movilidad lo permite.
+    - id: knee_cave
+      description: Las rodillas se van hacia dentro al subir.
+      risk: Estrés en la rodilla.
+      correction: Empuja las rodillas en la dirección de los pies; baja el peso.
+    - id: good_morning
+      description: La cadera sube antes que el pecho.
+      risk: La espalda baja carga el peso.
+      correction: Sube pecho y cadera a la vez.
+vision:
+  camera_view: lateral
+  rep: {angle: knee, rest_deg: 170, turn_deg: 85, concentric: toRest}
+  faults:
+    - {id: partial_rom, phase: turn, angle: knee, when: above, deg: 105, message: Baja más.}
+  stability: {point: wrist, max_drift_pct: 15, message: "Barra en vertical sobre el medio del pie."}
+  thresholds_provisional: true
+easier: [db_goblet_squat]
+evidence_note: >-
+  Ejercicio básico de pierna para el gimnasio; permite cargar mucho más que en casa.
+  Usa siempre las barras de seguridad del rack.
+figure:
+  support: floor
+  contact: [feet]
+  load: backBar
+  rest:
+    trunk: 5
+    hip_flex: 5
+    hip_abd: 10
+    knee: 170
+    shoulder_flex: -20
+    shoulder_abd: 70
+    shoulder_rot: 90
+    elbow: 60
+  turn:
+    trunk: 35
+    hip_flex: 115
+    hip_abd: 18
+    knee: 85
+    ankle: 65

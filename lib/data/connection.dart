@@ -25,6 +25,17 @@ abstract interface class SecretStore {
   Future<void> write(String name, String value);
 }
 
+/// Secretos en memoria: para tests y para cuando el Keystore no existe.
+class MemorySecretStore implements SecretStore {
+  final values = <String, String>{};
+
+  @override
+  Future<String?> read(String name) async => values[name];
+
+  @override
+  Future<void> write(String name, String value) async => values[name] = value;
+}
+
 class SecureStorageSecretStore implements SecretStore {
   const SecureStorageSecretStore([this._storage = const FlutterSecureStorage()]);
 

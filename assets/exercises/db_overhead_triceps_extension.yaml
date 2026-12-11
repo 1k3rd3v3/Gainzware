@@ -40,6 +40,7 @@ vision:
   rep: {angle: elbow, rest_deg: 165, turn_deg: 60, concentric: toRest}
   faults:
     - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 80, message: Baja más la mancuerna detrás de la cabeza.}
+  stability: {point: elbow, max_drift_pct: 15, message: "Codos quietos apuntando arriba."}
   thresholds_provisional: true
 sources:
   - {citation: "Maeo S, et al. (2023). Triceps brachii hypertrophy is substantially greater after elbow extension training performed in the overhead versus neutral arm position. Eur J Sport Sci 23(7):1240-1250.", verified: false}

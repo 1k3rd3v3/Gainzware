@@ -1,0 +1,60 @@
+id: chin_up
+name: Dominada supina
+aliases: [Chin-up]
+equipment: [pullUpBar]
+loading: bodyweight
+pattern: verticalPull
+compound: true
+unilateral: false
+muscles:
+  primary: [lats, biceps]
+  secondary: [upperBack]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: extensión}
+    - {joint: codo, action: flexión}
+  resistance_profile: Más difícil arriba, con el mentón cerca de la barra.
+prescription:
+  rep_range: [5, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Agarre con las palmas hacia ti, al ancho de los hombros.
+    - Cuelga con los brazos estirados y los hombros activos (sin encogerte).
+  execution:
+    - Sube llevando el pecho a la barra hasta pasar el mentón.
+    - Baja controlando hasta estirar los brazos.
+  cues: [Pecho a la barra, Codos abajo, Estira abajo]
+  common_faults:
+    - id: partial_rom
+      description: No estirar abajo o no pasar el mentón arriba.
+      risk: Menos estímulo.
+      correction: Completa los dos extremos; usa una banda si aún no puedes.
+    - id: kipping
+      description: Balancearse para subir.
+      risk: Los músculos trabajan menos y cargas el hombro.
+      correction: Sube sin impulso; piernas quietas.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 60, concentric: toTurn}
+  faults:
+    - {id: partial_rom, phase: rest, angle: elbow, when: below, deg: 145, message: Estira más los brazos abajo.}
+  stability: {point: hip, max_drift_pct: 20, message: "Sin balanceo; piernas quietas."}
+  thresholds_provisional: true
+easier: [pull_up]
+evidence_note: >-
+  Con las palmas hacia ti el bíceps ayuda más, así que suele salir alguna repetición más
+  que en la dominada prona: buena primera dominada.
+figure:
+  support: pullUpBar
+  contact: [hands]
+  rest:
+    hip_flex: 10
+    knee: 160
+    shoulder_flex: 175
+    shoulder_abd: 5
+    elbow: 165
+  turn:
+    shoulder_flex: 30
+    shoulder_abd: 5
+    elbow: 60

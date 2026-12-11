@@ -4,14 +4,13 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../app/services.dart';
 import '../../data/backup.dart';
-import '../../data/connection.dart';
 import '../../data/profile_repository.dart';
 import '../../engine/engine.dart' show Sex;
 import '../../library/exercise.dart';
 import '../vision_lab/vision_lab_screen.dart';
+import 'integrations_card.dart';
 
 const _confirmedFlag = 'gainzware.recovery_code_confirmed.v1';
-const _secrets = SecureStorageSecretStore();
 
 class DataScreen extends StatefulWidget {
   const DataScreen({super.key});
@@ -29,6 +28,8 @@ class _DataScreenState extends State<DataScreen> {
   final _plates = TextEditingController(text: '2×4, 1×8, 0.5×4');
   double _gainPct = 0.35;
   Set<Equipment> _equipment = {...AthleteProfile.homeEquipment};
+  Set<Equipment> _gymEquipment = {};
+  TrainingLocation _location = TrainingLocation.home;
   bool _busy = false;
 
   @override
@@ -44,6 +45,8 @@ class _DataScreenState extends State<DataScreen> {
           _height.text = p.heightCm.toStringAsFixed(0);
           _gainPct = p.targetGainPct;
           _equipment = {...p.equipment};
+          _gymEquipment = {...p.gymEquipment};
+          _location = p.location;
           _handle.text = '${p.handleKg}';
           _plates.text = p.plates.entries.map((e) => '${_num(e.key)}×${e.value}').join(', ');
         });
@@ -91,6 +94,8 @@ class _DataScreenState extends State<DataScreen> {
         equipment: _equipment,
         handleKg: handle,
         plates: plates,
+        gymEquipment: _gymEquipment,
+        location: _location,
       ));
       _services!.changed();
       _toast('Perfil guardado');
@@ -102,23 +107,28 @@ class _DataScreenState extends State<DataScreen> {
   Future<void> _export() async {
     setState(() => _busy = true);
     try {
-      final recovery = await obtainRecoveryCode(_secrets);
-      final confirmed = await _secrets.read(_confirmedFlag) == 'yes';
+      final recovery = await obtainRecoveryCode(_services!.secrets);
+      final confirmed = await _services!.secrets.read(_confirmedFlag) == 'yes';
       if (!confirmed) {
         if (!mounted) return;
         final ok = await _confirmRecoveryCode(recovery.code);
         if (ok != true) return;
-        await _secrets.write(_confirmedFlag, 'yes');
+        await _services!.secrets.write(_confirmedFlag, 'yes');
       }
       final bytes = await _services!.backup.export(recovery.code);
       final now = DateTime.now();
       final name = 'gainzware-${now.year}-${now.month.toString().padLeft(2, '0')}-'
           '${now.day.toString().padLeft(2, '0')}.gzwb';
-      await SharePlus.instance.share(ShareParams(
+      final result = await SharePlus.instance.share(ShareParams(
         title: 'Exportación cifrada de Gainzware',
         files: [XFile.fromData(bytes, mimeType: 'application/octet-stream', name: name)],
         fileNameOverrides: [name],
       ));
+      // Solo cuenta como respaldo si no cancelaste el menú de compartir.
+      if (result.status != ShareResultStatus.dismissed) {
+        await _services!.backupReminder.markExported(DateTime.now());
+        _services!.changed();
+      }
     } catch (e) {
       _toast('No se pudo exportar: $e');
     } finally {
@@ -132,7 +142,7 @@ class _DataScreenState extends State<DataScreen> {
       final file = await FilePicker.pickFile();
       if (file == null) return;
       final bytes = await file.readAsBytes();
-      final stored = await _secrets.read(recoveryCodeName);
+      final stored = await _services!.secrets.read(recoveryCodeName);
       if (!mounted) return;
       final code = await _askRecoveryCode(stored);
       if (code == null) return;
@@ -245,6 +255,7 @@ class _DataScreenState extends State<DataScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
+          const IntegrationsCard(),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -289,24 +300,33 @@ class _DataScreenState extends State<DataScreen> {
                     divisions: 5,
                     onChanged: (v) => setState(() => _gainPct = v),
                   ),
-                  Text('Equipo', style: theme.textTheme.titleMedium),
-                  Wrap(
-                    spacing: 6,
-                    children: [
-                      for (final (e, label) in const [
-                        (Equipment.dumbbells, 'Mancuernas'),
-                        (Equipment.flatBench, 'Banco plano'),
-                        (Equipment.inclineBench, 'Banco inclinable'),
-                        (Equipment.step, 'Escalón'),
-                      ])
-                        FilterChip(
-                          label: Text(label),
-                          selected: _equipment.contains(e),
-                          onSelected: (on) => setState(
-                              () => on ? _equipment.add(e) : _equipment.remove(e)),
-                        ),
+                  Text('Dónde entrenas ahora', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 6),
+                  SegmentedButton<TrainingLocation>(
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final l in TrainingLocation.values) ButtonSegment(value: l, label: Text(l.label)),
                     ],
+                    selected: {_location},
+                    onSelectionChanged: (s) => setState(() {
+                      _location = s.first;
+                      // Primera vez en el gimnasio: propone el equipo típico.
+                      if (_location == TrainingLocation.gym && _gymEquipment.isEmpty) {
+                        _gymEquipment = {...AthleteProfile.typicalGymEquipment};
+                      }
+                    }),
                   ),
+                  const SizedBox(height: 12),
+                  Text('Equipo en casa', style: theme.textTheme.titleMedium),
+                  _EquipmentChips(selected: _equipment, onChanged: () => setState(() {})),
+                  const SizedBox(height: 8),
+                  Text('Equipo en el gimnasio', style: theme.textTheme.titleMedium),
+                  Text(
+                    'Mancuernas fijas de 2 en 2 kg y barra con saltos de 2,5 kg. '
+                    'Las máquinas llegarán más adelante.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  _EquipmentChips(selected: _gymEquipment, onChanged: () => setState(() {})),
                   const SizedBox(height: 12),
                   Row(children: [
                     SizedBox(
@@ -374,4 +394,29 @@ class _DataScreenState extends State<DataScreen> {
       ),
     );
   }
+}
+
+/// Una casilla por tipo de equipo; modifica [selected] en su sitio.
+class _EquipmentChips extends StatelessWidget {
+  const _EquipmentChips({required this.selected, required this.onChanged});
+
+  final Set<Equipment> selected;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final e in Equipment.values)
+            FilterChip(
+              label: Text(e.label),
+              selected: selected.contains(e),
+              onSelected: (on) {
+                on ? selected.add(e) : selected.remove(e);
+                onChanged();
+              },
+            ),
+        ],
+      );
 }

@@ -34,6 +34,7 @@ vision:
   rep: {angle: elbow, rest_deg: 160, turn_deg: 75, concentric: toRest}
   faults:
     - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 95, message: Baja hasta el pecho.}
+  stability: {point: wrist, max_drift_pct: 25, message: "Mancuernas en línea recta sobre el pecho."}
   thresholds_provisional: true
 easier: [db_flat_press]
 evidence_note: El agarre neutro y cerrado desplaza trabajo del pecho al tríceps.

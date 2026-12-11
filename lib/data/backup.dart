@@ -147,6 +147,16 @@ class RestoreReport {
 // Fechas como texto ISO-8601 (UTC): el archivo descifrado se puede leer.
 const _serializer = ValueSerializer.defaults(serializeDateTimeValuesAsString: true);
 
+/// Perfil desde una exportación. Las anteriores al esquema 4 no traen el
+/// gimnasio: se completan con "en casa, sin gimnasio".
+ProfileRow profileRowFromJson(Map<String, dynamic> json) => ProfileRow.fromJson(
+      {'gymEquipment': '', 'location': 'home', ...json},
+      serializer: _serializer,
+    );
+
+/// Perfil a JSON, igual que en la exportación (para tests y diagnóstico).
+Map<String, dynamic> profileRowToJson(ProfileRow row) => row.toJson(serializer: _serializer);
+
 final _aes = AesGcm.with256bits();
 final _hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
 
@@ -192,6 +202,11 @@ class BackupService {
               ?.toJson(serializer: _serializer),
           'checkins': [
             for (final r in await _db.select(_db.checkins).get())
+              r.toJson(serializer: _serializer),
+          ],
+          // Las fotos NO van: pesarían megas. Las medidas sí (son pocas cifras).
+          'measurements': [
+            for (final r in await _db.select(_db.bodyMeasurements).get())
               r.toJson(serializer: _serializer),
           ],
         });
@@ -317,7 +332,7 @@ class BackupService {
       if (profileJson is Map<String, dynamic>) {
         if (await _db.select(_db.userProfile).getSingleOrNull() == null) {
           await _db.into(_db.userProfile).insert(
-                ProfileRow.fromJson(profileJson, serializer: _serializer),
+                profileRowFromJson(profileJson),
               );
           inserted++;
         } else {
@@ -346,6 +361,18 @@ class BackupService {
           present++;
         } else {
           await _db.into(_db.checkins).insert(row);
+          inserted++;
+        }
+      }
+
+      // Medidas: por id, igual que las series (restaurar dos veces no duplica).
+      final measurementIds = {for (final r in await _db.select(_db.bodyMeasurements).get()) r.id};
+      for (final json in rows('measurements')) {
+        final row = MeasurementRow.fromJson(json, serializer: _serializer);
+        if (measurementIds.contains(row.id)) {
+          present++;
+        } else {
+          await _db.into(_db.bodyMeasurements).insert(row);
           inserted++;
         }
       }

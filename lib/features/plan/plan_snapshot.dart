@@ -95,7 +95,7 @@ Future<PlanSnapshot?> loadPlanSnapshot(AppServices s, {DateTime? at}) async {
   final routines = generateRoutines(
     split: split,
     library: s.library,
-    owned: profile?.equipment ?? AthleteProfile.homeEquipment,
+    owned: profile?.activeEquipment ?? AthleteProfile.homeEquipment,
     level: settings.level,
   );
   final today = startOfDay(now);

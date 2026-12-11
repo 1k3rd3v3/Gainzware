@@ -1,0 +1,60 @@
+id: db_single_leg_hip_thrust
+name: Hip thrust a una pierna
+aliases: [Single-leg hip thrust]
+equipment: [dumbbells, flatBench]
+loading: single
+pattern: hipExtension
+compound: false
+unilateral: true
+muscles:
+  primary: [glutes]
+  secondary: [hamstrings]
+biomechanics:
+  joint_actions:
+    - {joint: cadera, action: extensión}
+  resistance_profile: Más difícil arriba, con la cadera extendida.
+prescription:
+  rep_range: [8, 15]
+  target_rir: 2
+technique:
+  setup:
+    - Espalda alta apoyada en el borde del banco; un pie en el suelo y la otra pierna doblada en el aire.
+    - Una mancuerna sobre la cadera, sujeta con una mano.
+  execution:
+    - Empuja con el talón hasta alinear tronco y muslo de apoyo.
+    - Aprieta el glúteo 1 segundo y baja controlando.
+  cues: [Barbilla al pecho, Empuja con el talón, Pelvis nivelada]
+  common_faults:
+    - id: partial_rom
+      description: No llegar a extender la cadera arriba.
+      risk: Se pierde la parte donde el glúteo trabaja más.
+      correction: Sube hasta alinear tronco y muslo.
+    - id: hip_drop
+      description: La cadera cae hacia el lado de la pierna libre.
+      risk: Menos estímulo y más torsión lumbar.
+      correction: Mantén la pelvis nivelada; reduce el peso.
+vision:
+  camera_view: lateral
+  rep: {angle: hip, rest_deg: 100, turn_deg: 170, concentric: toTurn}
+  faults:
+    - {id: partial_rom, phase: turn, angle: hip, when: below, deg: 160, message: Sube la cadera hasta alinear tronco y muslo.}
+  thresholds_provisional: true
+easier: [db_hip_thrust, single_leg_glute_bridge]
+evidence_note: >-
+  A una pierna, la mancuerna de casa (hasta 20 kg) carga cada glúteo como si fueran 40 kg
+  en la versión a dos piernas: buena salida cuando el hip thrust se queda corto.
+figure:
+  support: bench
+  contact: [upperBack]
+  load: hips
+  rest:
+    trunk: -55
+    hip_abd: 10
+    shoulder_flex: 30
+    elbow: 120
+    right: {hip_flex: 75, knee: 55}
+    left: {hip_flex: 110, knee: 80}
+  turn:
+    trunk: -90
+    right: {hip_flex: 10, knee: 90}
+    left: {hip_flex: 80, knee: 80}

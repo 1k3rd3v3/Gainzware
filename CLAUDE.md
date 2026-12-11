@@ -8,12 +8,13 @@ Gainzware: app Android **personal** (un solo usuario) para entrenamiento de hipe
 
 | Módulo | Dónde | Estado |
 |---|---|---|
-| Motor | `lib/engine/`, fundamento en `docs/science/motor-v1.md` y `planificacion.md` | e1RM, progresión, volumen, peso, TDEE adaptativo, calorías. Planificación (ADR 0006): nivel, bloques con descarga (por calendario y por caída del e1RM), disposición diaria, calentamiento, rotación |
-| Datos | `lib/data/` (ADR 0002, 0003) | Base cifrada (esquema 3: + `training_plan`, `checkins`), series append-only, perfil, plan, exportación cifrada con código de recuperación |
-| Biblioteca | `assets/exercises/*.yaml`, `lib/library/`, `docs/biblioteca-ejercicios.md` | 39 ejercicios, 24 con visión, todos con figura animada (`figure:`). Umbrales provisionales y citas sin verificar |
-| Visión | `lib/vision/` (puro), `lib/camera/` (ML Kit) (ADR 0004, 0005) | Contador, fallos, tempo, guía de encuadre y grabaciones. La precisión real se mide con `test/fixtures/vision/` (aún vacío) |
+| Motor | `lib/engine/`, fundamento en `docs/science/motor-v1.md` y `planificacion.md` | e1RM, progresión, volumen, peso, TDEE adaptativo, calorías y ajuste por ritmo real, récords, calibración del RIR, descanso. Planificación (ADR 0006): nivel, bloques con descarga, disposición diaria (con sueño medido), calentamiento, rotación |
+| Datos | `lib/data/` (ADR 0002, 0003, 0008) | Base cifrada (esquema 5: + gimnasio en el perfil, medidas y fotos), series append-only con corrección y borrado, plan, exportación cifrada (sin fotos) con recordatorio semanal |
+| Biblioteca | `assets/exercises/*.yaml`, `lib/library/`, `docs/biblioteca-ejercicios.md` | 54 ejercicios (8 de gimnasio), 45 con visión (35 con punto de estabilidad), todos con figura animada (`figure:`). Umbrales provisionales y citas sin verificar |
+| Visión | `lib/vision/` (puro), `lib/camera/` (ML Kit) (ADR 0004, 0005, 0008) | Contador en vivo dentro de la sesión con voz (ADR 0009), fallos, tempo, recorrido, estabilidad, atascos, RIR estimado por velocidad (sin validar), entrenador que corrige según la serie (`set_coach.dart`, `docs/science/vision-coach.md`), guía de encuadre y grabaciones. Precisión real: `test/fixtures/vision/` (aún vacío) |
 | Divisiones | `assets/splits/*.yaml`, `lib/library/split.dart` y `planner.dart`, `docs/planificacion.md` | 6 divisiones (2–6 días). El generador las adapta a tu equipo y nivel |
-| Pantallas | `lib/app/` (arranque, tema `Gz`, `Services`, widgets base en `lib/app/ui/`), `lib/features/` | Hoy, Sesión, Plan, Progreso, Ejercicios, Ajustes y Laboratorio de visión. Rejilla bento, vidrio en capas flotantes y figura animada (ADR 0007) |
+| Pantallas | `lib/app/` (arranque, tema `Gz`, `Services`, widgets base en `lib/app/ui/`), `lib/features/` | Hoy (con resumen semanal y primer arranque), Sesión, Plan, Progreso (historial, medidas y fotos con huella), Ejercicios, Ajustes y Laboratorio de visión. Rejilla bento, vidrio en capas flotantes y figura animada (ADR 0007) |
+| Integraciones | `lib/health/`, `lib/app/reminders.dart` (ADR 0008) | Health Connect (sueño, pulso y peso; solo lectura), Open Food Facts por código de barras, aviso de los días de entrenamiento. Sin verificar en hardware real |
 
 Notas técnicas:
 - **Material:** en Flutter 3.50 se importa desde `package:material_ui/material_ui.dart`; `package:flutter/material.dart` está deprecado.
@@ -147,6 +148,7 @@ dart run build_runner build                       # regenerar código de Drift t
 flutter test integration_test -d emulator-5554    # tests que corren dentro de Android (Keystore y cifrado reales)
 ~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_37.0 &   # arrancar el emulador (cámara trasera = webcam de la Mac)
 flutter run                                       # ejecutar en el emulador
+flutter build apk --release --split-per-abi      # APK firmado (necesita android/key.properties; ver docs/instalar-en-android.md, ADR 0010)
 flutter doctor                                    # diagnosticar el entorno
 ```
 

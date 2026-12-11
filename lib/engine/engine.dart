@@ -10,5 +10,8 @@ export 'models.dart';
 export 'nutrition.dart';
 export 'planning.dart';
 export 'progression.dart';
+export 'records.dart';
+export 'rest.dart';
+export 'rir_calibration.dart';
 export 'stats.dart';
 export 'volume.dart';

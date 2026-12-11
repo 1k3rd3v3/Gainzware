@@ -32,6 +32,12 @@ technique:
       description: Arquear la espalda y abrir las costillas al bajar.
       risk: Estrés lumbar y falso recorrido.
       correction: Aprieta el abdomen; baja solo hasta donde controles.
+vision:
+  camera_view: lateral
+  rep: {angle: shoulderFlexion, rest_deg: 90, turn_deg: 160, concentric: toRest}
+  faults:
+    - {id: elbows_bend, phase: whole, angle: elbow, when: below, deg: 130, message: Brazos casi rectos; no lo conviertas en extensión de tríceps.}
+  thresholds_provisional: true
 evidence_note: >-
   En casa no hay jalón ni dominadas con carga; el pullover es la opción para trabajar
   el dorsal en extensión de hombro.

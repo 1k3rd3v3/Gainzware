@@ -1,0 +1,55 @@
+id: db_zottman_curl
+name: Curl Zottman
+aliases: [Zottman curl]
+equipment: [dumbbells]
+loading: pair
+pattern: elbowFlexion
+compound: false
+unilateral: false
+muscles:
+  primary: [biceps]
+biomechanics:
+  joint_actions:
+    - {joint: codo, action: flexión con la palma arriba; bajada con la palma abajo}
+  resistance_profile: Más difícil a mitad de recorrido, con el antebrazo horizontal.
+prescription:
+  rep_range: [8, 15]
+  target_rir: 2
+technique:
+  setup:
+    - De pie, una mancuerna en cada mano, palmas al frente.
+  execution:
+    - Sube como un curl normal, con las palmas hacia arriba.
+    - Arriba, gira las palmas hacia abajo.
+    - Baja despacio con las palmas abajo; abajo, vuelve a girarlas.
+  cues: [Codos quietos, Gira arriba, Baja lento]
+  common_faults:
+    - id: elbow_drift
+      description: Los codos se adelantan al subir.
+      risk: El hombro ayuda y el bíceps trabaja menos.
+      correction: Mantén los codos junto al tronco.
+    - id: fast_eccentric
+      description: Dejar caer la bajada.
+      risk: Se pierde la parte que hace distinto a este curl.
+      correction: Baja en 2–3 segundos.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 160, turn_deg: 55, concentric: toTurn}
+  faults:
+    - {id: elbow_drift, phase: whole, angle: shoulderFlexion, when: above, deg: 30, message: Codos atrás; el hombro está ayudando.}
+  stability: {point: elbow, max_drift_pct: 15, message: "Codo quieto; que no se vaya adelante."}
+  thresholds_provisional: true
+easier: [db_hammer_curl]
+evidence_note: >-
+  Combina un curl con palmas arriba (bíceps) y una bajada con palmas abajo, que
+  trabaja el braquiorradial. La app aún no mide músculos del antebrazo.
+figure:
+  support: floor
+  contact: [feet]
+  rest:
+    shoulder_flex: 0
+    shoulder_abd: 8
+    elbow: 160
+  turn:
+    shoulder_flex: 10
+    elbow: 55

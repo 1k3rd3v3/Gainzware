@@ -30,7 +30,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (_loaded) return;
     _loaded = true;
     Services.of(context).profiles.load().then((p) {
-      if (p != null && mounted) setState(() => _owned = p.equipment);
+      if (p != null && mounted) setState(() => _owned = p.activeEquipment);
     });
   }
 

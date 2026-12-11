@@ -171,6 +171,7 @@ class TrainingRepository {
           rir: r.rir,
           performedAt: r.performedAt.toLocal(),
           isWarmup: r.isWarmup,
+          id: r.id,
         ),
     ];
   }
@@ -257,6 +258,40 @@ class BodyRepository {
         );
   }
 
+  /// Comidas que registras a menudo: las más frecuentes de los últimos
+  /// [days] días, con los valores de la última vez (para repetirlas de un toque).
+  Future<List<FoodEntry>> frequentFoods({int days = 30, int limit = 8, DateTime? now}) async {
+    final since = (now ?? DateTime.now()).subtract(Duration(days: days)).toUtc();
+    final rows = await (_db.select(_db.intakeEntries)
+          ..where((i) => i.eatenAt.isBiggerOrEqualValue(since))
+          ..orderBy([(i) => OrderingTerm.asc(i.eatenAt)]))
+        .get();
+    final byLabel = <String, (int, IntakeRow)>{};
+    for (final r in rows) {
+      final key = r.label.trim().toLowerCase();
+      byLabel[key] = ((byLabel[key]?.$1 ?? 0) + 1, r);
+    }
+    final sorted = byLabel.values.toList()..sort((a, b) => b.$1.compareTo(a.$1));
+    return [
+      for (final (count, r) in sorted.take(limit))
+        FoodEntry(label: r.label, kcal: r.kcal, proteinG: r.proteinG, eatenAt: r.eatenAt.toLocal(), timesLogged: count),
+    ];
+  }
+
+  /// Comidas de un día concreto (p. ej. "repetir lo de ayer").
+  Future<List<FoodEntry>> foodsOn(DateTime day) async {
+    final from = DateTime(day.year, day.month, day.day);
+    final to = DateTime(day.year, day.month, day.day + 1);
+    final rows = await (_db.select(_db.intakeEntries)
+          ..where((i) => i.eatenAt.isBiggerOrEqualValue(from.toUtc()) & i.eatenAt.isSmallerThanValue(to.toUtc()))
+          ..orderBy([(i) => OrderingTerm.asc(i.eatenAt)]))
+        .get();
+    return [
+      for (final r in rows)
+        FoodEntry(label: r.label, kcal: r.kcal, proteinG: r.proteinG, eatenAt: r.eatenAt.toLocal(), timesLogged: 1),
+    ];
+  }
+
   /// Una entrada por comida; el motor las suma por día.
   Future<List<engine.IntakeDay>> intake({DateTime? since}) async {
     final query = _db.select(_db.intakeEntries)
@@ -269,4 +304,21 @@ class BodyRepository {
         engine.IntakeDay(date: r.eatenAt.toLocal(), kcal: r.kcal, proteinG: r.proteinG),
     ];
   }
+}
+
+/// Una comida registrada, con su nombre (para repetirla).
+class FoodEntry {
+  const FoodEntry({
+    required this.label,
+    required this.kcal,
+    required this.proteinG,
+    required this.eatenAt,
+    required this.timesLogged,
+  });
+
+  final String label;
+  final double kcal;
+  final double proteinG;
+  final DateTime eatenAt;
+  final int timesLogged;
 }

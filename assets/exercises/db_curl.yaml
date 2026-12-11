@@ -43,6 +43,7 @@ vision:
     - {id: partial_rom, phase: rest, angle: elbow, when: below, deg: 140, message: Estira más el brazo abajo.}
     - {id: elbow_drift, phase: whole, angle: shoulderFlexion, when: above, deg: 30, message: Codos atrás; el hombro está ayudando.}
     - {id: body_swing, phase: whole, angle: trunkLean, when: above, deg: 12, message: Te estás balanceando.}
+  stability: {point: elbow, max_drift_pct: 15, message: "Codo quieto; que no se vaya adelante."}
   thresholds_provisional: true
 harder: [db_incline_curl]
 easier: [db_hammer_curl]

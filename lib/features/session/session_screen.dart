@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/device.dart';
 import '../../app/format.dart';
 import '../../app/services.dart';
 import '../../app/theme.dart';
@@ -12,8 +13,10 @@ import '../../library/exercise.dart';
 import '../library/exercise_detail_screen.dart';
 import '../train/exercise_picker.dart';
 import '../train/explanation_tile.dart';
-import '../vision_lab/vision_lab_screen.dart';
 import 'session_controller.dart';
+import 'live_count_panel.dart';
+import 'session_controls.dart';
+import 'set_report_card.dart';
 
 /// Sesión en curso: figura de técnica, objetivo del motor, la serie que vas
 /// a guardar y las hechas. Los controles flotan en vidrio abajo.
@@ -29,6 +32,15 @@ class SessionScreen extends StatefulWidget {
 class _SessionScreenState extends State<SessionScreen> {
   SessionController? _c;
 
+  /// Cámara abierta dentro de la sesión (en vez de la figura).
+  bool _liveCamera = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Device.keepScreenOn(true);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -37,6 +49,7 @@ class _SessionScreenState extends State<SessionScreen> {
 
   @override
   void dispose() {
+    Device.keepScreenOn(false);
     _c?.dispose();
     super.dispose();
   }
@@ -45,7 +58,57 @@ class _SessionScreenState extends State<SessionScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _save() async {
-    final error = await _c!.logSet();
+    final c = _c!;
+    final error = await c.logSet();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    final record = c.lastRecord;
+    record == null ? Device.tapFeedback() : Device.alertFeedback();
+    // Con la cámara: resumen hablado y la corrección para la siguiente.
+    if (c.lastReport case final report?) {
+      final e = c.exercise;
+      final lastSet = c.setsToday(e.id).length >= c.prescriptionFor(e.id).sets;
+      c.services.voice.say(report.speech(lastSet: lastSet), interrupt: true);
+    }
+    messenger.showSnackBar(SnackBar(
+      content: record == null
+          ? const Text('Serie guardada')
+          : Row(children: [
+              const Icon(Icons.emoji_events_outlined, color: Gz.bg, size: 20),
+              const SizedBox(width: 10),
+              Expanded(child: Text(record.why.summary)),
+            ]),
+      duration: const Duration(seconds: 5),
+      action: SnackBarAction(
+        label: 'Deshacer',
+        textColor: Gz.bg,
+        onPressed: () async {
+          final undo = await c.undoLast();
+          if (undo != null && mounted) _toast(undo);
+        },
+      ),
+    ));
+  }
+
+  Future<void> _edit(WorkSet set, int number) async {
+    final c = _c!;
+    final e = c.exercise;
+    final result = await showSetEditor(
+      context,
+      set: set,
+      ladder: c.ladderFor(e),
+      bodyweight: e.loading == Loading.bodyweight,
+      number: number,
+    );
+    final error = switch (result) {
+      null => null,
+      SetChanged(:final loadKg, :final reps, :final rir) => await c.correctSet(set, loadKg: loadKg, reps: reps, rir: rir),
+      SetDeleted() => await c.deleteSet(set),
+    };
     if (error != null && mounted) _toast(error);
   }
 
@@ -53,21 +116,56 @@ class _SessionScreenState extends State<SessionScreen> {
     final c = _c!;
     final profile = await c.services.profiles.load();
     if (!mounted) return;
-    final owned = profile?.equipment ?? AthleteProfile.homeEquipment;
+    final owned = profile?.activeEquipment ?? AthleteProfile.homeEquipment;
     final e = await pickExercise(context, c.services.library.availableWith(owned));
     if (e != null) c.addExercise(e);
   }
 
-  Future<void> _countWithCamera() async {
+  void _countWithCamera() => setState(() => _liveCamera = !_liveCamera);
+
+  Future<void> _swap() async {
     final c = _c!;
-    final reps = await Navigator.of(context).push<int>(MaterialPageRoute(
-      builder: (_) => VisionLabScreen(
-        library: c.services.library,
-        initialExerciseId: c.exercise.id,
-        returnsReps: true,
+    final options = c.substitutesForCurrent();
+    final picked = await showModalBottomSheet<Exercise>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Gz.gutter, 0, Gz.gutter, 4),
+              child: Text('Cambiar ${c.exercise.name}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(Gz.gutter, 0, Gz.gutter, 8),
+              child: Text(
+                'Solo por hoy: el plan no cambia. Ordenados por parecido (mismos músculos y patrón).',
+                style: Gz.noteStyle,
+              ),
+            ),
+            if (options.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(Gz.gutter),
+                child: Text('No hay sustitutos dignos con tu equipo de hoy.', style: TextStyle(color: Gz.muted)),
+              ),
+            Flexible(
+              child: ListView(shrinkWrap: true, children: [
+                for (final e in options.take(8))
+                  ListTile(
+                    title: Text(e.name),
+                    subtitle: Text(e.primary.map((m) => m.label).join(', ')),
+                    trailing: e.pattern == c.exercise.pattern ? const Pill('Mismo patrón') : null,
+                    onTap: () => Navigator.of(context).pop(e),
+                  ),
+              ]),
+            ),
+          ],
+        ),
       ),
-    ));
-    if (reps != null) c.setReps(reps);
+    );
+    if (picked != null) c.swapCurrent(picked);
   }
 
   void _openList() => showModalBottomSheet<void>(
@@ -111,6 +209,9 @@ class _SessionScreenState extends State<SessionScreen> {
                                   key: ValueKey(c.exercise.id),
                                   controller: c,
                                   onCamera: _countWithCamera,
+                                  onEdit: _edit,
+                                  onSwap: _swap,
+                                  liveCamera: _liveCamera && c.exercise.vision != null,
                                 ),
                               ),
                       ),
@@ -129,7 +230,13 @@ class _SessionScreenState extends State<SessionScreen> {
                       left: 0,
                       right: 0,
                       bottom: 108 + MediaQuery.paddingOf(context).bottom,
-                      child: Center(child: _RestPill(since: c.lastSetAt!)),
+                      child: Center(
+                        child: _RestPill(
+                          key: ValueKey(c.lastSetAt),
+                          since: c.lastSetAt!,
+                          target: restTarget(compound: c.exercise.compound).value,
+                        ),
+                      ),
                     ),
                 ],
               ],
@@ -208,10 +315,20 @@ class _TopBar extends StatelessWidget {
 }
 
 class _ExercisePanel extends StatelessWidget {
-  const _ExercisePanel({super.key, required this.controller, required this.onCamera});
+  const _ExercisePanel({
+    super.key,
+    required this.controller,
+    required this.onCamera,
+    required this.onEdit,
+    required this.onSwap,
+    required this.liveCamera,
+  });
 
   final SessionController controller;
   final VoidCallback onCamera;
+  final VoidCallback onSwap;
+  final bool liveCamera;
+  final void Function(WorkSet set, int number) onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +344,19 @@ class _ExercisePanel extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.fromLTRB(Gz.gutter, 16, Gz.gutter, 200 + MediaQuery.paddingOf(context).bottom),
       children: [
-        GzCard(
+        if (liveCamera)
+          LiveCountPanel(
+            // Nueva serie guardada → conteo desde cero.
+            key: ValueKey('${e.id}-${c.lastSavedId}'),
+            exercise: e,
+            coach: c.coachContext(),
+            voice: c.services.voice,
+            onReps: c.setReps,
+            onReport: (r) => c.pendingReport = r,
+            onClose: onCamera,
+          )
+        else
+          GzCard(
           padding: EdgeInsets.zero,
           child: SizedBox(
             height: 280,
@@ -241,10 +370,15 @@ class _ExercisePanel extends StatelessWidget {
                   child: Row(children: [
                     if (e.vision != null)
                       IconButton(
-                        tooltip: 'Contar repeticiones con la cámara',
+                        tooltip: 'Contar repeticiones con la cámara aquí',
                         icon: const Icon(Icons.videocam_outlined),
                         onPressed: onCamera,
                       ),
+                    IconButton(
+                      tooltip: 'Cambiar por otro ejercicio',
+                      icon: const Icon(Icons.swap_horiz),
+                      onPressed: onSwap,
+                    ),
                     IconButton(
                       tooltip: 'Técnica completa',
                       icon: const Icon(Icons.info_outline),
@@ -265,6 +399,8 @@ class _ExercisePanel extends StatelessWidget {
           [...e.primary, ...e.secondary].map((m) => m.label).join(' · '),
           style: Gz.noteStyle.copyWith(fontSize: 13),
         ),
+        if (c.replacedBy(e.id) case final original?)
+          Text('En lugar de ${original.name} (solo hoy)', style: Gz.noteStyle.copyWith(fontSize: 13)),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
           Pill(c.isPlanned(e.id) ? 'Plan ${rx.sets} × ${rx.repMin}–${rx.repMax} · RIR ${rx.targetRir}'
@@ -279,9 +415,21 @@ class _ExercisePanel extends StatelessWidget {
               style: Gz.noteStyle.copyWith(fontSize: 13)),
         ],
         ExplanationTile(explanation: target.why),
+        if (!e.compound && done.length + 1 == rx.sets) ...[
+          const Text(
+            'Última serie de un aislamiento: si quieres, llega al fallo (RIR 0). '
+            'Así la app calibra cómo estimas tu RIR. Es de bajo riesgo en estos ejercicios.',
+            style: Gz.noteStyle,
+          ),
+          const SizedBox(height: 8),
+        ],
         _EntryCard(controller: c, setNumber: done.length + 1, planned: rx.sets, bodyweight: bodyweight),
+        if (c.lastReportFor(e.id) case final report?) ...[
+          const SizedBox(height: 12),
+          SetReportCard(report: report),
+        ],
         const SizedBox(height: 16),
-        _SetsTable(done: done, planned: rx.sets, bodyweight: bodyweight),
+        _SetsTable(done: done, planned: rx.sets, bodyweight: bodyweight, onEdit: onEdit),
       ],
     );
   }
@@ -320,7 +468,7 @@ class _EntryCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(children: [
             Expanded(
-              child: _Stepper(
+              child: ValueStepper(
                 label: 'Peso',
                 value: bodyweight ? 'Corporal' : decimal(c.draftLoad),
                 unit: bodyweight ? '' : 'kg',
@@ -330,7 +478,7 @@ class _EntryCard extends StatelessWidget {
             ),
             const SizedBox(width: Gz.gap),
             Expanded(
-              child: _Stepper(
+              child: ValueStepper(
                 label: 'Reps',
                 value: '${c.draftReps}',
                 unit: '',
@@ -342,92 +490,20 @@ class _EntryCard extends StatelessWidget {
           const SizedBox(height: 14),
           const Text('RIR: repeticiones que te quedaban', style: Gz.labelStyle),
           const SizedBox(height: 8),
-          Row(children: [
-            for (final (i, v) in const <int?>[0, 1, 2, 3, 4, null].indexed) ...[
-              if (i > 0) const SizedBox(width: 6),
-              Expanded(
-                child: _Choice(
-                  label: v == null ? '?' : (v == 4 ? '4+' : '$v'),
-                  selected: c.draftRir == v,
-                  onTap: () => c.setRir(v),
-                  semantics: v == null ? 'RIR desconocido' : 'RIR $v',
-                ),
-              ),
-            ],
-          ]),
+          RirSelector(value: c.draftRir, onChanged: c.setRir),
         ],
       ),
     );
   }
 }
 
-class _Stepper extends StatelessWidget {
-  const _Stepper({required this.label, required this.value, required this.unit, this.onMinus, this.onPlus});
-
-  final String label;
-  final String value;
-  final String unit;
-  final VoidCallback? onMinus;
-  final VoidCallback? onPlus;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        height: 64,
-        decoration: BoxDecoration(color: Gz.surfaceHigh, borderRadius: BorderRadius.circular(16)),
-        child: Row(children: [
-          IconButton(tooltip: 'Menos $label', onPressed: onMinus, icon: const Icon(Icons.remove)),
-          Expanded(
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(label, style: Gz.noteStyle.copyWith(fontSize: 11)),
-              AnimatedSwitcher(
-                duration: Gz.fast,
-                transitionBuilder: (child, a) => ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(a), child: FadeTransition(opacity: a, child: child)),
-                child: ValueUnit(value, unit, key: ValueKey(value), size: 22),
-              ),
-            ]),
-          ),
-          IconButton(tooltip: 'Más $label', onPressed: onPlus, icon: const Icon(Icons.add)),
-        ]),
-      );
-}
-
-class _Choice extends StatelessWidget {
-  const _Choice({required this.label, required this.selected, required this.onTap, required this.semantics});
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final String semantics;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        selected: selected,
-        label: semantics,
-        excludeSemantics: true,
-        child: PressableScale(
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: Gz.fast,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? Gz.text : Gz.surfaceHigh,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(label,
-                style: TextStyle(fontWeight: FontWeight.w700, color: selected ? Gz.bg : Gz.text)),
-          ),
-        ),
-      );
-}
-
 class _SetsTable extends StatelessWidget {
-  const _SetsTable({required this.done, required this.planned, required this.bodyweight});
+  const _SetsTable({required this.done, required this.planned, required this.bodyweight, required this.onEdit});
 
   final List<WorkSet> done;
   final int planned;
   final bool bodyweight;
+  final void Function(WorkSet set, int number) onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -435,10 +511,27 @@ class _SetsTable extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('SERIES DE HOY', style: Gz.kickerStyle),
+        Row(children: [
+          const Text('SERIES DE HOY', style: Gz.kickerStyle),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              done.isEmpty ? '' : 'Toca una para corregirla',
+              textAlign: TextAlign.right,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Gz.noteStyle.copyWith(fontSize: 11),
+            ),
+          ),
+        ]),
         const SizedBox(height: 8),
         for (var i = 0; i < rows; i++) ...[
-          _SetRow(number: i + 1, set: i < done.length ? done[i] : null, bodyweight: bodyweight),
+          _SetRow(
+            number: i + 1,
+            set: i < done.length ? done[i] : null,
+            bodyweight: bodyweight,
+            onTap: i < done.length ? () => onEdit(done[i], i + 1) : null,
+          ),
           const SizedBox(height: 6),
         ],
       ],
@@ -447,17 +540,18 @@ class _SetsTable extends StatelessWidget {
 }
 
 class _SetRow extends StatelessWidget {
-  const _SetRow({required this.number, required this.set, required this.bodyweight});
+  const _SetRow({required this.number, required this.set, required this.bodyweight, this.onTap});
 
   final int number;
   final WorkSet? set;
   final bool bodyweight;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final w = set;
     const num = TextStyle(fontSize: 15, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]);
-    return AnimatedContainer(
+    final row = AnimatedContainer(
       duration: Gz.medium,
       height: 48,
       padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -487,6 +581,12 @@ class _SetRow extends StatelessWidget {
           child: w == null ? null : const Icon(Icons.check, size: 16, color: Gz.bg),
         ),
       ]),
+    );
+    if (onTap == null) return row;
+    return Semantics(
+      button: true,
+      label: 'Corregir serie $number',
+      child: PressableScale(onTap: onTap, child: row),
     );
   }
 }
@@ -550,21 +650,81 @@ class _ControlBar extends StatelessWidget {
   }
 }
 
-/// Tiempo de descanso desde la última serie.
-class _RestPill extends StatelessWidget {
-  const _RestPill({required this.since});
+/// Descanso desde la última serie frente al objetivo del ejercicio. Al
+/// llegar al objetivo vibra una vez y se pinta con el acento.
+class _RestPill extends StatefulWidget {
+  const _RestPill({super.key, required this.since, required this.target});
 
   final DateTime since;
+  final Duration target;
 
   @override
-  Widget build(BuildContext context) => Glass(
+  State<_RestPill> createState() => _RestPillState();
+}
+
+class _RestPillState extends State<_RestPill> {
+  late final Timer _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  bool _alerted = false;
+
+  void _tick() {
+    final done = DateTime.now().difference(widget.since) >= widget.target;
+    if (done && !_alerted) {
+      _alerted = true;
+      Device.alertFeedback();
+    }
+    setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _timer; // arranca el cronómetro
+    _alerted = DateTime.now().difference(widget.since) >= widget.target;
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final elapsed = DateTime.now().difference(widget.since);
+    final ready = elapsed >= widget.target;
+    final progress = (elapsed.inMilliseconds / widget.target.inMilliseconds).clamp(0.0, 1.0);
+    const num = [FontFeature.tabularFigures()];
+    return Semantics(
+      liveRegion: true,
+      label: ready ? 'Descanso cumplido' : 'Descanso ${clock(elapsed)} de ${clock(widget.target)}',
+      excludeSemantics: true,
+      child: Glass(
         radius: 999,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: _Ticking(
-          builder: () => 'Descanso ${clock(DateTime.now().difference(since))}',
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]),
-        ),
-      );
+        padding: const EdgeInsets.fromLTRB(10, 8, 16, 8),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox.square(
+            dimension: 22,
+            child: CircularProgressIndicator(
+              value: progress,
+              strokeWidth: 3,
+              color: Gz.accent,
+              backgroundColor: const Color(0x1FFFFFFF),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            ready ? 'Listo · ${clock(elapsed)}' : 'Descanso ${clock(elapsed)} / ${clock(widget.target)}',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: ready ? Gz.accent : Gz.text,
+              fontFeatures: num,
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
 }
 
 /// Texto que se reconstruye cada segundo (cronómetros). Solo él se redibuja.

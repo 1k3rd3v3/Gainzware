@@ -4,6 +4,7 @@ import '../../app/services.dart';
 import '../../app/theme.dart';
 import '../../app/ui/ui.dart';
 import '../../library/exercise.dart';
+import '../progress/exercise_history_screen.dart';
 import '../vision_lab/vision_lab_screen.dart';
 
 /// Ficha completa del ejercicio: la figura animada arriba y, debajo, todo lo
@@ -26,17 +27,9 @@ class ExerciseDetailScreen extends StatelessWidget {
         children: [
           const Positioned.fill(child: AmbientGlow(alignment: Alignment(0.4, -1.2))),
           ListView(
-            padding: EdgeInsets.fromLTRB(Gz.gutter, MediaQuery.paddingOf(context).top + 8, Gz.gutter,
+            padding: EdgeInsets.fromLTRB(Gz.gutter, MediaQuery.paddingOf(context).top + 64, Gz.gutter,
                 (vision == null ? 32 : 120) + bottom),
             children: [
-              Row(children: [
-                CircleIconButton(
-                  icon: Icons.arrow_back,
-                  tooltip: 'Volver',
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ]),
-              const SizedBox(height: 12),
               GzCard(
                 padding: EdgeInsets.zero,
                 child: SizedBox(
@@ -52,6 +45,14 @@ class ExerciseDetailScreen extends StatelessWidget {
                 for (final m in e.primary) Pill(m.label, accent: true),
                 for (final m in e.secondary) Pill('${m.label} · ½'),
               ]),
+              const SizedBox(height: Gz.gap),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.history),
+                label: const Text('Tu historial y récords'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => ExerciseHistoryScreen(exercise: e),
+                )),
+              ),
               const SizedBox(height: Gz.gap),
               Reveal(
                 index: i++,
@@ -131,6 +132,16 @@ class ExerciseDetailScreen extends StatelessWidget {
                 for (final s in e.sources) '${s.verified ? '' : '[sin verificar] '}${s.text}',
               ]),
             ],
+          ),
+          // Volver queda fijo arriba aunque la ficha se desplace.
+          Positioned(
+            left: Gz.gutter,
+            top: MediaQuery.paddingOf(context).top + 8,
+            child: CircleIconButton(
+              icon: Icons.arrow_back,
+              tooltip: 'Volver',
+              onPressed: () => Navigator.of(context).pop(),
+            ),
           ),
           if (vision != null)
             Positioned(

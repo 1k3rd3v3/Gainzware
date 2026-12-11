@@ -38,6 +38,7 @@ vision:
   rep: {angle: hip, rest_deg: 100, turn_deg: 170, concentric: toTurn}
   faults:
     - {id: partial_rom, phase: turn, angle: hip, when: below, deg: 160, message: Sube la cadera hasta alinear tronco y muslos.}
+  stability: {point: knee, max_drift_pct: 15, message: "Pies fijos; rodillas quietas."}
   thresholds_provisional: true
 evidence_note: Útil en casa porque el glúteo trabaja con una sola mancuerna pesada.
 figure:

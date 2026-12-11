@@ -1,0 +1,51 @@
+id: bb_overhead_press
+name: Press militar con barra
+aliases: [Barbell overhead press]
+equipment: [barbell, squatRack]
+loading: barbell
+pattern: verticalPush
+compound: true
+unilateral: false
+muscles:
+  primary: [frontDelts, sideDelts]
+  secondary: [triceps, upperBack]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: flexión}
+    - {joint: codo, action: extensión}
+  resistance_profile: Más difícil al principio, con la barra a la altura de la cara.
+prescription:
+  rep_range: [5, 10]
+  target_rir: 2
+technique:
+  setup:
+    - De pie, barra apoyada delante de los hombros, agarre al ancho de hombros.
+    - Glúteos y abdomen apretados.
+  execution:
+    - Empuja la barra recta hacia arriba, apartando la cabeza un poco hacia atrás.
+    - Termina con la barra sobre la mitad del pie y los brazos estirados.
+  cues: [Glúteo apretado, Cabeza a través, Barra sobre el pie]
+  common_faults:
+    - id: back_arch
+      description: Arquear la espalda baja para empujar.
+      risk: Carga lumbar.
+      correction: Aprieta glúteo y abdomen; baja el peso.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 60, turn_deg: 170, concentric: toTurn}
+  stability: {point: wrist, max_drift_pct: 20, message: "Barra cerca de la cara, en línea recta."}
+  thresholds_provisional: true
+easier: [db_seated_shoulder_press]
+evidence_note: >-
+  Press vertical de pie con barra: trabaja además la estabilidad del tronco.
+figure:
+  support: floor
+  contact: [feet]
+  rest:
+    shoulder_flex: 60
+    shoulder_abd: 20
+    elbow: 55
+  turn:
+    shoulder_flex: 175
+    shoulder_abd: 10
+    elbow: 170

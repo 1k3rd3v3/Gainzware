@@ -1,0 +1,64 @@
+id: bb_bent_over_row
+name: Remo con barra
+aliases: [Barbell bent-over row]
+equipment: [barbell]
+loading: barbell
+pattern: horizontalPull
+compound: true
+unilateral: false
+muscles:
+  primary: [lats, upperBack]
+  secondary: [biceps, rearDelts, hamstrings]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: extensión}
+    - {joint: escápula, action: retracción}
+    - {joint: codo, action: flexión}
+    - {joint: cadera, action: isometría en bisagra}
+  resistance_profile: Más difícil arriba, con la barra cerca del abdomen.
+prescription:
+  rep_range: [6, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Agarre algo más ancho que los hombros, palmas hacia ti o hacia abajo.
+    - Bisagra de cadera hasta dejar el tronco a unos 45° del suelo, espalda neutra.
+  execution:
+    - Lleva la barra hacia el ombligo con los codos atrás.
+    - Baja hasta estirar los brazos sin levantar el tronco.
+  cues: [Espalda larga, Barra al ombligo, Tronco quieto]
+  common_faults:
+    - id: torso_rises
+      description: El tronco se levanta en cada repetición.
+      risk: El movimiento pasa a ser un tirón con la espalda baja.
+      correction: Baja el peso y fija la inclinación del tronco.
+    - id: partial_rom
+      description: Recorrido corto arriba o abajo.
+      risk: Menos estímulo.
+      correction: Estira abajo y lleva la barra hasta el abdomen.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 75, concentric: toTurn}
+  faults:
+    - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 100, message: Lleva la barra hasta el abdomen.}
+    - {id: torso_rises, phase: whole, angle: trunkLean, when: below, deg: 30, message: Mantén el tronco inclinado.}
+  stability: {point: shoulder, max_drift_pct: 12, message: "Tronco quieto; no tires con el cuerpo."}
+  thresholds_provisional: true
+easier: [db_bent_over_row]
+evidence_note: >-
+  Versión de gimnasio del remo inclinado: permite más carga. Si la espalda baja se cansa
+  antes que la espalda alta, usa el remo con apoyo en el pecho.
+figure:
+  support: floor
+  contact: [feet]
+  rest:
+    trunk: 55
+    hip_flex: 60
+    knee: 155
+    shoulder_flex: 55
+    shoulder_abd: 4
+    elbow: 170
+  turn:
+    shoulder_flex: -15
+    shoulder_abd: 15
+    elbow: 75

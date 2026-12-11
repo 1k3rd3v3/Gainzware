@@ -174,3 +174,53 @@ Recommendation<CalorieTarget> calorieTarget({
     ),
   );
 }
+
+/// Un ajuste se redondea a 50 kcal: más fino es ruido para quien cuenta a ojo.
+const int calorieStepKcal = 50;
+
+/// Tope por ajuste: cambios pequeños y revisados cada 2 semanas, en vez de un
+/// salto grande que se pasa de largo (suposición del motor).
+const int maxCalorieAdjustmentKcal = 300;
+
+/// Cuántas kcal/día más (o menos) comer para pasar del ritmo real
+/// [weeklyPct] al objetivo [targetPct]. Solo cuando el ritmo está fuera del
+/// rango (0,25–0,5 %/sem); dentro del rango devuelve 0.
+///
+/// Diferencia de ritmo (kg/sem) × 7700 kcal/kg ÷ 7 días (Hall 2008).
+Recommendation<int> calorieAdjustment({
+  required double weeklyPct,
+  required double targetPct,
+  required double bodyweightKg,
+}) {
+  final status = assessGainRate(weeklyPct).value;
+  final inputs = {'pct_real': weeklyPct, 'pct_objetivo': targetPct, 'peso_kg': bodyweightKg};
+  if (status == GainRateStatus.onTarget) {
+    return Recommendation(
+      0,
+      Explanation(
+        ruleId: 'nutrition.adjust_none',
+        summary: 'Tu ritmo de subida está en rango: no cambies las calorías.',
+        inputs: inputs,
+        evidence: const [Sources.iraki2019],
+      ),
+    );
+  }
+  final gapKgPerWeek = (targetPct - weeklyPct) / 100 * bodyweightKg;
+  final raw = gapKgPerWeek * kcalPerKgBodyMass / 7;
+  final stepped = (raw / calorieStepKcal).round() * calorieStepKcal;
+  final kcal = stepped.clamp(-maxCalorieAdjustmentKcal, maxCalorieAdjustmentKcal);
+  final more = kcal > 0;
+  return Recommendation(
+    kcal,
+    Explanation(
+      ruleId: more ? 'nutrition.adjust_up' : 'nutrition.adjust_down',
+      summary: more
+          ? 'Subes ${weeklyPct.toStringAsFixed(2)} %/sem y buscas ${targetPct.toStringAsFixed(2)} %. '
+              'Come unas $kcal kcal más al día durante 2 semanas y vuelve a mirar el ritmo.'
+          : 'Subes ${weeklyPct.toStringAsFixed(2)} %/sem, más rápido que ${targetPct.toStringAsFixed(2)} %. '
+              'Come unas ${-kcal} kcal menos al día durante 2 semanas: así ganas menos grasa.',
+      inputs: {...inputs, 'kcal_sin_tope': raw},
+      evidence: const [Sources.hall2008, Sources.iraki2019, Sources.engine],
+    ),
+  );
+}

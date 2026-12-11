@@ -47,6 +47,7 @@ vision:
   rep: {angle: elbow, rest_deg: 160, turn_deg: 85, concentric: toRest}
   faults:
     - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 105, message: Baja más; te quedaste a medio recorrido.}
+  stability: {point: wrist, max_drift_pct: 30, message: "Mancuernas en línea recta sobre el pecho."}
   thresholds_provisional: true
 harder: [db_incline_press]
 easier: [push_up]

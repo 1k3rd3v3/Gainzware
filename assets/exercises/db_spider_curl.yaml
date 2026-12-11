@@ -27,6 +27,11 @@ technique:
       description: Llevar los codos hacia delante al subir.
       risk: El hombro ayuda y el bíceps trabaja menos al final.
       correction: Mantén los brazos verticales; baja el peso.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 160, turn_deg: 50, concentric: toTurn}
+  stability: {point: elbow, max_drift_pct: 12, message: "Brazo vertical y quieto."}
+  thresholds_provisional: true
 evidence_note: >-
   Complementa al curl inclinado: este carga más el final del recorrido; aquel, el estiramiento.
 figure:

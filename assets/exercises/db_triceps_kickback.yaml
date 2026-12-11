@@ -31,6 +31,7 @@ technique:
 vision:
   camera_view: lateral
   rep: {angle: elbow, rest_deg: 90, turn_deg: 165, concentric: toTurn}
+  stability: {point: elbow, max_drift_pct: 12, message: "Codo fijo junto al cuerpo."}
   thresholds_provisional: true
 evidence_note: >-
   Aislamiento de tríceps con poca tensión al inicio del recorrido. Útil con cargas ligeras;

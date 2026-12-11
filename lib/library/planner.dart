@@ -138,9 +138,30 @@ List<PlannedRoutine> generateRoutines({
   return routines;
 }
 
-/// El sustituto con más puntos de parecido, o `null` si ninguno es digno:
-/// debe compartir un músculo principal y además el patrón o el tipo.
-/// Cambiar un remo por unos encogimientos no es un sustituto.
+/// Puntos de parecido entre [original] y [candidate], o null si el
+/// candidato no es digno: debe compartir un músculo principal y además el
+/// patrón o el tipo. Cambiar un remo por unos encogimientos no es un sustituto.
+double? substituteScore(Exercise original, Exercise candidate, {bool usedElsewhere = false}) {
+  if (candidate.id == original.id) return null;
+  final shared = candidate.primary.intersection(original.primary).length;
+  final samePattern = candidate.pattern == original.pattern;
+  final sameType = candidate.compound == original.compound;
+  if (shared == 0 || !(samePattern || sameType)) return null;
+  return (samePattern ? 4 : 0) + shared * 2 + (sameType ? 1 : 0) + (usedElsewhere ? -1.5 : 0);
+}
+
+/// Sustitutos dignos de [original] entre [candidates], del más parecido al
+/// menos (p. ej. para cambiar un ejercicio a mitad de la sesión).
+List<Exercise> rankedSubstitutes(Exercise original, Iterable<Exercise> candidates, {Set<String> exclude = const {}}) {
+  final scored = [
+    for (final c in candidates)
+      if (!exclude.contains(c.id))
+        if (substituteScore(original, c) case final score?) (c, score),
+  ]..sort((a, b) => b.$2.compareTo(a.$2));
+  return [for (final (c, _) in scored) c];
+}
+
+/// El sustituto con más puntos de parecido, o `null` si ninguno es digno.
 Exercise? _bestSubstitute(
   Exercise original,
   List<Exercise> candidates,
@@ -150,18 +171,11 @@ Exercise? _bestSubstitute(
   Exercise? best;
   var bestScore = double.negativeInfinity;
   for (final c in candidates) {
-    if (c.id == original.id || usedInDay.contains(c.id)) continue;
-    final shared = c.primary.intersection(original.primary).length;
-    final samePattern = c.pattern == original.pattern;
-    final sameType = c.compound == original.compound;
-    if (shared == 0 || !(samePattern || sameType)) continue;
-    final score = (samePattern ? 4 : 0) +
-        shared * 2 +
-        (sameType ? 1 : 0) +
-        (usedInPlan.contains(c.id) ? -1.5 : 0);
-    if (score > bestScore) {
+    if (usedInDay.contains(c.id)) continue;
+    final score = substituteScore(original, c, usedElsewhere: usedInPlan.contains(c.id));
+    if (score != null && score > bestScore) {
       best = c;
-      bestScore = score.toDouble();
+      bestScore = score;
     }
   }
   return best;

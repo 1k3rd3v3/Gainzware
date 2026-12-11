@@ -29,13 +29,16 @@ enum ConcentricPhase {
 }
 
 /// Sobre qué se apoya el cuerpo (y qué se dibuja debajo).
-enum FigureSupport { floor, bench, inclineBench, step }
+enum FigureSupport { floor, bench, inclineBench, step, pullUpBar }
 
 /// Puntos del cuerpo que tocan el apoyo. Se mantienen fijos en la animación.
 enum FigureContact {
   pelvis,
   upperBack,
   back,
+
+  /// Boca abajo sobre el banco (curl femoral, remo con apoyo).
+  chest,
   feet,
   footLeft,
   footRight,
@@ -47,7 +50,7 @@ enum FigureContact {
 }
 
 /// Dónde se dibuja la carga.
-enum FigureLoad { none, bothHands, betweenHands, rightHand, leftHand, hips, chest }
+enum FigureLoad { none, bothHands, betweenHands, betweenFeet, rightHand, leftHand, hips, chest, barbell, backBar }
 
 enum Joint {
   pelvis,
@@ -253,6 +256,9 @@ abstract final class BodySize {
 abstract final class SupportSize {
   static const benchTop = 0.45;
   static const stepTop = 0.20;
+
+  /// Altura de la barra de dominadas (agarre).
+  static const pullUpBar = 2.3;
 }
 
 const _deg = math.pi / 180;
@@ -409,6 +415,7 @@ class FigureSpec {
         FigureSupport.step => SupportSize.stepTop,
         FigureSupport.bench => SupportSize.benchTop,
         FigureSupport.inclineBench => rest.trunk > 0 ? 0 : SupportSize.benchTop,
+        FigureSupport.pullUpBar => SupportSize.pullUpBar,
       };
 
   /// Esqueleto en el instante t, apoyado: los puntos de contacto quedan en
@@ -442,6 +449,7 @@ class FigureSpec {
       FigureContact.pelvis => [s[Joint.pelvis] + down],
       FigureContact.upperBack => [s[Joint.neck] - s.up * 0.12 - s.front * BodySize.torsoHalfDepth],
       FigureContact.back => [(s[Joint.pelvis] + s[Joint.neck]) * 0.5 - s.front * BodySize.torsoHalfDepth],
+      FigureContact.chest => [(s[Joint.pelvis] + s[Joint.neck]) * 0.5 + s.front * BodySize.torsoHalfDepth],
       FigureContact.feet => [foot(Joint.ankleLeft, Joint.toeLeft), foot(Joint.ankleRight, Joint.toeRight)],
       FigureContact.footLeft => [foot(Joint.ankleLeft, Joint.toeLeft)],
       FigureContact.footRight => [foot(Joint.ankleRight, Joint.toeRight)],

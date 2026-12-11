@@ -58,6 +58,7 @@ class WorkSet {
     this.rir,
     required this.performedAt,
     this.isWarmup = false,
+    this.id,
   }) {
     if (loadKg < 0) {
       throw ArgumentError.value(loadKg, 'loadKg', 'no puede ser negativa');
@@ -84,6 +85,10 @@ class WorkSet {
   final int? rir;
   final DateTime performedAt;
   final bool isWarmup;
+
+  /// Id del evento vigente en la base, para corregirlo o borrarlo.
+  /// null si la serie no viene de la base (tests, cálculos).
+  final String? id;
 }
 
 /// Agrupa series por sesión, en orden cronológico.

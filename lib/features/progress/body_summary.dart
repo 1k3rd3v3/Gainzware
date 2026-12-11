@@ -16,6 +16,7 @@ class BodySummary {
     required this.proteinToday,
     required this.todayIntake,
     required this.target,
+    required this.adjustment,
   });
 
   final AthleteProfile? profile;
@@ -30,6 +31,10 @@ class BodySummary {
   final List<IntakeDay> todayIntake;
   final Recommendation<CalorieTarget>? target;
 
+  /// Ajuste sugerido de kcal/día por tu ritmo real (null sin datos; valor
+  /// 0 si el ritmo ya está en rango).
+  final Recommendation<int>? adjustment;
+
   double? get trendKg => trend.isEmpty ? null : trend.last.trendKg;
 
   /// Últimos puntos de la tendencia, para la gráfica.
@@ -43,6 +48,7 @@ class BodySummary {
     final intake = await s.body.intake(since: since);
     final profile = await s.profiles.load();
     final trend = weightTrend(weights);
+    final rate = weeklyWeightChangePct(entries: weights, now: now);
     final today = startOfDay(now);
     final todayIntake = [for (final i in intake) if (!i.date.isBefore(today)) i];
     return BodySummary(
@@ -50,11 +56,18 @@ class BodySummary {
       weights: weights,
       intake: intake,
       trend: trend,
-      rate: weeklyWeightChangePct(entries: weights, now: now),
+      rate: rate,
       kcalToday: todayIntake.fold(0, (a, i) => a + i.kcal),
       proteinToday: todayIntake.fold(0, (a, i) => a + i.proteinG),
       todayIntake: todayIntake,
       target: _calorieTarget(profile, trend, intake, weights, now),
+      adjustment: rate == null || trend.isEmpty
+          ? null
+          : calorieAdjustment(
+              weeklyPct: rate.value,
+              targetPct: profile?.targetGainPct ?? defaultTargetGainPct,
+              bodyweightKg: trend.last.trendKg,
+            ),
     );
   }
 

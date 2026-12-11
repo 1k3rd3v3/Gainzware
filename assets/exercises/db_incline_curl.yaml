@@ -30,6 +30,11 @@ technique:
 easier: [db_curl]
 sources:
   - {citation: "Pedrosa GF, et al. (2022). Partial range of motion training elicits favorable improvements in muscular adaptations when carried out at long muscle lengths. Eur J Sport Sci 22(8):1250-1260.", verified: false}
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 60, concentric: toTurn}
+  stability: {point: elbow, max_drift_pct: 12, message: "Codo atrás y quieto; no lo adelantes."}
+  thresholds_provisional: true
 evidence_note: >-
   Entrenar el músculo en posiciones estiradas muestra resultados favorables en varios estudios
   (la cita es de extensión de rodilla, no de bíceps: la extrapolación es una hipótesis).

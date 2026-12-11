@@ -140,6 +140,13 @@ class FigureScene {
     switch (spec.support) {
       case FigureSupport.floor:
         break;
+      case FigureSupport.pullUpBar:
+        // Barra a lo ancho sobre las manos, con dos postes hasta el suelo.
+        const y = SupportSize.pullUpBar;
+        props.add(_Prop.bar(const Vec3(-0.65, y, 0), const Vec3(0.65, y, 0), 0.02, const Color(0xFF5A5A62)));
+        for (final x in [-0.65, 0.65]) {
+          props.add(_Prop.bar(Vec3(x, y, 0), Vec3(x, 0, 0), 0.03, const Color(0xFF26262B)));
+        }
       case FigureSupport.step:
         props.addAll(_box(Vec3.zero, axis, side, length: 0.42, width: 0.32, height: top));
       case FigureSupport.bench:
@@ -375,6 +382,16 @@ class _FigurePainter extends CustomPainter {
       }
     }
 
+    // Barra olímpica a lo ancho (dibujada algo más corta que la real).
+    void barbell(Vec3 center) {
+      const a = Vec3(1, 0, 0);
+      final z = FigureScene.depth(center) + 0.05;
+      bar(center - a * 0.62, center + a * 0.62, 0.014, const Color(0xFF8A8A93), z: z);
+      for (final end in [-1.0, 1.0]) {
+        bar(center + a * (0.46 * end), center + a * (0.52 * end), 0.12, const Color(0xFF3A3A41), z: z);
+      }
+    }
+
     Vec3 grip(Joint elbow, Joint hand) {
       final fore = (s[hand] - s[elbow]).normalized;
       return s[hand] + fore * 0.02;
@@ -399,10 +416,16 @@ class _FigurePainter extends CustomPainter {
         dumbbell(grip(Joint.elbowLeft, Joint.handLeft), across(Joint.elbowLeft, Joint.handLeft));
       case FigureLoad.betweenHands:
         dumbbell((s[Joint.handLeft] + s[Joint.handRight]) * 0.5, s.up);
+      case FigureLoad.betweenFeet:
+        dumbbell((s[Joint.ankleLeft] + s[Joint.ankleRight]) * 0.5, const Vec3(1, 0, 0));
       case FigureLoad.hips:
         dumbbell(s[Joint.pelvis] + s.front * 0.16, const Vec3(1, 0, 0));
       case FigureLoad.chest:
         dumbbell(s[Joint.neck] - s.up * 0.16 + s.front * 0.17, const Vec3(1, 0, 0));
+      case FigureLoad.barbell:
+        barbell((s[Joint.handLeft] + s[Joint.handRight]) * 0.5);
+      case FigureLoad.backBar:
+        barbell(s[Joint.neck] - s.up * 0.06 - s.front * 0.09);
     }
   }
 

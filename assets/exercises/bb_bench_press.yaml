@@ -1,0 +1,60 @@
+id: bb_bench_press
+name: Press de banca con barra
+aliases: [Barbell bench press]
+equipment: [barbell, flatBench, squatRack]
+loading: barbell
+pattern: horizontalPush
+compound: true
+unilateral: false
+muscles:
+  primary: [chest]
+  secondary: [triceps, frontDelts]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: aducción horizontal}
+    - {joint: codo, action: extensión}
+  resistance_profile: Más difícil abajo, cerca del pecho.
+prescription:
+  rep_range: [5, 10]
+  target_rir: 2
+technique:
+  setup:
+    - Ojos bajo la barra; escápulas juntas y abajo; pies firmes.
+    - Agarre algo más ancho que los hombros, muñecas rectas.
+  execution:
+    - Baja la barra controlando hasta tocar la parte baja del pecho.
+    - Empuja hacia arriba y un poco hacia atrás, hasta encima de los hombros.
+  cues: [Escápulas atrás, Toca el pecho, Antebrazos verticales]
+  common_faults:
+    - id: partial_rom
+      description: No llegar al pecho.
+      risk: Menos estímulo en el estiramiento.
+      correction: Toca el pecho en cada repetición, sin rebotar.
+    - id: bounce
+      description: Rebotar la barra en el pecho.
+      risk: Golpe en el esternón y menos control.
+      correction: Baja en 2 segundos y haz una pausa breve.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 160, turn_deg: 80, concentric: toRest}
+  stability: {point: wrist, max_drift_pct: 35, message: "Misma trayectoria de la barra en cada repetición."}
+  thresholds_provisional: true
+easier: [db_flat_press]
+evidence_note: >-
+  Versión con barra del press de banca: permite progresar con saltos pequeños (2,5 kg).
+  Usa barras de seguridad o un compañero cerca del fallo.
+figure:
+  support: bench
+  contact: [back]
+  rest:
+    trunk: -90
+    hip_flex: -5
+    hip_abd: 15
+    knee: 90
+    shoulder_flex: 90
+    shoulder_abd: 0
+    elbow: 160
+  turn:
+    shoulder_flex: -10
+    shoulder_abd: 60
+    elbow: 80

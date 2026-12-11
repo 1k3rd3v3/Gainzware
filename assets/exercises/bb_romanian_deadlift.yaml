@@ -1,0 +1,56 @@
+id: bb_romanian_deadlift
+name: Peso muerto rumano con barra
+aliases: [Barbell Romanian deadlift]
+equipment: [barbell]
+loading: barbell
+pattern: hinge
+compound: true
+unilateral: false
+muscles:
+  primary: [hamstrings, glutes]
+  secondary: [upperBack]
+biomechanics:
+  joint_actions:
+    - {joint: cadera, action: extensión}
+    - {joint: rodilla, action: isometría con flexión ligera}
+  resistance_profile: Más difícil abajo, con los isquiotibiales estirados.
+prescription:
+  rep_range: [6, 10]
+  target_rir: 2
+technique:
+  setup:
+    - De pie con la barra en las manos, agarre al ancho de hombros, rodillas suaves.
+  execution:
+    - Lleva la cadera atrás y deja que la barra baje pegada a las piernas.
+    - Baja hasta sentir estiramiento en la parte de atrás del muslo, con la espalda neutra.
+    - Sube llevando la cadera adelante.
+  cues: [Cadera atrás, Barra pegada, Espalda larga]
+  common_faults:
+    - id: back_round
+      description: Redondear la espalda para bajar más.
+      risk: Carga en la columna.
+      correction: Baja solo hasta donde mantienes la espalda neutra.
+vision:
+  camera_view: lateral
+  rep: {angle: hip, rest_deg: 170, turn_deg: 95, concentric: toRest}
+  stability: {point: knee, max_drift_pct: 15, message: "Rodillas quietas; lleva la cadera atrás."}
+  thresholds_provisional: true
+easier: [db_romanian_deadlift]
+evidence_note: >-
+  Bisagra con barra: permite cargar los isquiotibiales mucho más que las mancuernas de casa.
+  La espalda redondeada no se puede medir con la cámara (no hay puntos en la columna).
+figure:
+  support: floor
+  contact: [feet]
+  rest:
+    trunk: 5
+    hip_flex: 5
+    knee: 170
+    shoulder_flex: 5
+    shoulder_abd: -4
+    elbow: 175
+  turn:
+    trunk: 80
+    hip_flex: 85
+    knee: 155
+    shoulder_flex: 80

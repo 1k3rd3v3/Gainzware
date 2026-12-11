@@ -36,6 +36,7 @@ vision:
   rep: {angle: hip, rest_deg: 170, turn_deg: 100, concentric: toRest}
   faults:
     - {id: partial_rom, phase: turn, angle: hip, when: above, deg: 120, message: Inclina más el tronco.}
+  stability: {point: knee, max_drift_pct: 15, message: "Rodilla de apoyo firme."}
   thresholds_provisional: true
 easier: [db_romanian_deadlift]
 evidence_note: >-

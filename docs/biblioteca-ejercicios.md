@@ -12,8 +12,8 @@ El lector (`lib/library/exercise.dart`) es estricto:
 |---|---|---|
 | `id` | sí | snake_case, igual al nombre del archivo |
 | `name`, `aliases` | sí / no | Nombre en español y otros nombres comunes |
-| `equipment` | no | `dumbbells`, `flatBench`, `inclineBench`, `step` (vacío = peso corporal) |
-| `loading` | sí | `pair` (par de mancuernas), `single` (una con todos los discos) o `bodyweight` |
+| `equipment` | no | `dumbbells`, `flatBench`, `inclineBench`, `step`, `barbell`, `squatRack`, `pullUpBar` (vacío = peso corporal) |
+| `loading` | sí | `pair` (par de mancuernas), `single` (una con todos los discos), `bodyweight` o `barbell` (barra del gimnasio) |
 | `pattern` | sí | Patrón de movimiento (ver `MovementPattern`) |
 | `compound`, `unilateral` | sí | Multiarticular (solo estos tienen e1RM) / a una pierna o un brazo |
 | `muscles.primary` / `.secondary` | sí / no | Nombres de `Muscle` en el motor; el secundario cuenta 0.5 series |
@@ -36,6 +36,7 @@ vision:
   rep: {angle: elbow, rest_deg: 160, turn_deg: 55, concentric: toTurn}
   faults:
     - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 75, message: Sube un poco más.}
+  stability: {point: elbow, max_drift_pct: 15, message: "Codo quieto; que no se vaya adelante."}
   thresholds_provisional: true
 ```
 
@@ -45,6 +46,8 @@ vision:
   - `turn`: en el punto de giro;
   - `rest`: en la posición de inicio y fin;
   - `whole`: en cualquier momento de la repetición.
+- **Estabilidad (opcional):** un punto que debería moverse poco en horizontal durante la repetición: `shoulder`, `elbow`, `wrist`, `hip`, `knee` o `ankle`. El desvío se mide en % del largo del tronco (hombro–cadera), así no depende de la distancia a la cámara. `message` se dice en voz alta, así que debe ser corto. Ejemplos: el codo en un curl, la muñeca (la barra) en una sentadilla, la cadera en una dominada.
+- **Lo que se mide en todos, sin configurarlo:** recorrido de cada repetición frente al objetivo, duración de la bajada, pérdida de velocidad y atascos. Detalle en `docs/science/vision-coach.md`.
 - **Umbrales provisionales:** todos los umbrales son estimaciones biomecánicas iniciales. Pasan a `thresholds_provisional: false` solo después de calibrarlos con videos propios anotados a mano (criterio de éxito en CLAUDE.md).
 
 ## Figura animada
@@ -53,10 +56,12 @@ Cada ejercicio declara cómo se ve, con ángulos de articulación (ADR 0007). La
 
 ```yaml
 figure:
-  support: bench            # floor | bench | inclineBench | step (lo que se dibuja debajo)
+  support: bench            # floor | bench | inclineBench | step | pullUpBar (lo que se dibuja)
   contact: [back]           # qué toca el apoyo y queda fijo: pelvis, upperBack, back, feet,
-                            # footLeft/Right, hands, handLeft/Right, kneeLeft/Right
-  load: bothHands           # opcional; por defecto según loading (pair, single, bodyweight)
+                            # footLeft/Right, hands, handLeft/Right, kneeLeft/Right,
+                            # chest (boca abajo sobre el banco)
+  load: bothHands           # opcional; por defecto según loading. También: betweenHands, betweenFeet,
+                            # rightHand, leftHand, hips, chest, barbell (en las manos), backBar (en la espalda)
   concentric: toTurn        # opcional si hay vision.rep (se toma de ahí)
   bench_under: footLeft     # opcional: banco bajo un punto no fijo (pie de atrás en la búlgara)
   rest:                     # pose de inicio
@@ -81,8 +86,8 @@ figure:
 
 ## Estado
 
-- 39 ejercicios: mancuernas, banco plano, banco inclinado, escalón y peso corporal.
-- 24 con visión. Los que no la tienen es porque su movimiento no cambia un ángulo medible (encogimientos, pantorrillas) o porque todavía no se ha configurado.
+- 54 ejercicios: 46 de casa (mancuernas, bancos, escalón y peso corporal) y 8 de gimnasio (barra, rack y barra de dominadas).
+- 45 con visión y 35 de ellos con punto de estabilidad. Los que no tienen visión es porque su movimiento no cambia un ángulo medible desde una cámara (encogimientos, pantorrillas, aperturas, zancada lateral) o porque el ángulo es ambiguo (press Arnold).
 - Todas las citas están sin verificar.
 - Los ejercicios con banco inclinado no están disponibles con el equipo actual de casa.
 - La precisión real se mide con grabaciones propias en `test/fixtures/vision/` (`flutter test test/vision/fixtures_test.dart`).

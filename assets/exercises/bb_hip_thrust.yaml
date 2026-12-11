@@ -1,0 +1,59 @@
+id: bb_hip_thrust
+name: Hip thrust con barra
+aliases: [Barbell hip thrust]
+equipment: [barbell, flatBench]
+loading: barbell
+pattern: hipExtension
+compound: true
+unilateral: false
+muscles:
+  primary: [glutes]
+  secondary: [hamstrings]
+biomechanics:
+  joint_actions:
+    - {joint: cadera, action: extensión}
+  resistance_profile: Más difícil arriba, con la cadera extendida.
+prescription:
+  rep_range: [8, 15]
+  target_rir: 2
+technique:
+  setup:
+    - Espalda alta en el borde del banco; barra sobre la cadera con una almohadilla.
+    - Pies al ancho de cadera, de forma que arriba las espinillas queden verticales.
+  execution:
+    - Empuja con los talones hasta alinear tronco y muslos.
+    - Aprieta el glúteo 1 segundo y baja controlando.
+  cues: [Barbilla al pecho, Costillas abajo, Aprieta arriba]
+  common_faults:
+    - id: lumbar_hyperextension
+      description: Arquear la espalda baja arriba en vez de extender la cadera.
+      risk: Estrés lumbar y menos glúteo.
+      correction: Mete las costillas y mira al frente, no al techo.
+    - id: partial_rom
+      description: No llegar a extender la cadera arriba.
+      risk: Se pierde la parte donde el glúteo trabaja más.
+      correction: Sube hasta alinear tronco y muslos y aprieta un segundo.
+vision:
+  camera_view: lateral
+  rep: {angle: hip, rest_deg: 100, turn_deg: 170, concentric: toTurn}
+  faults:
+    - {id: partial_rom, phase: turn, angle: hip, when: below, deg: 160, message: Sube la cadera hasta alinear tronco y muslos.}
+  stability: {point: knee, max_drift_pct: 15, message: "Pies fijos; rodillas quietas."}
+  thresholds_provisional: true
+easier: [db_hip_thrust]
+evidence_note: Versión de gimnasio del hip thrust; con la barra se puede cargar mucho más que en casa.
+figure:
+  support: bench
+  contact: [upperBack]
+  load: hips
+  rest:
+    trunk: -55
+    hip_flex: 75
+    hip_abd: 10
+    knee: 55
+    shoulder_flex: 30
+    elbow: 120
+  turn:
+    trunk: -90
+    hip_flex: 10
+    knee: 90

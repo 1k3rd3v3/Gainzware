@@ -103,6 +103,40 @@ class UserProfile extends Table {
   /// Discos como JSON: {"2.0": 4, "1.0": 8}.
   TextColumn get platesJson => text()();
 
+  /// Equipo del gimnasio (mismo formato que [equipment]). Vacío = sin gimnasio.
+  TextColumn get gymEquipment => text().withDefault(const Constant(''))();
+
+  /// Dónde entrenas ahora: 'home' | 'gym'.
+  TextColumn get location =>
+      text().withDefault(const Constant('home')).check(location.isIn(['home', 'gym']))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Medidas corporales (cm). Todas opcionales: mides lo que quieras ese día.
+@DataClassName('MeasurementRow')
+class BodyMeasurements extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get measuredAt => dateTime()();
+  RealColumn get waistCm => real().nullable().check(waistCm.isBetweenValues(30, 200))();
+  RealColumn get armCm => real().nullable().check(armCm.isBetweenValues(15, 80))();
+  RealColumn get chestCm => real().nullable().check(chestCm.isBetweenValues(50, 200))();
+  RealColumn get thighCm => real().nullable().check(thighCm.isBetweenValues(25, 120))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Fotos de progreso: PNG sin metadatos (sin EXIF ni ubicación), dentro de
+/// la base cifrada. No entran en la exportación (pesarían demasiado).
+@DataClassName('PhotoRow')
+class ProgressPhotos extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get takenAt => dateTime()();
+  TextColumn get pose => text().check(pose.isIn(['front', 'side', 'back']))();
+  BlobColumn get png => blob()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -153,6 +187,8 @@ class Checkins extends Table {
   UserProfile,
   TrainingPlan,
   Checkins,
+  BodyMeasurements,
+  ProgressPhotos,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
@@ -161,8 +197,10 @@ class AppDatabase extends _$AppDatabase {
   /// 1. Sesiones, series, peso y comida.
   /// 2. Perfil y equipo (`user_profile`).
   /// 3. Plan (`training_plan`) y disposición diaria (`checkins`).
+  /// 4. Equipo del gimnasio y lugar actual en `user_profile`.
+  /// 5. Medidas (`body_measurements`) y fotos de progreso (`progress_photos`).
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 5;
 
   /// Una migración transforma una base vieja (del teléfono) en la nueva
   /// SIN perder datos. Nunca se borra y se recrea una tabla con datos.
@@ -174,6 +212,15 @@ class AppDatabase extends _$AppDatabase {
           if (from < 3) {
             await m.createTable(trainingPlan);
             await m.createTable(checkins);
+          }
+          // Desde el esquema 1, `user_profile` se acaba de crear ya completa.
+          if (from >= 2 && from < 4) {
+            await m.addColumn(userProfile, userProfile.gymEquipment);
+            await m.addColumn(userProfile, userProfile.location);
+          }
+          if (from < 5) {
+            await m.createTable(bodyMeasurements);
+            await m.createTable(progressPhotos);
           }
         },
       );

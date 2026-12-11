@@ -73,3 +73,19 @@ Se redondean **hacia abajo** a tus pesos reales y se omiten los repetidos. Solo 
 4. Se hace en dos pasadas para evitar el "efecto dominó" (hay test).
 
 Los puntos son una **suposición del motor**: ordenan los candidatos, no miden nada fisiológico.
+
+## Descanso
+
+Código: `lib/engine/rest.dart`.
+
+- **Multiarticulares: `restCompound` = 2:30 min.** Con descansos de 3 min frente a 1 min, Schoenfeld 2016 (*sin verificar*) encontró más fuerza e hipertrofia. El mecanismo propuesto: con poco descanso caen las repeticiones de las series siguientes y, con ellas, el volumen efectivo. Se elige 2:30 dentro del rango habitual de 2–3 min: **suposición del motor**.
+- **Aislamiento: `restIsolation` = 1:30 min.** Implica menos masa muscular y menos fatiga sistémica. **Suposición del motor.**
+- Es un **objetivo, no una orden**: al llegar, el teléfono vibra; puedes empezar antes o después.
+
+## Gimnasio
+
+Código: constantes `gym*` en `lib/engine/progression.dart`.
+
+- **Mancuernas fijas de 2 a 50 kg, de 2 en 2.** Es lo típico de un gimnasio comercial, pero no se conoce el tuyo: **suposición del motor**. Se cambiará cuando registres el gimnasio real.
+- **Barra olímpica de 20 kg con discos desde 1,25 kg:** saltos de 2,5 kg hasta 200 kg.
+- **Sin máquinas por ahora** (CLAUDE.md: su detección queda para después). Las divisiones siguen usando sus ejercicios; con más equipo, el generador sustituye menos.

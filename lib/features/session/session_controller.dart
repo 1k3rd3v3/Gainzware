@@ -5,6 +5,7 @@ import '../../data/profile_repository.dart';
 import '../../engine/engine.dart';
 import '../../library/exercise.dart';
 import '../../library/planner.dart';
+import '../../vision/set_coach.dart';
 import '../plan/plan_snapshot.dart';
 
 /// Estado y acciones de una sesión de entrenamiento (ADR 0007).
@@ -28,12 +29,56 @@ class SessionController extends ChangeNotifier {
   PlanSnapshot? plan;
   String? sessionId;
   final List<String> exerciseIds = [];
+
+  /// Cambios hechos hoy: ejercicio nuevo → el del plan que reemplaza. El
+  /// sustituto hereda la prescripción del plan; el plan no se modifica.
+  final Map<String, String> _swaps = {};
   int index = 0;
   late DateTime startedAt = _clock();
 
   /// Momento de la última serie guardada (para el descanso).
   DateTime? lastSetAt;
+
+  /// Id de la última serie guardada desde esta pantalla (para "Deshacer").
+  String? lastSavedId;
+
+  /// La última serie guardada fue un récord (sin contar la primera serie de
+  /// un ejercicio, que es solo la marca de partida).
+  Recommendation<bool>? lastRecord;
   bool saving = false;
+
+  /// Análisis de la cámara de la serie en curso (se guarda junto a la serie).
+  SetReport? pendingReport;
+
+  /// Análisis de la última serie guardada con cámara (para la voz).
+  SetReport? lastReport;
+
+  /// Análisis por serie guardada, solo en esta sesión (no va a la base: son
+  /// métricas provisionales de una visión aún sin validar, ADR 0009).
+  final Map<String, SetReport> _reports = {};
+
+  SetReport? reportFor(WorkSet set) => set.id == null ? null : _reports[set.id];
+
+  /// Análisis de la última serie de [id] hoy, si se grabó con la cámara.
+  SetReport? lastReportFor(String id) {
+    for (final w in setsToday(id).reversed) {
+      final r = reportFor(w);
+      if (r != null) return r;
+    }
+    return null;
+  }
+
+  /// Contexto de la serie que viene, para el entrenador de la cámara.
+  SetContext coachContext() {
+    final e = exercise;
+    final rx = prescriptionFor(e.id);
+    return SetContext(
+      setNumber: setsToday(e.id).length + 1,
+      plannedSets: rx.sets,
+      targetRir: rx.targetRir,
+      previous: lastReportFor(e.id),
+    );
+  }
 
   // Borrador de la serie que estás por guardar.
   double draftLoad = 0;
@@ -79,10 +124,34 @@ class SessionController extends ChangeNotifier {
   Exercise get exercise => services.library.byId[exerciseIds[index]]!;
 
   PlannedSlot? slotFor(String id) {
+    final planned = _swaps[id] ?? id;
     for (final slot in routine?.slots ?? const <PlannedSlot>[]) {
-      if (slot.exercise.id == id) return slot;
+      if (slot.exercise.id == planned) return slot;
     }
     return null;
+  }
+
+  /// Ejercicio del plan que [id] reemplaza hoy, si lo hay.
+  Exercise? replacedBy(String id) =>
+      _swaps[id] == null ? null : services.library.byId[_swaps[id]!];
+
+  /// Alternativas al ejercicio actual con tu equipo de hoy, de la más
+  /// parecida a la menos.
+  List<Exercise> substitutesForCurrent() => rankedSubstitutes(
+        exercise,
+        services.library.availableWith(_profile?.activeEquipment ?? AthleteProfile.homeEquipment),
+        exclude: exerciseIds.toSet(),
+      );
+
+  /// Cambia el ejercicio actual por [substitute] solo en esta sesión.
+  void swapCurrent(Exercise substitute) {
+    final current = exercise.id;
+    if (substitute.id == current || exerciseIds.contains(substitute.id)) return;
+    _swaps[substitute.id] = _swaps.remove(current) ?? current;
+    exerciseIds[index] = substitute.id;
+    pendingReport = null;
+    resetDraft();
+    notifyListeners();
   }
 
   /// Prescripción de hoy: la del plan (ajustada por bloque y disposición)
@@ -99,6 +168,7 @@ class SessionController extends ChangeNotifier {
   LoadLadder ladderFor(Exercise e) => e.ladder(
         handleKg: _profile?.handleKg ?? 2,
         plates: _profile?.plates ?? AthleteProfile.homePlates,
+        atGym: _profile?.atGym ?? false,
       );
 
   List<WorkSet> historyFor(String id) => [for (final w in _history) if (w.exerciseId == id) w];
@@ -135,6 +205,7 @@ class SessionController extends ChangeNotifier {
   void select(int i) {
     if (i < 0 || i >= exerciseIds.length || i == index) return;
     index = i;
+    pendingReport = null;
     resetDraft();
     notifyListeners();
   }
@@ -145,6 +216,7 @@ class SessionController extends ChangeNotifier {
   void addExercise(Exercise e) {
     if (!exerciseIds.contains(e.id)) exerciseIds.add(e.id);
     index = exerciseIds.indexOf(e.id);
+    pendingReport = null;
     resetDraft();
     notifyListeners();
   }
@@ -185,6 +257,41 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Corrige una serie guardada (queda la original en el historial).
+  Future<String?> correctSet(WorkSet set, {required double loadKg, required int reps, int? rir}) =>
+      _change(() => services.training.correctSet(set.id!, loadKg: loadKg, reps: reps, rir: rir, isWarmup: set.isWarmup));
+
+  /// Borra una serie guardada (evento de borrado; la original queda).
+  Future<String?> deleteSet(WorkSet set) => _change(() => services.training.deleteSet(set.id!));
+
+  /// Deshace la última serie guardada desde esta pantalla.
+  Future<String?> undoLast() async {
+    final id = lastSavedId;
+    if (id == null) return null;
+    final error = await _change(() => services.training.deleteSet(id));
+    if (error == null) {
+      _reports.remove(id);
+      lastReport = null;
+      lastSavedId = null;
+      lastSetAt = null;
+    }
+    return error;
+  }
+
+  Future<String?> _change(Future<Object?> Function() write) async {
+    try {
+      await write();
+      _history = await services.training.activeSets();
+      resetDraft();
+      services.changed();
+      return null;
+    } catch (e) {
+      return 'No se guardó el cambio: $e';
+    } finally {
+      notifyListeners();
+    }
+  }
+
   /// Guarda la serie del borrador. Devuelve un mensaje de error o null.
   Future<String?> logSet() async {
     if (saving) return null;
@@ -192,10 +299,11 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
     final s = services;
     try {
+      final previous = historyFor(exercise.id);
       final id = sessionId ?? await s.training.startSession(at: _clock());
       sessionId = id;
       // Primero al disco; la pantalla se actualiza después (0 pérdidas).
-      await s.training.logSet(
+      lastSavedId = await s.training.logSet(
         sessionId: id,
         exerciseId: exercise.id,
         loadKg: draftLoad,
@@ -203,6 +311,22 @@ class SessionController extends ChangeNotifier {
         rir: draftRir,
         performedAt: _clock(),
       );
+      final record = isPersonalRecord(
+        WorkSet(
+          sessionId: id,
+          exerciseId: exercise.id,
+          loadKg: draftLoad,
+          reps: draftReps,
+          rir: draftRir,
+          performedAt: _clock(),
+        ),
+        previous,
+      );
+      lastRecord = previous.isNotEmpty && record.value ? record : null;
+      final report = pendingReport;
+      lastReport = report != null && report.reps > 0 ? report : null;
+      if (lastReport != null) _reports[lastSavedId!] = lastReport!;
+      pendingReport = null;
       _history = await s.training.activeSets();
       lastSetAt = _clock();
       resetDraft();

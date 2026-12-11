@@ -1,0 +1,61 @@
+id: close_grip_push_up
+name: Flexión cerrada
+aliases: [Close-grip push-up, Flexión de tríceps]
+loading: bodyweight
+pattern: horizontalPush
+compound: true
+unilateral: false
+muscles:
+  primary: [triceps]
+  secondary: [chest, frontDelts]
+biomechanics:
+  joint_actions:
+    - {joint: codo, action: extensión}
+    - {joint: hombro, action: flexión horizontal}
+  resistance_profile: Más difícil abajo, con el pecho cerca del suelo.
+prescription:
+  rep_range: [8, 20]
+  target_rir: 1
+technique:
+  setup:
+    - Manos bajo los hombros, a menos de un palmo de distancia entre sí.
+    - Cuerpo recto de la cabeza a los talones.
+  execution:
+    - Baja con los codos pegados al cuerpo hasta casi tocar el suelo con el pecho.
+    - Empuja hasta estirar los brazos.
+  cues: [Codos pegados, Cuerpo como tabla, Estira arriba]
+  common_faults:
+    - id: partial_rom
+      description: Bajar poco.
+      risk: Menos estímulo del tríceps.
+      correction: Baja hasta que el pecho quede a un puño del suelo; apoya las rodillas si hace falta.
+    - id: hips_sag
+      description: La cadera cae.
+      risk: Estrés lumbar.
+      correction: Aprieta glúteos y abdomen.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 80, concentric: toRest}
+  faults:
+    - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 100, message: Baja más el pecho.}
+    - {id: hips_sag, phase: whole, angle: hip, when: below, deg: 155, message: Cadera fuera de línea; cuerpo recto como tabla.}
+  thresholds_provisional: true
+easier: [push_up]
+harder: [db_close_grip_press]
+evidence_note: >-
+  Con las manos juntas y los codos pegados, el codo se dobla más y el tríceps trabaja más
+  que en la flexión normal. Alternativa más segura para el hombro que los fondos en banco.
+figure:
+  support: floor
+  contact: [hands, feet]
+  rest:
+    trunk: 70
+    ankle: 140
+    shoulder_flex: 70
+    shoulder_abd: 4
+    elbow: 165
+  turn:
+    trunk: 85
+    shoulder_flex: 30
+    shoulder_abd: 8
+    elbow: 80

@@ -43,6 +43,7 @@ vision:
   faults:
     - {id: partial_rom, phase: turn, angle: hip, when: above, deg: 115, message: Lleva la cadera más atrás.}
     - {id: squatting, phase: whole, angle: knee, when: below, deg: 140, message: Rodillas más estiradas; es un movimiento de cadera.}
+  stability: {point: knee, max_drift_pct: 15, message: "Rodillas quietas; lleva la cadera atrás."}
   thresholds_provisional: true
 evidence_note: >-
   La visión NO puede detectar la espalda redondeada: el modelo de pose no tiene puntos

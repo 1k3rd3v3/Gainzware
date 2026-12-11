@@ -1,0 +1,60 @@
+id: skater_squat
+name: Sentadilla patinador
+aliases: [Skater squat]
+loading: bodyweight
+pattern: lunge
+compound: true
+unilateral: true
+muscles:
+  primary: [quads, glutes]
+biomechanics:
+  joint_actions:
+    - {joint: rodilla de apoyo, action: extensión}
+    - {joint: cadera de apoyo, action: extensión}
+  resistance_profile: Más difícil abajo, con la rodilla de atrás cerca del suelo.
+prescription:
+  rep_range: [5, 12]
+  target_rir: 2
+technique:
+  setup:
+    - De pie sobre una pierna; la otra doblada detrás, con el pie en el aire.
+    - Brazos al frente para equilibrar.
+  execution:
+    - Baja doblando la rodilla de apoyo hasta que la rodilla de atrás roce el suelo (o un cojín).
+    - Sube empujando con todo el pie de apoyo.
+  cues: [Pecho adelante, Rodilla sigue al pie, Roza y sube]
+  common_faults:
+    - id: partial_rom
+      description: Bajar poco.
+      risk: Menos estímulo.
+      correction: Pon un cojín o un disco bajo la rodilla de atrás y bájalo poco a poco.
+    - id: knee_cave
+      description: La rodilla de apoyo se va hacia dentro.
+      risk: Estrés en la rodilla.
+      correction: Alinea la rodilla con el segundo dedo del pie.
+vision:
+  camera_view: lateral
+  rep: {angle: knee, rest_deg: 170, turn_deg: 75, concentric: toRest}
+  faults:
+    - {id: partial_rom, phase: turn, angle: knee, when: above, deg: 100, message: Baja más; roza el suelo con la rodilla de atrás.}
+  stability: {point: hip, max_drift_pct: 30, message: "Baja controlado, sin tambalearte."}
+  thresholds_provisional: true
+easier: [db_split_squat]
+evidence_note: >-
+  Una pierna sin carga externa: útil cuando las mancuernas de casa se quedan cortas para
+  pierna. Si aún no llegas abajo, baja hasta un cojín más alto.
+figure:
+  support: floor
+  contact: [footRight]
+  concentric: toRest
+  rest:
+    trunk: 10
+    shoulder_flex: 30
+    elbow: 170
+    right: {hip_flex: 10, knee: 170, ankle: 90}
+    left: {hip_flex: -5, knee: 90, ankle: 130}
+  turn:
+    trunk: 40
+    shoulder_flex: 80
+    right: {hip_flex: 105, knee: 75, ankle: 65}
+    left: {hip_flex: 35, knee: 75, ankle: 140}

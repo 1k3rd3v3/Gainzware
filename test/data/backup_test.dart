@@ -9,15 +9,6 @@ import 'package:gainzware/data/connection.dart';
 import 'package:gainzware/data/database.dart';
 import 'package:gainzware/data/training_repository.dart';
 
-class MemorySecretStore implements SecretStore {
-  final values = <String, String>{};
-
-  @override
-  Future<String?> read(String name) async => values[name];
-
-  @override
-  Future<void> write(String name, String value) async => values[name] = value;
-}
 
 void main() {
   late Directory tmp;

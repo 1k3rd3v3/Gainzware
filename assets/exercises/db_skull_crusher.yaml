@@ -37,6 +37,7 @@ vision:
   rep: {angle: elbow, rest_deg: 165, turn_deg: 65, concentric: toRest}
   faults:
     - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 85, message: Baja más las mancuernas.}
+  stability: {point: elbow, max_drift_pct: 12, message: "Codos quietos; solo se mueve el antebrazo."}
   thresholds_provisional: true
 evidence_note: >-
   Aislamiento de tríceps con el hombro flexionado: la porción larga trabaja más

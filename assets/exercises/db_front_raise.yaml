@@ -1,0 +1,55 @@
+id: db_front_raise
+name: Elevación frontal con mancuernas
+aliases: [Dumbbell front raise]
+equipment: [dumbbells]
+loading: pair
+pattern: shoulderFlexion
+compound: false
+unilateral: false
+muscles:
+  primary: [frontDelts]
+  secondary: [sideDelts]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: flexión}
+  resistance_profile: Más difícil arriba, con el brazo horizontal.
+prescription:
+  rep_range: [10, 20]
+  target_rir: 2
+technique:
+  setup:
+    - De pie, una mancuerna en cada mano delante de los muslos, codos casi rectos.
+  execution:
+    - Sube los brazos al frente hasta la altura de los hombros.
+    - Baja en unos 2 segundos sin dejar caer las mancuernas.
+  cues: [Brazos casi rectos, Hasta los hombros, Sin impulso]
+  common_faults:
+    - id: body_swing
+      description: Echar el tronco atrás para subir.
+      risk: Impulso en vez de músculo; carga la espalda baja.
+      correction: Baja el peso y aprieta el abdomen.
+    - id: partial_rom
+      description: No llegar a la altura de los hombros.
+      risk: Se pierde la parte más difícil.
+      correction: Usa menos peso y llega a la horizontal.
+vision:
+  camera_view: lateral
+  rep: {angle: shoulderFlexion, rest_deg: 15, turn_deg: 90, concentric: toTurn}
+  faults:
+    - {id: partial_rom, phase: turn, angle: shoulderFlexion, when: below, deg: 75, message: Sube hasta la altura de los hombros.}
+    - {id: body_swing, phase: whole, angle: trunkLean, when: above, deg: 12, message: Te estás balanceando.}
+  stability: {point: hip, max_drift_pct: 10, message: "Cuerpo quieto; sin impulso."}
+  thresholds_provisional: true
+easier: [db_lateral_raise]
+evidence_note: >-
+  El deltoide anterior ya trabaja mucho en los press, así que este ejercicio es opcional:
+  úsalo si tus hombros se quedan atrás o si un press te molesta.
+figure:
+  support: floor
+  contact: [feet]
+  rest:
+    shoulder_flex: 15
+    shoulder_abd: 8
+    elbow: 170
+  turn:
+    shoulder_flex: 90

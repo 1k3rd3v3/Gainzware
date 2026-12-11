@@ -28,6 +28,13 @@ technique:
       risk: Impulso en vez de músculo.
       correction: Baja el peso.
 harder: [db_curl]
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 160, turn_deg: 55, concentric: toTurn}
+  faults:
+    - {id: body_swing, phase: whole, angle: trunkLean, when: above, deg: 12, message: Te estás balanceando.}
+  stability: {point: elbow, max_drift_pct: 15, message: "Codo quieto; que no se vaya adelante."}
+  thresholds_provisional: true
 evidence_note: >-
   El agarre neutro aumenta la participación del braquial y el braquiorradial
   (que este modelo agrupa con el bíceps).

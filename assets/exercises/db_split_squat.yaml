@@ -38,6 +38,7 @@ vision:
   rep: {angle: knee, rest_deg: 165, turn_deg: 90, concentric: toRest}
   faults:
     - {id: partial_rom, phase: turn, angle: knee, when: above, deg: 110, message: Baja más.}
+  stability: {point: hip, max_drift_pct: 20, message: "Baja en vertical, sin irte adelante y atrás."}
   thresholds_provisional: true
 harder: [db_bulgarian_split_squat]
 evidence_note: >-

@@ -5,10 +5,12 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gainzware/app/app.dart';
 import 'package:gainzware/app/format.dart';
+import 'package:gainzware/app/private_gate.dart';
 import 'package:gainzware/app/services.dart';
 import 'package:gainzware/app/ui/ui.dart';
 import 'package:gainzware/data/connection.dart';
 import 'package:gainzware/data/database.dart';
+import 'package:gainzware/features/progress/progress_screen.dart';
 import 'package:gainzware/library/exercise_library.dart';
 import 'package:gainzware/library/split.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,7 +42,13 @@ void main() {
       for (final f in Directory('assets/splits').listSync().whereType<File>())
         if (f.path.endsWith('.yaml')) TrainingSplit.parseYaml(f.readAsStringSync(), source: f.path),
     ], library);
-    services = AppServices(db: db, library: library, splits: splits);
+    services = AppServices(
+      db: db,
+      library: library,
+      splits: splits,
+      secrets: MemorySecretStore(),
+      privateGate: _OpenGate(),
+    );
   });
 
   tearDown(() async {
@@ -81,6 +89,14 @@ void main() {
     expect(find.text('BIOMECÁNICA'), findsOneWidget);
     expect(find.text('Probar con cámara'), findsOneWidget);
     expect(find.byType(ExerciseFigure), findsOneWidget);
+
+    // El historial se abre aunque aún no haya series.
+    await tester.ensureVisible(find.text('Tu historial y récords'));
+    await tester.tap(find.text('Tu historial y récords'));
+    await settle(tester);
+    expect(find.text('Aún no hay series de este ejercicio.'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
 
     // Volver no rompe nada.
     await tester.tap(find.byTooltip('Volver'));
@@ -150,6 +166,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('medidas y fotos se abren tras desbloquear', (tester) async {
+    await start(tester);
+    await tester.tap(tab('Progreso'));
+    await settle(tester);
+    final list = find.descendant(of: find.byType(ProgressScreen), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.text('Medidas y fotos'), 300, scrollable: list);
+    // Un poco más, para que la tarjeta no quede bajo la barra flotante.
+    await tester.drag(list, const Offset(0, -250));
+    await settle(tester);
+    await tester.tap(find.text('Medidas y fotos'));
+    await settle(tester);
+    expect(find.text('Nueva medida'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Cintura (cm)'), '72');
+    await tester.tap(find.text('Guardar medidas'));
+    await settle(tester);
+    final saved = await tester.runAsync(() => services.bodyMetrics.measurements());
+    expect(saved!.single.waistCm, 72);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('el registro rápido guarda el peso', (tester) async {
     await start(tester);
     await tester.tap(find.byTooltip('Registro rápido: peso, comida o entrenar'));
@@ -161,4 +197,10 @@ void main() {
     expect(weights!.single.kg, 60.5);
     expect(find.text('Peso guardado'), findsOneWidget);
   });
+}
+
+/// Desbloqueo falso: en los tests no hay sensor de huella.
+class _OpenGate implements PrivateGate {
+  @override
+  Future<GateResult> unlock(String reason) async => GateResult.unlocked;
 }

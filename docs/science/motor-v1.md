@@ -92,9 +92,40 @@ Fundamento:
 
 ---
 
+## Récords
+
+Código: `lib/engine/records.dart`.
+
+- **Récord = serie no dominada:** ninguna serie anterior tuvo a la vez igual o más peso **y** igual o más repeticiones. Vale para aislamiento, donde no se calcula e1RM, y para peso corporal, donde solo cuentan las repeticiones. Es una definición del motor, sin fuente externa.
+- **Frontera de récords:** el conjunto de tus series no dominadas, por ejemplo 8 kg × 12, 9 kg × 10 y 10 kg × 7. Resume tu fuerza en todo el rango de repeticiones sin fórmulas.
+- **Historial de e1RM:** la mejor estimación de cada sesión con Epley, solo series de ≤10 repeticiones al fallo (mismas reglas que arriba).
+
+## Calibración del RIR
+
+Código: `lib/engine/rir_calibration.dart`.
+
+- **Por qué:** los novatos estiman peor cuántas repeticiones les quedan, y la precisión mejora cerca del fallo y con la práctica (Zourdos 2016; Helms 2016). Un RIR mal estimado desvía el e1RM y la progresión.
+- **Cómo:** una serie al fallo (RIR 0, ≤10 reps) da tu e1RM real de esos días. Con Epley al revés se predicen las repeticiones al fallo de tus otras series del mismo ejercicio, a ≤7 días (`rirCalibrationPairDays`), y se comparan con lo que anotaste (reps + RIR).
+- **Sesgo** = media de esa diferencia. Solo se informa con ≥5 pares (`rirCalibrationMinPairs`) en las últimas 6 semanas (`rirCalibrationWindowDays`), y por debajo de ±0,5 se considera preciso.
+- **Limitaciones:**
+  - la fatiga entre series hace que la serie al fallo rinda un poco menos, lo que puede inflar un poco el sesgo;
+  - Epley pierde precisión fuera de 1–15 repeticiones, así que esos pares se descartan.
+
+  Todos los umbrales son una **suposición del motor**.
+- **Uso:** por ahora es informativo (Progreso). Aplicarlo de forma automática al e1RM queda para cuando haya datos reales que lo validen.
+- **Seguridad:** las series al fallo se sugieren solo en la última serie de un **aislamiento**, donde el riesgo técnico es bajo.
+
+## Ajuste calórico por tu ritmo real
+
+Código: `calorieAdjustment` en `lib/engine/nutrition.dart`.
+
+- Solo actúa si el ritmo de los últimos 14 días está **fuera** de 0,25–0,5 %/sem.
+- **Ajuste** = (ritmo objetivo − ritmo real) × peso × 7700 kcal/kg ÷ 7 días (Hall 2008).
+- Se redondea a 50 kcal (`calorieStepKcal`) y se limita a ±300 kcal (`maxCalorieAdjustmentKcal`). Los cambios pequeños y revisados cada 2 semanas evitan pasarse de largo: **suposición del motor**.
+- La app lo muestra como sugerencia con su porqué y no cambia tu objetivo por su cuenta. Si registras tu comida, el TDEE adaptativo ya corrige el objetivo con tus datos.
+
 ## Pendiente para v2
 
 - **Descargas:** hechas en `planificacion.md` (bloques por nivel + descarga anticipada por caída del e1RM). Pendiente: usar el sueño medido (Galaxy Fit 3 → Health Connect) y la adherencia.
 - **Días de descanso adaptativos** (más allá de los días que eliges en el plan).
-- **Calibración personal de RIR.**
 - **Récords por repeticiones** en ejercicios de aislamiento.

@@ -440,3 +440,26 @@ DateTime _monday(DateTime d) {
   // cambio de horario.
   return DateTime(day.year, day.month, day.day - (day.weekday - DateTime.monday));
 }
+
+
+/// Horas de sueño medidas → puntuación 1–5 de la disposición del día.
+/// Consenso: los adultos necesitan ≥7 h (Watson 2015). Los cortes de 1 h
+/// son una suposición del motor; tú puedes corregir el valor antes de guardar.
+const sleepHoursForScore = [5.0, 6.0, 7.0, 8.0];
+
+Recommendation<int> sleepScore(double hours) {
+  var score = 1;
+  for (final cut in sleepHoursForScore) {
+    if (hours >= cut) score++;
+  }
+  return Recommendation(
+    score,
+    Explanation(
+      ruleId: 'readiness.sleep_measured',
+      summary: 'Dormiste ${hours.toStringAsFixed(1)} h según tu reloj: sueño $score de 5. '
+          'Los adultos necesitan unas 7 h o más.',
+      inputs: {'horas': hours},
+      evidence: const [Sources.watson2015Sleep, Sources.engine],
+    ),
+  );
+}

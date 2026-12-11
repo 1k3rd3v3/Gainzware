@@ -1,0 +1,61 @@
+id: db_lying_leg_curl
+name: Curl femoral tumbado con mancuerna
+aliases: [Dumbbell lying leg curl]
+equipment: [dumbbells, flatBench]
+loading: single
+pattern: kneeFlexion
+compound: false
+unilateral: false
+muscles:
+  primary: [hamstrings]
+biomechanics:
+  joint_actions:
+    - {joint: rodilla, action: flexión}
+  resistance_profile: Más difícil al empezar, con las piernas estiradas; casi nada arriba.
+prescription:
+  rep_range: [10, 15]
+  target_rir: 2
+technique:
+  setup:
+    - Boca abajo sobre el banco, rodillas justo pasado el borde.
+    - Una mancuerna vertical sujeta entre los pies (pídele ayuda a alguien para colocarla al principio).
+  execution:
+    - Dobla las rodillas hasta que las espinillas queden casi verticales.
+    - Baja despacio hasta estirar casi del todo.
+  cues: [Aprieta los pies, Cadera pegada al banco, Baja lento]
+  common_faults:
+    - id: hips_lift
+      description: La cadera se despega del banco al subir.
+      risk: Menos trabajo de los isquiotibiales y la espalda baja compensa.
+      correction: Aprieta el glúteo contra el banco; reduce el peso.
+    - id: partial_rom
+      description: No estirar abajo.
+      risk: Se pierde la parte estirada, la más útil para crecer.
+      correction: Baja hasta casi estirar las rodillas.
+vision:
+  camera_view: lateral
+  rep: {angle: knee, rest_deg: 165, turn_deg: 80, concentric: toTurn}
+  faults:
+    - {id: partial_rom, phase: rest, angle: knee, when: below, deg: 145, message: Estira más las piernas abajo.}
+  stability: {point: hip, max_drift_pct: 10, message: "Cadera pegada al banco."}
+  thresholds_provisional: true
+sources:
+  - {citation: "Maeo S, et al. (2021). Greater hamstrings muscle hypertrophy but similar damage protection after training at long versus short muscle lengths. Med Sci Sports Exerc 53(4):825-837.", verified: false}
+evidence_note: >-
+  Los isquiotibiales flexionan la rodilla además de extender la cadera; los peso muerto
+  rumanos no cubren esa función. Con mancuerna la carga es limitada y es más difícil al
+  principio del recorrido. El estudio citado usó máquina sentada, que estira más el músculo.
+figure:
+  support: bench
+  contact: [chest]
+  load: betweenFeet
+  rest:
+    trunk: 90
+    hip_flex: 0
+    knee: 165
+    ankle: 100
+    shoulder_flex: 150
+    shoulder_abd: 20
+    elbow: 90
+  turn:
+    knee: 80

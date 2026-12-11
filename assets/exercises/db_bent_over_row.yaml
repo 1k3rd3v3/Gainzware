@@ -41,6 +41,7 @@ vision:
   rep: {angle: elbow, rest_deg: 165, turn_deg: 75, concentric: toTurn}
   faults:
     - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 100, message: Lleva los codos más atrás.}
+  stability: {point: shoulder, max_drift_pct: 12, message: "Tronco quieto; no tires con el cuerpo."}
   thresholds_provisional: true
 easier: [db_one_arm_row]
 evidence_note: >-

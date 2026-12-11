@@ -45,6 +45,7 @@ vision:
   faults:
     - {id: shallow_depth, phase: turn, angle: knee, when: above, deg: 100, message: Baja más; muslos al menos paralelos.}
     - {id: excessive_lean, phase: whole, angle: trunkLean, when: above, deg: 45, message: Pecho más alto.}
+  stability: {point: wrist, max_drift_pct: 20, message: "Mancuerna en vertical sobre el medio del pie."}
   thresholds_provisional: true
 harder: [db_bulgarian_split_squat]
 evidence_note: >-

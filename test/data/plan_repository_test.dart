@@ -82,6 +82,11 @@ void main() {
     await training.logSet(sessionId: session, exerciseId: 'db_curl', loadKg: 8, reps: 10);
     await old.customStatement('DROP TABLE training_plan');
     await old.customStatement('DROP TABLE checkins');
+    // Columnas del esquema 4, que una base de esquema 2 no tenía.
+    await old.customStatement('ALTER TABLE user_profile DROP COLUMN gym_equipment');
+    await old.customStatement('ALTER TABLE user_profile DROP COLUMN location');
+    await old.customStatement('DROP TABLE body_measurements');
+    await old.customStatement('DROP TABLE progress_photos');
     await old.customStatement('PRAGMA user_version = 2');
     await old.close();
 

@@ -1,0 +1,56 @@
+id: pull_up
+name: Dominada
+aliases: [Pull-up, Chin-up]
+equipment: [pullUpBar]
+loading: bodyweight
+pattern: verticalPull
+compound: true
+unilateral: false
+muscles:
+  primary: [lats]
+  secondary: [biceps, upperBack, rearDelts]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: extensión y aducción}
+    - {joint: codo, action: flexión}
+  resistance_profile: Más difícil arriba, con el mentón cerca de la barra.
+prescription:
+  rep_range: [5, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Cuélgate con los brazos estirados, agarre algo más ancho que los hombros.
+  execution:
+    - Tira llevando los codos hacia las costillas hasta pasar el mentón por la barra.
+    - Baja controlando hasta estirar los brazos por completo.
+  cues: [Codos al bolsillo, Pecho a la barra, Estira abajo]
+  common_faults:
+    - id: partial_rom
+      description: No estirar abajo o no pasar el mentón arriba.
+      risk: Menos estímulo del dorsal.
+      correction: Completa los dos extremos; usa una banda si aún no puedes.
+    - id: kipping
+      description: Balancearse para subir.
+      risk: El dorsal trabaja menos y cargas el hombro.
+      correction: Sube sin impulso; piernas quietas.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 70, concentric: toTurn}
+  stability: {point: hip, max_drift_pct: 20, message: "Sin balanceo; piernas quietas."}
+  thresholds_provisional: true
+evidence_note: >-
+  El mejor tirón vertical sin máquinas. Si aún no llegas a 5 repeticiones, haz solo la bajada
+  lenta (negativa) o usa una banda elástica.
+figure:
+  support: pullUpBar
+  contact: [hands]
+  rest:
+    hip_flex: 10
+    knee: 160
+    shoulder_flex: 175
+    shoulder_abd: 15
+    elbow: 165
+  turn:
+    shoulder_flex: 40
+    shoulder_abd: 15
+    elbow: 70

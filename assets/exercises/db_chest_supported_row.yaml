@@ -31,6 +31,11 @@ technique:
       risk: Impulso con la espalda baja.
       correction: Baja el peso y mantén el pecho apoyado.
 easier: [db_one_arm_row]
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 75, concentric: toTurn}
+  stability: {point: shoulder, max_drift_pct: 10, message: "Pecho pegado al banco."}
+  thresholds_provisional: true
 evidence_note: El apoyo del pecho elimina el impulso y la carga lumbar. Requiere banco ajustable.
 figure:
   support: inclineBench

@@ -196,18 +196,16 @@ ThemeData buildTheme() {
             (s) => s.contains(WidgetState.selected) ? Gz.bg : Gz.text),
       ),
     ),
+    // Chip seleccionado: gris claro con borde y marca, NO blanco (el blanco
+    // es para la acción principal). Así el texto siempre es legible.
     chipTheme: ChipThemeData(
       backgroundColor: Gz.surface,
-      selectedColor: Gz.text,
-      checkmarkColor: Gz.bg,
-      side: const BorderSide(color: Gz.outline),
-      // El chip seleccionado es blanco: su texto debe ser oscuro.
-      labelStyle: WidgetStateTextStyle.resolveWith((s) => TextStyle(
-            fontFamily: Gz.font,
-            fontWeight: FontWeight.w600,
-            color: s.contains(WidgetState.selected) ? Gz.bg : Gz.text,
-          )),
-      secondaryLabelStyle: const TextStyle(fontFamily: Gz.font, color: Gz.bg, fontWeight: FontWeight.w700),
+      selectedColor: const Color(0xFF2E2E34),
+      checkmarkColor: Gz.text,
+      side: WidgetStateBorderSide.resolveWith((s) =>
+          BorderSide(color: s.contains(WidgetState.selected) ? Gz.muted : Gz.outline)),
+      labelStyle: const TextStyle(fontFamily: Gz.font, color: Gz.text, fontWeight: FontWeight.w600),
+      secondaryLabelStyle: const TextStyle(fontFamily: Gz.font, color: Gz.text, fontWeight: FontWeight.w700),
       shape: rounded(12),
     ),
     switchTheme: SwitchThemeData(

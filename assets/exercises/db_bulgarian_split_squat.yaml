@@ -39,6 +39,7 @@ vision:
   rep: {angle: knee, rest_deg: 165, turn_deg: 90, concentric: toRest}
   faults:
     - {id: shallow_depth, phase: turn, angle: knee, when: above, deg: 105, message: Baja más con la pierna delantera.}
+  stability: {point: hip, max_drift_pct: 20, message: "Baja en vertical, sin irte adelante y atrás."}
   thresholds_provisional: true
 easier: [db_goblet_squat, db_reverse_lunge]
 evidence_note: >-

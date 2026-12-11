@@ -40,6 +40,7 @@ technique:
 vision:
   camera_view: lateral
   rep: {angle: elbow, rest_deg: 165, turn_deg: 90, concentric: toRest}
+  stability: {point: wrist, max_drift_pct: 25, message: "Mancuernas en línea recta sobre el pecho."}
   thresholds_provisional: true
 harder: [db_flat_press]
 easier: [push_up]

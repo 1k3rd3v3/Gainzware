@@ -32,6 +32,7 @@ vision:
   rep: {angle: elbow, rest_deg: 155, turn_deg: 50, concentric: toTurn}
   faults:
     - {id: partial_rom, phase: rest, angle: elbow, when: below, deg: 135, message: Estira más el brazo abajo.}
+  stability: {point: elbow, max_drift_pct: 10, message: "Codo apoyado y quieto."}
   thresholds_provisional: true
 easier: [db_curl]
 evidence_note: >-

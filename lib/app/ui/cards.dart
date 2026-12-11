@@ -54,11 +54,14 @@ class GzCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final card = DecoratedBox(
-      decoration: BoxDecoration(
-        color: Gz.surface,
+    // Material (no DecoratedBox): así las filas tocables de dentro muestran
+    // su efecto al pulsar.
+    final card = Material(
+      color: Gz.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Gz.cardRadius),
-        border: Border.all(color: borderColor),
+        side: BorderSide(color: borderColor),
       ),
       child: Padding(padding: padding, child: child),
     );

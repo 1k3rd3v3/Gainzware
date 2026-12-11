@@ -37,6 +37,7 @@ vision:
   rep: {angle: knee, rest_deg: 170, turn_deg: 90, concentric: toRest}
   faults:
     - {id: shallow_depth, phase: turn, angle: knee, when: above, deg: 105, message: Baja más.}
+  stability: {point: wrist, max_drift_pct: 20, message: "Mancuerna en vertical, entre los pies."}
   thresholds_provisional: true
 harder: [db_bulgarian_split_squat]
 evidence_note: >-

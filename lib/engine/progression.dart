@@ -48,12 +48,32 @@ class Prescription {
 }
 
 /// Los pesos que realmente tienes disponibles (p. ej. tus mancuernas).
+/// Pesos típicos de un gimnasio comercial (suposición hasta conocer el
+/// tuyo): mancuernas fijas de 2 en 2 kg hasta 50 kg; barra olímpica de
+/// 20 kg con discos desde 1,25 kg (saltos de 2,5 kg).
+const double gymDumbbellMinKg = 2;
+const double gymDumbbellMaxKg = 50;
+const double gymDumbbellStepKg = 2;
+const double gymBarbellMinKg = 20;
+const double gymBarbellMaxKg = 200;
+const double gymBarbellStepKg = 2.5;
+
 class LoadLadder {
   LoadLadder(Iterable<double> available)
       : loadsKg = List.unmodifiable(available.toSet().toList()..sort()) {
     if (loadsKg.isEmpty) throw ArgumentError('No hay pesos disponibles');
     // 0 = solo peso corporal (sin carga externa).
     if (loadsKg.first < 0) throw ArgumentError('Los pesos no pueden ser negativos');
+  }
+
+  /// Pesos de [minKg] a [maxKg] en pasos de [stepKg] (mancuernas fijas o
+  /// barra del gimnasio).
+  factory LoadLadder.range({required double minKg, required double maxKg, required double stepKg}) {
+    if (minKg < 0 || maxKg < minKg || stepKg <= 0) {
+      throw ArgumentError('Rango inválido: $minKg–$maxKg kg de $stepKg en $stepKg');
+    }
+    final n = ((maxKg - minKg) / stepKg).floor();
+    return LoadLadder([for (var i = 0; i <= n; i++) ((minKg + i * stepKg) * 100).roundToDouble() / 100]);
   }
 
   /// Pesos posibles con mancuernas ajustables: maneral + pares de discos.

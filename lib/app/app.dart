@@ -101,6 +101,21 @@ class _HomeShellState extends State<HomeShell> {
     NavItem('Ejercicios', Icons.fitness_center_outlined, Icons.fitness_center),
   ];
 
+  bool _synced = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_synced) return;
+    _synced = true;
+    // Al abrir: pesajes nuevos de la báscula y avisos al día con el plan.
+    final s = Services.of(context);
+    s.health.importWeights(DateTime.now()).then((n) {
+      if (n > 0) s.changed();
+    }, onError: (_) {});
+    s.plans.load().then((p) => s.reminders.sync(p?.weekdays ?? const {}), onError: (_) {});
+  }
+
   void _go(int i) => setState(() => _tab = i);
 
   void _openSettings() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DataScreen()));

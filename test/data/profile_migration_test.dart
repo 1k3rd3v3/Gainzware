@@ -56,7 +56,7 @@ void main() {
     final session = await training.startSession();
     await training.logSet(sessionId: session, exerciseId: 'db_curl', loadKg: 8, reps: 10);
     // El esquema 1 no tenía ninguna de las tablas que llegaron después.
-    for (final table in ['user_profile', 'training_plan', 'checkins']) {
+    for (final table in ['user_profile', 'training_plan', 'checkins', 'body_measurements', 'progress_photos']) {
       await old.customStatement('DROP TABLE $table');
     }
     await old.customStatement('PRAGMA user_version = 1');

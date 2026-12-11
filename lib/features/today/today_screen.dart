@@ -4,22 +4,55 @@ import '../../app/format.dart';
 import '../../app/screen_controller.dart';
 import '../../app/theme.dart';
 import '../../app/ui/ui.dart';
+import '../../data/backup_reminder.dart';
+import '../../data/profile_repository.dart';
 import '../../engine/engine.dart';
 import '../plan/plan_setup_screen.dart';
 import '../plan/plan_snapshot.dart';
 import '../plan/week_strip.dart';
 import '../progress/body_summary.dart';
 import '../progress/muscle_groups.dart';
+import '../progress/weekly_summary.dart';
+import '../quick_log/quick_log_sheet.dart';
 import '../session/session_screen.dart';
 import '../train/explanation_tile.dart';
 
 class TodayData {
-  const TodayData({required this.plan, required this.body, required this.volume, required this.now});
+  const TodayData({
+    required this.plan,
+    required this.body,
+    required this.volume,
+    required this.now,
+    required this.lastExport,
+    required this.backupDue,
+    required this.weekly,
+    required this.nextWeek,
+    required this.hasWeights,
+    required this.sleepHours,
+  });
 
   final PlanSnapshot? plan;
   final BodySummary body;
   final Map<Muscle, double> volume;
   final DateTime now;
+
+  /// Último respaldo exportado y si toca recordarlo.
+  final DateTime? lastExport;
+  final bool backupDue;
+
+  /// Resumen semanal: el domingo, de esta semana; el lunes, de la pasada.
+  /// null los demás días.
+  final WeeklySummary? weekly;
+
+  /// Qué toca la semana siguiente del bloque (con plan).
+  final BlockWeek? nextWeek;
+  final bool hasWeights;
+
+  /// Sueño de anoche medido por el reloj (Health Connect), si lo hay.
+  final double? sleepHours;
+
+  /// Falta algo del primer arranque (perfil, plan o primer pesaje).
+  bool get needsSetup => body.profile == null || plan == null || !hasWeights;
 }
 
 /// Carga lo que muestra Hoy y guarda la disposición del día.
@@ -30,12 +63,53 @@ class TodayController extends ScreenController<TodayData> {
   Future<TodayData> load() async {
     final now = DateTime.now();
     final history = await services.training.activeSets();
+    final body = await BodySummary.load(services, at: now);
+    final lastExport = await services.backupReminder.lastExport();
+    final plan = await loadPlanSnapshot(services, at: now);
+    final monday = startOfWeek(now);
+    final reviewMonday = switch (now.weekday) {
+      DateTime.sunday => monday,
+      DateTime.monday => DateTime(monday.year, monday.month, monday.day - 7),
+      _ => null,
+    };
     return TodayData(
-      plan: await loadPlanSnapshot(services, at: now),
-      body: await BodySummary.load(services, at: now),
+      plan: plan,
+      body: body,
       volume: weeklyVolume(history: history, exercises: services.library.profiles, monday: startOfWeek(now)),
       now: now,
+      lastExport: lastExport,
+      weekly: reviewMonday == null
+          ? null
+          : buildWeeklySummary(
+              monday: reviewMonday,
+              history: history,
+              exercises: services.library.profiles,
+              weekdays: plan?.settings.weekdays ?? const {},
+              trend: body.trend,
+            ),
+      nextWeek: plan == null
+          ? null
+          : blockWeek(
+              blockStart: plan.settings.blockStart,
+              now: DateTime(monday.year, monday.month, monday.day + 7),
+              level: plan.settings.level,
+            ).value,
+      hasWeights: body.weights.isNotEmpty,
+      sleepHours: (await services.health.peek(now))?.sleepHours,
+      backupDue: BackupReminder.isDue(
+        last: lastExport,
+        now: now,
+        hasData: history.isNotEmpty || body.weights.isNotEmpty,
+      ),
     );
+  }
+
+  /// Cambia entre casa y gimnasio: el plan se regenera con ese equipo.
+  Future<void> setLocation(TrainingLocation l) async {
+    final p = data?.body.profile;
+    if (p == null || p.location == l) return;
+    await services.profiles.save(p.copyWith(location: l));
+    services.changed();
   }
 
   Future<String?> saveCheckin(Checkin c) async {
@@ -77,11 +151,42 @@ class TodayScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (d.needsSetup) ...[
+                      Reveal(index: i++, child: _SetupCard(data: d, onOpenSettings: onOpenSettings)),
+                      const SizedBox(height: Gz.gap),
+                    ],
+                    if (d.weekly case final w?) ...[
+                      Reveal(index: i++, child: _WeeklyCard(summary: w, next: d.nextWeek)),
+                      const SizedBox(height: Gz.gap),
+                    ],
+                    if (d.backupDue) ...[
+                      Reveal(index: i++, child: _BackupCard(last: d.lastExport, now: d.now, onExport: onOpenSettings)),
+                      const SizedBox(height: Gz.gap),
+                    ],
                     if (p != null) ...[Reveal(index: i++, child: WeekStrip(days: p.week)), const SizedBox(height: Gz.gap)],
+                    if (d.body.profile case final profile? when profile.gymEquipment.isNotEmpty) ...[
+                      Reveal(
+                        index: i++,
+                        child: SegmentedButton<TrainingLocation>(
+                          showSelectedIcon: false,
+                          segments: [
+                            for (final l in TrainingLocation.values)
+                              ButtonSegment(
+                                value: l,
+                                label: Text(l.label),
+                                icon: Icon(l == TrainingLocation.home ? Icons.home_outlined : Icons.fitness_center),
+                              ),
+                          ],
+                          selected: {profile.location},
+                          onSelectionChanged: (s) => c.setLocation(s.first),
+                        ),
+                      ),
+                      const SizedBox(height: Gz.gap),
+                    ],
                     Reveal(index: i++, child: _SessionHero(plan: p, onOpenPlan: onOpenPlan)),
                     if (p != null && p.isTrainingDay && p.checkin == null) ...[
                       const SizedBox(height: Gz.gap),
-                      Reveal(index: i++, child: _CheckinCard(onSave: c.saveCheckin)),
+                      Reveal(index: i++, child: _CheckinCard(onSave: c.saveCheckin, sleepHours: d.sleepHours)),
                     ],
                     const SizedBox(height: Gz.gap),
                     Reveal(
@@ -209,16 +314,25 @@ class _SessionHero extends StatelessWidget {
 
 /// Cuatro preguntas de 1 a 5. Ajusta el esfuerzo de hoy, no tu progreso.
 class _CheckinCard extends StatefulWidget {
-  const _CheckinCard({required this.onSave});
+  const _CheckinCard({required this.onSave, this.sleepHours});
 
   final Future<String?> Function(Checkin) onSave;
+  final double? sleepHours;
 
   @override
   State<_CheckinCard> createState() => _CheckinCardState();
 }
 
 class _CheckinCardState extends State<_CheckinCard> {
-  final _values = <String, int>{'sleep': 3, 'energy': 3, 'soreness': 3, 'joints': 3};
+  // Con el sueño medido por el reloj, la primera respuesta ya viene puesta
+  // (puedes cambiarla).
+  late final _measured = widget.sleepHours == null ? null : sleepScore(widget.sleepHours!);
+  late final _values = <String, int>{
+    'sleep': _measured?.value ?? 3,
+    'energy': 3,
+    'soreness': 3,
+    'joints': 3,
+  };
   static const _labels = {
     'sleep': ('Sueño', 'mal', 'muy bien'),
     'energy': ('Energía', 'baja', 'alta'),
@@ -247,6 +361,10 @@ class _CheckinCardState extends State<_CheckinCard> {
             const Text('¿Cómo llegas hoy?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const SizedBox(height: 2),
             const Text('1 = peor, 5 = mejor. Ajusta el esfuerzo de hoy, no el peso.', style: Gz.noteStyle),
+            if (_measured case final m?) ...[
+              const SizedBox(height: 6),
+              Text(m.why.summary, style: Gz.noteStyle.copyWith(color: Gz.text)),
+            ],
             for (final MapEntry(key: k, value: (label, low, high)) in _labels.entries)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
@@ -374,14 +492,17 @@ class _CaloriesTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final target = body.target?.value.kcal;
     final left = target == null ? null : target - body.kcalToday;
+    final adjust = body.adjustment?.value ?? 0;
     return StatTile(
       label: 'Calorías de hoy',
       onTap: onTap,
-      footer: target == null
-          ? 'Completa tu perfil para tener objetivo'
-          : left! > 0
-              ? 'Faltan ${thousands(left)} kcal'
-              : 'Objetivo cumplido',
+      footer: adjust != 0
+          ? 'Ajuste sugerido: ${adjust > 0 ? '+' : '−'}${adjust.abs()} kcal/día'
+          : target == null
+              ? 'Completa tu perfil para tener objetivo'
+              : left! > 0
+                  ? 'Faltan ${thousands(left)} kcal'
+                  : 'Objetivo cumplido',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -422,6 +543,147 @@ class _VolumeTile extends StatelessWidget {
               height: 34,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Aviso de respaldo: rojo porque es un riesgo real de perder datos.
+class _BackupCard extends StatelessWidget {
+  const _BackupCard({required this.last, required this.now, required this.onExport});
+
+  final DateTime? last;
+  final DateTime now;
+  final VoidCallback onExport;
+
+  @override
+  Widget build(BuildContext context) {
+    final days = last == null ? null : now.difference(last!).inDays;
+    return GzCard(
+      borderColor: Gz.warn,
+      child: Row(children: [
+        const Icon(Icons.cloud_off_outlined, color: Gz.warn),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(days == null ? 'Aún no tienes respaldo' : 'Último respaldo hace $days días',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            const Text('Si borran el teléfono, solo se salva lo exportado.', style: Gz.noteStyle),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        TextButton(onPressed: onExport, child: const Text('Exportar')),
+      ]),
+    );
+  }
+}
+
+/// Primer arranque en 3 pasos. Desaparece cuando están los tres.
+class _SetupCard extends StatelessWidget {
+  const _SetupCard({required this.data, required this.onOpenSettings});
+
+  final TodayData data;
+  final VoidCallback onOpenSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = [
+      (
+        'Tu perfil y tu equipo',
+        'Altura, edad y qué tienes en casa: el motor calcula calorías y pesos con esto.',
+        data.body.profile != null,
+        onOpenSettings,
+      ),
+      (
+        'Tu plan',
+        'Qué días puedes entrenar y tu nivel.',
+        data.plan != null,
+        () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlanSetupScreen())),
+      ),
+      (
+        'Tu primer pesaje',
+        'En ayunas, por la mañana. Es la base de tu tendencia de peso.',
+        data.hasWeights,
+        () => showQuickLog(context),
+      ),
+    ];
+    final done = steps.where((s) => s.$3).length;
+    return GzCard(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Expanded(child: Text('Empieza aquí', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+            Text('$done de 3', style: Gz.labelStyle),
+          ]),
+          const SizedBox(height: 8),
+          MeterBar(value: done / 3),
+          const SizedBox(height: 4),
+          for (final (title, note, ok, open) in steps)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(ok ? Icons.check_circle : Icons.radio_button_unchecked, color: ok ? Gz.accent : Gz.dim),
+              title: Text(title, style: TextStyle(color: ok ? Gz.muted : Gz.text, fontWeight: FontWeight.w600)),
+              subtitle: ok ? null : Text(note, style: Gz.noteStyle),
+              trailing: ok ? null : const Icon(Icons.chevron_right),
+              onTap: ok ? null : open,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Resumen de la semana: sesiones, series, récords, peso y lo que viene.
+class _WeeklyCard extends StatelessWidget {
+  const _WeeklyCard({required this.summary, required this.next});
+
+  final WeeklySummary summary;
+  final BlockWeek? next;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = summary;
+    final change = w.weightChangeKg;
+    Widget stat(String label, String value, {Color color = Gz.text}) => Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(value,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                )),
+            Text(label, style: Gz.noteStyle),
+          ]),
+        );
+    return GzCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('TU SEMANA · ${w.label.toUpperCase()}', style: Gz.kickerStyle),
+          const SizedBox(height: 12),
+          Row(children: [
+            stat('sesiones', w.plannedDays == 0 ? '${w.doneDays}' : '${w.doneDays}/${w.plannedDays}',
+                color: w.plannedDays > 0 && w.doneDays >= w.plannedDays ? Gz.accent : Gz.text),
+            stat('series', decimal(w.hardSets)),
+            stat('récords', '${w.records}', color: w.records > 0 ? Gz.accent : Gz.text),
+            stat('peso', change == null ? '—' : '${change >= 0 ? '+' : '−'}${decimal(change.abs())}',
+                color: (change ?? 0) > 0 ? Gz.accent : Gz.text),
+          ]),
+          if (next != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              next!.isDeload
+                  ? 'La semana que viene toca descarga: mitad de series y más margen.'
+                  : 'La semana que viene: ${next!.label.toLowerCase()} del bloque.',
+              style: const TextStyle(color: Gz.muted, height: 1.4),
+            ),
+          ],
         ],
       ),
     );

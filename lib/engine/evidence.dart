@@ -139,6 +139,27 @@ abstract final class Sources {
     EvidenceLevel.metaAnalysis,
     verified: false,
   );
+  static const schoenfeld2016Rest = Evidence(
+    'Schoenfeld BJ, Pope ZK, Benik FM, et al. (2016). Longer interset rest '
+    'periods enhance muscle strength and hypertrophy in resistance-trained '
+    'men. J Strength Cond Res 30(7):1805-1812.',
+    EvidenceLevel.study,
+    verified: false,
+  );
+  static const sanchezMedina2011 = Evidence(
+    'Sánchez-Medina L, González-Badillo JJ. (2011). Velocity loss as an '
+    'indicator of neuromuscular fatigue during resistance training. '
+    'Med Sci Sports Exerc 43(9):1725-1734.',
+    EvidenceLevel.study,
+    verified: false,
+  );
+  static const watson2015Sleep = Evidence(
+    'Watson NF, Badr MS, Belenky G, et al. (2015). Recommended amount of sleep '
+    'for a healthy adult: a joint consensus statement of the American Academy '
+    'of Sleep Medicine and Sleep Research Society. Sleep 38(6):843-844.',
+    EvidenceLevel.expertConsensus,
+    verified: false,
+  );
   static const warmupPractice = Evidence(
     'Series de aproximación ascendentes (más peso, menos repeticiones) antes '
     'de las series de trabajo en ejercicios multiarticulares.',

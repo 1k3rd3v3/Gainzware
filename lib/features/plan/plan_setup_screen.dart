@@ -140,6 +140,8 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
         blockStart: newBlock ? DateTime.now() : current.blockStart,
       ));
       s.changed();
+      // Los avisos siguen a los días del plan.
+      await s.reminders.sync(_days);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;

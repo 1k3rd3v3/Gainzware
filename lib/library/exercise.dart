@@ -12,7 +12,18 @@ import 'yaml_fields.dart';
 export 'figure.dart' show ConcentricPhase, FigureSpec;
 export 'yaml_fields.dart' show LibraryFormatException;
 
-enum Equipment { dumbbells, flatBench, inclineBench, step }
+enum Equipment {
+  dumbbells('Mancuernas'),
+  flatBench('Banco plano'),
+  inclineBench('Banco inclinable'),
+  step('Escalón'),
+  barbell('Barra olímpica'),
+  squatRack('Rack de sentadilla'),
+  pullUpBar('Barra de dominadas');
+
+  const Equipment(this.label);
+  final String label;
+}
 
 /// Cómo se carga el ejercicio, para saber qué pesos son posibles.
 enum Loading {
@@ -24,18 +35,24 @@ enum Loading {
 
   /// Solo peso corporal: se progresa con repeticiones y variantes.
   bodyweight,
+
+  /// Barra olímpica con discos (gimnasio).
+  barbell,
 }
 
 enum MovementPattern {
   horizontalPush,
   verticalPush,
   horizontalPull,
+  verticalPull,
   squat,
   hinge,
   lunge,
   hipExtension,
   elbowFlexion,
   elbowExtension,
+  kneeFlexion,
+  shoulderFlexion,
   shoulderAbduction,
   shoulderHorizontalAbduction,
   shoulderHorizontalAdduction,
@@ -155,17 +172,40 @@ class VisionFault {
   final String message;
 }
 
+/// Puntos del cuerpo cuya estabilidad se puede vigilar (los que detecta el
+/// modelo de pose). Igual que `BodyPoint` de la visión, pero sin depender de
+/// ella: la biblioteca no importa `lib/vision/`.
+enum StablePoint { shoulder, elbow, wrist, hip, knee, ankle }
+
+/// Estabilidad: un punto que debería moverse poco en horizontal durante la
+/// repetición (el codo en un curl, la cadera en una dominada). El desvío se
+/// mide como % del largo del tronco, así no depende de la distancia a la
+/// cámara.
+class StabilitySpec {
+  const StabilitySpec({required this.point, required this.maxDriftPct, required this.message});
+
+  final StablePoint point;
+  final int maxDriftPct;
+
+  /// Corrección corta, pensada para decirse en voz alta.
+  final String message;
+}
+
 class VisionSpec {
   const VisionSpec({
     required this.view,
     required this.rep,
     required this.faults,
     required this.provisional,
+    this.stability,
   });
 
   final CameraView view;
   final RepSignal rep;
   final List<VisionFault> faults;
+
+  /// `null` = el ejercicio no vigila ningún punto.
+  final StabilitySpec? stability;
 
   /// `true` mientras los umbrales no se hayan calibrado con videos propios
   /// anotados a mano (criterio de éxito de CLAUDE.md).
@@ -245,16 +285,22 @@ class Exercise {
       );
 
   /// Pesos posibles para este ejercicio con tus mancuernas ajustables.
+  /// Con [atGym], las mancuernas son las fijas del gimnasio.
   engine.LoadLadder ladder({
     required double handleKg,
     required Map<double, int> plates,
+    bool atGym = false,
   }) =>
       switch (loading) {
+        Loading.pair || Loading.single when atGym => engine.LoadLadder.range(
+            minKg: engine.gymDumbbellMinKg, maxKg: engine.gymDumbbellMaxKg, stepKg: engine.gymDumbbellStepKg),
         Loading.pair => engine.LoadLadder.fromAdjustableDumbbells(
             handleKg: handleKg, plates: plates, dumbbells: 2),
         Loading.single => engine.LoadLadder.fromAdjustableDumbbells(
             handleKg: handleKg, plates: plates, dumbbells: 1),
         Loading.bodyweight => engine.LoadLadder(const [0]),
+        Loading.barbell => engine.LoadLadder.range(
+            minKg: engine.gymBarbellMinKg, maxKg: engine.gymBarbellMaxKg, stepKg: engine.gymBarbellStepKg),
       };
 
   /// Lee y valida una ficha. Cualquier error (clave desconocida, valor
@@ -371,11 +417,22 @@ class Exercise {
             return fault;
           }(),
       ];
+      StabilitySpec? stability;
+      if (v.optChild('stability') case final st?) {
+        stability = StabilitySpec(
+          point: st.enumValue('point', StablePoint.values),
+          maxDriftPct: st.optInteger('max_drift_pct', min: 5, max: 100) ??
+              (throw LibraryFormatException('${st.path}.max_drift_pct: falta (5–100)')),
+          message: st.string('message'),
+        );
+        st.done();
+      }
       vision = VisionSpec(
         view: v.enumValue('camera_view', CameraView.values),
         rep: rep,
         faults: visionFaults,
         provisional: v.boolean('thresholds_provisional'),
+        stability: stability,
       );
       v.done();
     }
@@ -416,6 +473,7 @@ class Exercise {
           Loading.pair => FigureLoad.bothHands,
           Loading.single => FigureLoad.rightHand,
           Loading.bodyweight => FigureLoad.none,
+          Loading.barbell => FigureLoad.barbell,
         },
       ),
       harder: f.strings('harder', optional: true),
