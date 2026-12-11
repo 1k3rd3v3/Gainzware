@@ -87,10 +87,22 @@ Solo en un teléfono donde **tú** puedas activar las Opciones de desarrollador.
 
 Las Opciones de desarrollador están bloqueadas por el administrador, así que **adb no es posible en ese teléfono y no hay que intentar saltarse el bloqueo** (CLAUDE.md). La vía normal de usuario es instalar el archivo:
 
-1. Copia `app-arm64-v8a-release.apk` al teléfono: por cable en modo "Transferencia de archivos" o subiéndolo a tu nube personal.
-2. Ábrelo con la app Archivos.
+1. Lleva `app-arm64-v8a-release.apk` al teléfono. La vía sin cable es **GitHub Releases** (repo privado `Gainzware`), explicada abajo. También sirve el cable en modo "Transferencia de archivos".
+2. Ábrelo con la app Archivos (o desde las descargas del navegador).
 3. Si Android pregunta, permite "Instalar apps desconocidas" **solo para esa app**, y vuelve a desactivarlo al terminar.
 4. **Si ese ajuste aparece gris o bloqueado por la organización**, la política del administrador lo prohíbe: para ahí. Las opciones legítimas son pedir permiso al administrador o usar otro teléfono Android tuyo.
+
+#### Publicar el APK en GitHub Releases
+
+El APK se compila **en la Mac** y solo se sube el archivo ya firmado. La llave `.jks` y `key.properties` nunca van a GitHub (ni como secreto de Actions): si se filtran, otro podría firmar una "actualización" de tu app.
+
+Antes de cada versión sube `version:` en `pubspec.yaml` y compila (paso 3). Luego, con la misma versión en la etiqueta:
+
+```bash
+gh release create v1.0.0 build/app/outputs/flutter-apk/app-arm64-v8a-release.apk --title "Gainzware 1.0.0" --notes "Primera versión release."
+```
+
+En el teléfono: abre `github.com/1k3rd3v3/Gainzware/releases` en el navegador con tu sesión de GitHub iniciada (el repo es privado), descarga el APK de la última versión e instálalo. Android pedirá "Instalar apps desconocidas" para el navegador: aplica la regla del punto 4.
 
 Ten en cuenta que en un teléfono administrado el administrador puede ver qué apps tienes instaladas y borrarlo a distancia. Tus datos dentro de Gainzware van cifrados, y para el borrado remoto está el respaldo exportado.
 
