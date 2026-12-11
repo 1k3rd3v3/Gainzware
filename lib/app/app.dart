@@ -1,14 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/connection.dart';
-import '../features/body/body_screen.dart';
 import '../features/data/data_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/plan/plan_screen.dart';
-import '../features/train/train_screen.dart';
+import '../features/progress/progress_screen.dart';
+import '../features/quick_log/quick_log_sheet.dart';
+import '../features/today/today_screen.dart';
 import '../library/asset_loader.dart';
 import 'services.dart';
 import 'theme.dart';
+import 'ui/ui.dart';
 
 /// Abre la base cifrada y carga la biblioteca de la app real.
 Future<AppServices> openAppServices() async {
@@ -92,28 +94,60 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
 
+  static const _items = [
+    NavItem('Hoy', Icons.bolt_outlined, Icons.bolt),
+    NavItem('Plan', Icons.calendar_today_outlined, Icons.calendar_today),
+    NavItem('Progreso', Icons.insights_outlined, Icons.insights),
+    NavItem('Ejercicios', Icons.fitness_center_outlined, Icons.fitness_center),
+  ];
+
+  void _go(int i) => setState(() => _tab = i);
+
+  void _openSettings() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DataScreen()));
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: IndexedStack(
-          index: _tab,
-          children: [
-            TrainScreen(onOpenPlan: () => setState(() => _tab = 1)),
-            const PlanScreen(),
-            BodyScreen(onOpenProfile: () => setState(() => _tab = 4)),
-            const LibraryScreen(),
-            const DataScreen(),
-          ],
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.fitness_center), label: 'Entrenar'),
-            NavigationDestination(icon: Icon(Icons.calendar_view_week_outlined), label: 'Plan'),
-            NavigationDestination(icon: Icon(Icons.monitor_weight_outlined), label: 'Cuerpo'),
-            NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Biblioteca'),
-            NavigationDestination(icon: Icon(Icons.shield_outlined), label: 'Datos'),
-          ],
-        ),
-      );
+  Widget build(BuildContext context) {
+    final tabs = [
+      TodayScreen(onOpenPlan: () => _go(1), onOpenProgress: () => _go(2), onOpenSettings: _openSettings),
+      const PlanScreen(),
+      ProgressScreen(onOpenSettings: _openSettings),
+      const LibraryScreen(),
+    ];
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Scaffold(
+      body: Stack(
+        children: [
+          const Positioned.fill(child: AmbientGlow()),
+          // Las pestañas ocultas conservan su estado, pero sin animar ni
+          // participar en transiciones Hero.
+          IndexedStack(
+            index: _tab,
+            children: [
+              for (final (i, tab) in tabs.indexed)
+                TickerMode(
+                  enabled: i == _tab,
+                  child: HeroMode(enabled: i == _tab, child: tab),
+                ),
+            ],
+          ),
+          Positioned(
+            left: Gz.gutter,
+            right: Gz.gutter,
+            bottom: 16 + bottom,
+            child: Row(
+              children: [
+                Expanded(child: GlassNavBar(items: _items, index: _tab, onSelect: _go)),
+                const SizedBox(width: Gz.gap),
+                GlassIconButton(
+                  icon: Icons.add,
+                  tooltip: 'Registro rápido: peso, comida o entrenar',
+                  onPressed: () => showQuickLog(context),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

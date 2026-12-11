@@ -42,3 +42,21 @@ harder: [db_bulgarian_split_squat]
 evidence_note: >-
   La postura abierta agrega trabajo de aductores (este modelo no los separa).
   Las rodillas hacia adentro se ven mejor de frente: no se miden en vista lateral.
+figure:
+  support: floor
+  contact: [feet]
+  load: betweenHands
+  rest:
+    trunk: 5
+    hip_flex: 5
+    hip_abd: 30
+    knee: 170
+    shoulder_flex: 5
+    shoulder_abd: -12
+    elbow: 175
+  turn:
+    trunk: 20
+    hip_flex: 95
+    hip_abd: 35
+    knee: 90
+    shoulder_flex: 20

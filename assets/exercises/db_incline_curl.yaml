@@ -33,3 +33,17 @@ sources:
 evidence_note: >-
   Entrenar el músculo en posiciones estiradas muestra resultados favorables en varios estudios
   (la cita es de extensión de rodilla, no de bíceps: la extrapolación es una hipótesis).
+figure:
+  support: inclineBench
+  contact: [pelvis]
+  concentric: toTurn
+  rest:
+    trunk: -40
+    hip_flex: 50
+    hip_abd: 10
+    knee: 90
+    shoulder_flex: -40
+    shoulder_abd: 5
+    elbow: 165
+  turn:
+    elbow: 55

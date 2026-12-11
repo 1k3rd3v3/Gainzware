@@ -1,0 +1,55 @@
+id: single_leg_glute_bridge
+name: Puente de glúteo a una pierna
+aliases: [Single-leg glute bridge]
+loading: bodyweight
+pattern: hipExtension
+compound: false
+unilateral: true
+muscles:
+  primary: [glutes]
+  secondary: [hamstrings]
+biomechanics:
+  joint_actions:
+    - {joint: cadera, action: extensión}
+  resistance_profile: Más difícil arriba, con la cadera extendida.
+prescription:
+  rep_range: [10, 20]
+  target_rir: 1
+technique:
+  setup:
+    - Boca arriba, un pie apoyado cerca del glúteo y la otra pierna estirada.
+  execution:
+    - Empuja con el talón hasta alinear rodilla, cadera y hombros.
+    - Aprieta el glúteo arriba 1 segundo y baja controlando.
+  cues: [Empuja con el talón, Costillas abajo, Pausa arriba]
+  common_faults:
+    - id: back_arch
+      description: Subir arqueando la espalda baja.
+      risk: La zona lumbar compensa y el glúteo trabaja menos.
+      correction: Mete las costillas y termina la subida con el glúteo.
+    - id: hip_drop
+      description: La cadera cae hacia el lado de la pierna libre.
+      risk: Menos estabilidad y menos estímulo.
+      correction: Mantén la pelvis nivelada; reduce el recorrido si hace falta.
+vision:
+  camera_view: lateral
+  rep: {angle: hip, rest_deg: 135, turn_deg: 170, concentric: toTurn}
+  thresholds_provisional: true
+harder: [db_hip_thrust]
+evidence_note: >-
+  Sin carga externa, la versión a una pierna duplica la carga relativa. Buen complemento
+  del hip thrust con la carga limitada de casa.
+figure:
+  support: floor
+  contact: [upperBack]
+  rest:
+    trunk: -90
+    shoulder_flex: 20
+    shoulder_abd: 20
+    elbow: 175
+    right: {hip_flex: 45, knee: 80}
+    left: {hip_flex: 50, knee: 175}
+  turn:
+    trunk: -115
+    right: {hip_flex: 10, knee: 70}
+    left: {hip_flex: 15, knee: 175}

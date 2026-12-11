@@ -47,3 +47,17 @@ easier: [push_up]
 evidence_note: >-
   Progresión de las flexiones cuando 25+ repeticiones dejan de ser un reto;
   útil mientras las mancuernas de casa se quedan cortas para el pecho.
+figure:
+  support: bench
+  contact: [feet]
+  rest:
+    trunk: 95
+    ankle: 140
+    shoulder_flex: 115
+    shoulder_abd: 15
+    elbow: 165
+  turn:
+    trunk: 100
+    shoulder_flex: 55
+    shoulder_abd: 35
+    elbow: 85

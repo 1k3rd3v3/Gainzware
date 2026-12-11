@@ -1,0 +1,59 @@
+id: db_split_squat
+name: Zancada estática con mancuernas
+aliases: [Dumbbell split squat]
+equipment: [dumbbells]
+loading: pair
+pattern: lunge
+compound: true
+unilateral: true
+muscles:
+  primary: [quads, glutes]
+  secondary: [hamstrings]
+biomechanics:
+  joint_actions:
+    - {joint: rodilla, action: extensión}
+    - {joint: cadera, action: extensión}
+  resistance_profile: Más difícil abajo, con la rodilla de delante doblada.
+prescription:
+  rep_range: [8, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Un pie adelante y otro atrás, separados como un paso largo; talón de atrás levantado.
+  execution:
+    - Baja recto hasta que la rodilla de atrás casi toque el suelo.
+    - Empuja con el pie de delante para subir.
+  cues: [Baja recto, Peso en el pie de delante, Tronco alto]
+  common_faults:
+    - id: knee_cave
+      description: La rodilla de delante se va hacia dentro.
+      risk: Estrés en la rodilla.
+      correction: Empuja la rodilla en la dirección del pie.
+    - id: partial_rom
+      description: Bajar poco.
+      risk: Menos estímulo de cuádriceps y glúteo.
+      correction: Baja hasta que la rodilla de atrás casi toque el suelo.
+vision:
+  camera_view: lateral
+  rep: {angle: knee, rest_deg: 165, turn_deg: 90, concentric: toRest}
+  faults:
+    - {id: partial_rom, phase: turn, angle: knee, when: above, deg: 110, message: Baja más.}
+  thresholds_provisional: true
+harder: [db_bulgarian_split_squat]
+evidence_note: >-
+  Ejercicio a una pierna: con mancuernas de casa permite cargar más cada pierna que una
+  sentadilla bilateral. Paso previo a la sentadilla búlgara.
+figure:
+  support: floor
+  contact: [footRight]
+  rest:
+    trunk: 10
+    shoulder_flex: 10
+    elbow: 175
+    right: {hip_flex: 45, knee: 165, ankle: 95}
+    left: {hip_flex: -20, knee: 160, ankle: 150}
+  turn:
+    trunk: 15
+    shoulder_flex: 15
+    right: {hip_flex: 80, knee: 90, ankle: 70}
+    left: {hip_flex: -20, knee: 140, ankle: 135}

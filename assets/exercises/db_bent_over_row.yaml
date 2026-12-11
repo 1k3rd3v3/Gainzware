@@ -1,0 +1,62 @@
+id: db_bent_over_row
+name: Remo inclinado con mancuernas
+aliases: [Dumbbell bent-over row]
+equipment: [dumbbells]
+loading: pair
+pattern: horizontalPull
+compound: true
+unilateral: false
+muscles:
+  primary: [lats, upperBack]
+  secondary: [biceps, rearDelts, hamstrings]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: extensión}
+    - {joint: escápula, action: retracción}
+    - {joint: codo, action: flexión}
+    - {joint: cadera, action: isometría en bisagra}
+  resistance_profile: Más difícil arriba, con los codos atrás.
+prescription:
+  rep_range: [8, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Pies al ancho de cadera, rodillas suaves.
+    - Bisagra de cadera hasta dejar el tronco a unos 45–60° del suelo, espalda neutra.
+  execution:
+    - Lleva los codos hacia las caderas, junto al cuerpo.
+    - Baja hasta estirar los brazos sin perder la posición del tronco.
+  cues: [Espalda larga, Codos a la cadera, Tronco quieto]
+  common_faults:
+    - id: torso_rises
+      description: El tronco se levanta en cada repetición.
+      risk: El movimiento pasa a ser un tirón con la espalda baja.
+      correction: Baja el peso y fija la inclinación del tronco.
+    - id: partial_rom
+      description: Recorrido corto arriba o abajo.
+      risk: Menos estímulo.
+      correction: Estira abajo y lleva los codos atrás del tronco.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 75, concentric: toTurn}
+  faults:
+    - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 100, message: Lleva los codos más atrás.}
+  thresholds_provisional: true
+easier: [db_one_arm_row]
+evidence_note: >-
+  Remo bilateral sin apoyo: carga también la espalda baja en isometría.
+  Si molesta la zona lumbar, el remo a una mano con apoyo es la alternativa.
+figure:
+  support: floor
+  contact: [feet]
+  rest:
+    trunk: 60
+    hip_flex: 65
+    knee: 155
+    shoulder_flex: 60
+    shoulder_abd: 5
+    elbow: 165
+  turn:
+    shoulder_flex: -10
+    shoulder_abd: 20
+    elbow: 75

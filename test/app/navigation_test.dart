@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gainzware/app/app.dart';
 import 'package:gainzware/app/format.dart';
 import 'package:gainzware/app/services.dart';
+import 'package:gainzware/app/ui/ui.dart';
 import 'package:gainzware/data/connection.dart';
 import 'package:gainzware/data/database.dart';
 import 'package:gainzware/library/exercise_library.dart';
@@ -53,35 +54,44 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('la ficha de un ejercicio se abre desde la biblioteca', (tester) async {
-    await tester.pumpWidget(GainzwareApp(open: () async => services));
-    await settle(tester);
-
-    await tester.tap(find.text('Biblioteca'));
-    await settle(tester);
-    await tester.tap(find.text('Curl concentrado'));
-    await settle(tester);
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('Músculos'), findsOneWidget);
-    expect(find.text('Probar con cámara'), findsOneWidget);
-
-    // Volver no rompe nada.
-    await tester.pageBack();
-    await settle(tester);
-    expect(find.textContaining('Biblioteca ('), findsOneWidget);
-  });
-
-  testWidgets('crear un plan y cargar la rutina de hoy en Entrenar', (tester) async {
+  /// Con "reducir movimiento" la figura no se anima en bucle, así
+  /// `pumpAndSettle` puede terminar (y se prueba ese modo de accesibilidad).
+  Future<void> start(WidgetTester tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(GainzwareApp(open: () async => services));
     await settle(tester);
+  }
 
-    expect(find.text('Sin plan'), findsOneWidget);
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Plan'));
+  Finder tab(String label) => find.descendant(of: find.byType(GlassNavBar), matching: find.text(label));
+
+  testWidgets('la ficha de un ejercicio se abre desde Ejercicios', (tester) async {
+    await start(tester);
+    await tester.tap(tab('Ejercicios'));
     await settle(tester);
+    await tester.scrollUntilVisible(find.text('Curl concentrado'), 300,
+        scrollable: find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first);
+    await tester.tap(find.text('Curl concentrado'));
+    await settle(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('BIOMECÁNICA'), findsOneWidget);
+    expect(find.text('Probar con cámara'), findsOneWidget);
+    expect(find.byType(ExerciseFigure), findsOneWidget);
+
+    // Volver no rompe nada.
+    await tester.tap(find.byTooltip('Volver'));
+    await settle(tester);
+    expect(find.text('Curl concentrado'), findsOneWidget);
+  });
+
+  testWidgets('crear un plan, ver sus rutinas y guardar una serie en la sesión', (tester) async {
+    await start(tester);
+
+    expect(find.text('Crea tu plan'), findsOneWidget);
     await tester.tap(find.text('Crear mi plan'));
     await settle(tester);
 
@@ -98,31 +108,57 @@ void main() {
     await tester.tap(find.text('Guardar plan'));
     await settle(tester);
 
+    // Hoy ya muestra la sesión y la pregunta de cómo llegas.
+    expect(find.text('Cuerpo completo A'), findsOneWidget);
+    expect(find.text('¿Cómo llegas hoy?'), findsOneWidget);
+
     // El plan muestra sus rutinas, adaptadas al equipo de casa.
+    await tester.tap(tab('Plan'));
+    await settle(tester);
     await tester.scrollUntilVisible(find.textContaining('falta equipo').first, 300);
-    expect(find.text('Cuerpo completo A'), findsWidgets);
     expect(find.textContaining('falta equipo'), findsWidgets); // sin banco inclinable
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Entrenar'));
+    // Empezar la sesión y guardar una serie: se escribe en la base.
+    await tester.tap(tab('Hoy'));
     await settle(tester);
-    expect(find.text('¿Cómo llegas hoy?'), findsOneWidget);
-    await tester.tap(find.textContaining('Cargar Cuerpo completo'));
+    await tester.tap(find.text('Empezar'));
     await settle(tester);
-    await tester.scrollUntilVisible(find.text('Press de banca plano con mancuernas'), 300);
-    expect(find.text('Press de banca plano con mancuernas'), findsOneWidget);
-    expect(find.textContaining('Plan: '), findsWidgets);
-    expect(find.textContaining('Calentamiento'), findsNothing); // aún sin historial: calibrar
+    expect(find.textContaining('SERIE 1 DE'), findsOneWidget);
+    expect(find.textContaining('Primera vez'), findsOneWidget); // sin historial: calibrar
+    await tester.tap(find.textContaining('Guardar ·'));
+    await settle(tester);
+    expect(find.textContaining('SERIE 2 DE'), findsOneWidget);
+    expect(find.textContaining('Descanso'), findsOneWidget);
+    final saved = await tester.runAsync(() => services.training.activeSets());
+    expect(saved, hasLength(1));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('las cinco secciones se dibujan sin errores', (tester) async {
-    await tester.pumpWidget(GainzwareApp(open: () async => services));
-    await settle(tester);
-    for (final tab in ['Entrenar', 'Plan', 'Cuerpo', 'Biblioteca', 'Datos']) {
-      await tester.tap(find.widgetWithText(NavigationDestination, tab));
+  testWidgets('las cuatro pestañas y los ajustes se dibujan sin errores', (tester) async {
+    await start(tester);
+    for (final label in ['Hoy', 'Plan', 'Progreso', 'Ejercicios']) {
+      await tester.tap(tab(label));
       await settle(tester);
-      expect(tester.takeException(), isNull, reason: tab);
+      expect(tester.takeException(), isNull, reason: label);
     }
+    await tester.tap(tab('Hoy'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Ajustes y datos'));
+    await settle(tester);
+    expect(find.text('Ajustes y datos'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el registro rápido guarda el peso', (tester) async {
+    await start(tester);
+    await tester.tap(find.byTooltip('Registro rápido: peso, comida o entrenar'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), '60,5');
+    await tester.tap(find.text('Guardar'));
+    await settle(tester);
+    final weights = await tester.runAsync(() => services.body.weights());
+    expect(weights!.single.kg, 60.5);
+    expect(find.text('Peso guardado'), findsOneWidget);
   });
 }

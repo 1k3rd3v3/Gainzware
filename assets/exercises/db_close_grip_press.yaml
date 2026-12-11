@@ -37,3 +37,18 @@ vision:
   thresholds_provisional: true
 easier: [db_flat_press]
 evidence_note: El agarre neutro y cerrado desplaza trabajo del pecho al tríceps.
+figure:
+  support: bench
+  contact: [back]
+  rest:
+    trunk: -90
+    hip_flex: -5
+    hip_abd: 15
+    knee: 90
+    shoulder_flex: 90
+    shoulder_abd: 0
+    elbow: 160
+  turn:
+    shoulder_flex: -15
+    shoulder_abd: 20
+    elbow: 75

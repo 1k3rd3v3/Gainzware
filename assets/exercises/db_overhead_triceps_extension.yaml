@@ -46,3 +46,13 @@ sources:
 evidence_note: >-
   Con el brazo por encima de la cabeza, la porción larga del tríceps trabaja estirada;
   un estudio mostró mayor hipertrofia que la misma extensión con el brazo abajo.
+figure:
+  support: floor
+  contact: [feet]
+  load: betweenHands
+  rest:
+    shoulder_flex: 175
+    shoulder_abd: 5
+    elbow: 165
+  turn:
+    elbow: 60

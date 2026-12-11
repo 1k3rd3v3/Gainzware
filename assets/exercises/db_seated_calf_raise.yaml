@@ -31,3 +31,16 @@ easier: [db_single_leg_calf_raise]
 evidence_note: >-
   Con la rodilla flexionada el gastrocnemio se acorta y trabaja más el sóleo;
   complementa a la elevación de pie. La visión no lo mide (no seguimos los pies).
+figure:
+  support: bench
+  contact: [pelvis]
+  concentric: toTurn
+  rest:
+    hip_flex: 90
+    hip_abd: 8
+    knee: 90
+    ankle: 80
+    shoulder_flex: 60
+    elbow: 120
+  turn:
+    ankle: 130

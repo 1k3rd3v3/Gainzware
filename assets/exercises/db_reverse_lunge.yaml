@@ -30,3 +30,16 @@ technique:
       correction: Alinea la rodilla con el pie.
 harder: [db_bulgarian_split_squat]
 evidence_note: Más estable que la zancada hacia adelante y más suave para la rodilla; buena preparación para la búlgara.
+figure:
+  support: floor
+  contact: [footRight]
+  concentric: toRest
+  rest:
+    trunk: 5
+    shoulder_flex: 5
+    elbow: 175
+  turn:
+    trunk: 15
+    shoulder_flex: 15
+    right: {hip_flex: 85, knee: 90, ankle: 75}
+    left: {hip_flex: -25, knee: 85, ankle: 140}

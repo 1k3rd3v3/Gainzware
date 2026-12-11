@@ -1,0 +1,53 @@
+id: db_incline_fly
+name: Aperturas en banco inclinado
+aliases: [Incline dumbbell fly]
+equipment: [dumbbells, inclineBench]
+loading: pair
+pattern: shoulderHorizontalAdduction
+compound: false
+unilateral: false
+muscles:
+  primary: [chest]
+  secondary: [frontDelts]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: aducción horizontal}
+  resistance_profile: Más difícil abajo, con los brazos abiertos y el pecho estirado; casi nada arriba.
+prescription:
+  rep_range: [10, 15]
+  target_rir: 1
+technique:
+  setup:
+    - Banco a 30–45°; mancuernas arriba con los codos un poco doblados.
+  execution:
+    - Abre los brazos en arco hasta sentir estiramiento en el pecho.
+    - Vuelve por el mismo arco, como abrazando un barril.
+  cues: [Codos fijos, Abraza el barril, Estira sin dolor]
+  common_faults:
+    - id: elbow_bend
+      description: Doblar y estirar los codos durante el recorrido.
+      risk: Se convierte en un press y el pecho se estira menos.
+      correction: Fija el ángulo del codo y baja el peso.
+    - id: overstretch
+      description: Bajar más allá de lo cómodo para el hombro.
+      risk: Molestias en la parte frontal del hombro.
+      correction: Baja hasta un estiramiento firme, sin dolor.
+evidence_note: >-
+  Aislamiento con énfasis en la porción clavicular por la inclinación (práctica habitual).
+  Carga máxima con el músculo estirado, algo que podría favorecer la hipertrofia (evidencia en desarrollo).
+figure:
+  support: inclineBench
+  contact: [pelvis]
+  concentric: toRest
+  rest:
+    trunk: -40
+    hip_flex: 50
+    hip_abd: 10
+    knee: 90
+    shoulder_flex: 140
+    shoulder_abd: 0
+    elbow: 160
+  turn:
+    shoulder_flex: 50
+    shoulder_abd: 80
+    elbow: 150

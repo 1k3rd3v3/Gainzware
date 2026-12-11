@@ -22,7 +22,10 @@ ExerciseLibrary loadFromDisk() {
 }
 
 /// Ficha mínima válida para probar el lector; [patch] cambia una parte.
-String yaml({String extra = '', String vision = ''}) => '''
+const defaultFigure =
+    'figure: {support: floor, contact: [feet], concentric: toTurn, rest: {elbow: 160}, turn: {elbow: 60}}';
+
+String yaml({String extra = '', String vision = '', String figure = defaultFigure}) => '''
 id: test_ex
 name: Ejercicio de prueba
 loading: pair
@@ -41,6 +44,7 @@ technique:
   common_faults:
     - {id: partial_rom, description: d, risk: r, correction: c}
 evidence_note: n
+$figure
 $extra
 $vision
 ''';

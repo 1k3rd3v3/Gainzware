@@ -33,6 +33,8 @@ class PlanSnapshot {
     required this.readiness,
     required this.week,
     required this.volume,
+    required this.plannedSoFar,
+    required this.doneSoFar,
   });
 
   final PlanSettings settings;
@@ -49,6 +51,13 @@ class PlanSnapshot {
   final Recommendation<ReadinessAdjustment> readiness;
   final List<PlanDay> week;
   final Map<Muscle, double> volume;
+
+  /// Adherencia del bloque: días de entrenamiento previstos hasta ayer y
+  /// cuántos de ellos entrenaste. Criterio de éxito: ≥85 % (CLAUDE.md).
+  final int plannedSoFar;
+  final int doneSoFar;
+
+  double? get adherence => plannedSoFar == 0 ? null : doneSoFar / plannedSoFar;
 
   /// La rutina de hoy: la que sigue a tus sesiones de días anteriores. Se
   /// mantiene durante toda la sesión de hoy, aunque ya hayas guardado series.
@@ -135,6 +144,14 @@ Future<PlanSnapshot?> loadPlanSnapshot(AppServices s, {DateTime? at}) async {
     }
   }
 
+  // Adherencia: días previstos desde el inicio del bloque hasta ayer.
+  var planned = 0, done = 0;
+  for (var d = blockStart; d.isBefore(today); d = DateTime(d.year, d.month, d.day + 1)) {
+    if (!settings.weekdays.contains(d.weekday)) continue;
+    planned++;
+    if (trainedDays.contains(dayKey(d))) done++;
+  }
+
   return PlanSnapshot(
     settings: settings,
     split: split,
@@ -152,5 +169,7 @@ Future<PlanSnapshot?> loadPlanSnapshot(AppServices s, {DateTime? at}) async {
       sessionsPerWeek: settings.weekdays.length,
       library: s.library,
     ),
+    plannedSoFar: planned,
+    doneSoFar: done,
   );
 }

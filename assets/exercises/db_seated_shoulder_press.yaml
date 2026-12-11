@@ -41,3 +41,17 @@ vision:
     - {id: partial_rom, phase: rest, angle: elbow, when: above, deg: 100, message: Baja las mancuernas hasta la altura de las orejas.}
   thresholds_provisional: true
 evidence_note: Empuje vertical básico; el deltoide anterior es el motor principal.
+figure:
+  support: bench
+  contact: [pelvis]
+  rest:
+    hip_flex: 90
+    hip_abd: 15
+    knee: 90
+    shoulder_flex: 15
+    shoulder_abd: 80
+    shoulder_rot: 90
+    elbow: 80
+  turn:
+    shoulder_abd: 160
+    elbow: 165

@@ -41,3 +41,17 @@ vision:
 evidence_note: >-
   Aislamiento de tríceps con el hombro flexionado: la porción larga trabaja más
   estirada que en extensiones con el brazo junto al cuerpo.
+figure:
+  support: bench
+  contact: [back]
+  rest:
+    trunk: -90
+    hip_flex: -5
+    hip_abd: 15
+    knee: 90
+    shoulder_flex: 95
+    shoulder_abd: 0
+    elbow: 165
+  turn:
+    shoulder_flex: 110
+    elbow: 65

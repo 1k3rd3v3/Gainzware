@@ -40,3 +40,18 @@ vision:
     - {id: partial_rom, phase: turn, angle: hip, when: below, deg: 160, message: Sube la cadera hasta alinear tronco y muslos.}
   thresholds_provisional: true
 evidence_note: Útil en casa porque el glúteo trabaja con una sola mancuerna pesada.
+figure:
+  support: bench
+  contact: [upperBack]
+  load: hips
+  rest:
+    trunk: -55
+    hip_flex: 75
+    hip_abd: 10
+    knee: 55
+    shoulder_flex: 30
+    elbow: 120
+  turn:
+    trunk: -90
+    hip_flex: 10
+    knee: 90

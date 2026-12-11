@@ -50,3 +50,21 @@ harder: [db_bulgarian_split_squat]
 evidence_note: >-
   Con 20 kg como máximo, la goblet se queda corta pronto para alguien de 1.78 m;
   el motor extenderá repeticiones y luego sugerirá la sentadilla búlgara.
+figure:
+  support: floor
+  contact: [feet]
+  load: betweenHands
+  rest:
+    trunk: 5
+    hip_flex: 5
+    hip_abd: 10
+    knee: 170
+    shoulder_flex: 30
+    shoulder_abd: -15
+    elbow: 35
+  turn:
+    trunk: 30
+    hip_flex: 115
+    hip_abd: 20
+    knee: 85
+    ankle: 65

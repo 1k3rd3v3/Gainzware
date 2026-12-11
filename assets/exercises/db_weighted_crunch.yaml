@@ -28,3 +28,18 @@ technique:
       risk: Molestia cervical.
       correction: Mira al techo y piensa en acercar costillas y cadera.
 evidence_note: El recto abdominal se entrena como cualquier músculo, con carga progresiva y cerca del fallo.
+figure:
+  support: floor
+  contact: [pelvis]
+  load: chest
+  concentric: toTurn
+  rest:
+    trunk: -90
+    hip_flex: 45
+    knee: 80
+    shoulder_flex: 40
+    shoulder_abd: -20
+    elbow: 40
+  turn:
+    trunk: -65
+    hip_flex: 70

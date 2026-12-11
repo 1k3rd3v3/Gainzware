@@ -10,10 +10,10 @@ Gainzware: app Android **personal** (un solo usuario) para entrenamiento de hipe
 |---|---|---|
 | Motor | `lib/engine/`, fundamento en `docs/science/motor-v1.md` y `planificacion.md` | e1RM, progresión, volumen, peso, TDEE adaptativo, calorías. Planificación (ADR 0006): nivel, bloques con descarga (por calendario y por caída del e1RM), disposición diaria, calentamiento, rotación |
 | Datos | `lib/data/` (ADR 0002, 0003) | Base cifrada (esquema 3: + `training_plan`, `checkins`), series append-only, perfil, plan, exportación cifrada con código de recuperación |
-| Biblioteca | `assets/exercises/*.yaml`, `lib/library/`, `docs/biblioteca-ejercicios.md` | 31 ejercicios, 19 con visión. Umbrales provisionales y citas sin verificar |
+| Biblioteca | `assets/exercises/*.yaml`, `lib/library/`, `docs/biblioteca-ejercicios.md` | 39 ejercicios, 24 con visión, todos con figura animada (`figure:`). Umbrales provisionales y citas sin verificar |
 | Visión | `lib/vision/` (puro), `lib/camera/` (ML Kit) (ADR 0004, 0005) | Contador, fallos, tempo, guía de encuadre y grabaciones. La precisión real se mide con `test/fixtures/vision/` (aún vacío) |
 | Divisiones | `assets/splits/*.yaml`, `lib/library/split.dart` y `planner.dart`, `docs/planificacion.md` | 6 divisiones (2–6 días). El generador las adapta a tu equipo y nivel |
-| Pantallas | `lib/app/` (arranque, tema `Gz`, `Services`), `lib/features/` | Entrenar (con "Hoy"), Plan, Cuerpo, Biblioteca, Datos y Laboratorio de visión. Diseño monocromo (ADR 0006) |
+| Pantallas | `lib/app/` (arranque, tema `Gz`, `Services`, widgets base en `lib/app/ui/`), `lib/features/` | Hoy, Sesión, Plan, Progreso, Ejercicios, Ajustes y Laboratorio de visión. Rejilla bento, vidrio en capas flotantes y figura animada (ADR 0007) |
 
 Notas técnicas:
 - **Material:** en Flutter 3.50 se importa desde `package:material_ui/material_ui.dart`; `package:flutter/material.dart` está deprecado.
@@ -35,7 +35,12 @@ El usuario es novato en programación. Le interesa más aprender a decidir, gest
 1. **Motor de decisiones.** Progresión de carga y volumen, días de descanso, semanas de descarga y calorías, a partir de entrenamiento, peso corporal, nutrición y salud (sueño, frecuencia cardiaca).
 2. **Visión artificial precisa.** Durante la serie, on-device: conteo de repeticiones, ROM, ángulos, tempo y fallos de técnica. Alimenta al motor.
 3. **Biblioteca de ejercicios basada en ciencia:** biomecánica, vista de cámara, técnica y fallos.
-4. **Interfaz:** oscura y monocroma, con animaciones suaves, densa en datos y explicativa para principiantes. Minimalista en lo visual (sin color decorativo: blanco para la acción principal, rojo solo para avisos), nunca en los datos. Ni glassmorphism. Colores siempre desde los tokens `Gz` de `lib/app/theme.dart`.
+4. **Interfaz:** oscura, con animaciones suaves, densa en datos y explicativa para principiantes (ADR 0007).
+   - Monocroma más **un acento** (`Gz.accent`) solo para datos y progreso. Blanco para la acción principal, rojo solo para avisos.
+   - Rejilla bento simétrica; minimalista en lo visual, nunca en los datos.
+   - **Vidrio (`Glass`) solo en capas flotantes** (barra, botón +, controles de sesión, hojas). Nunca en tarjetas ni sobre la cámara.
+   - Colores siempre desde los tokens `Gz` de `lib/app/theme.dart`; respeta "reducir movimiento".
+   - Pantallas: controlador (`ChangeNotifier`, datos) separado de widgets pequeños (solo dibujan).
 
 Contexto que condiciona el alcance:
 - Equipo actual: banco y un par de mancuernas ajustables. Maneral de 2 kg; discos 4×2 kg, 8×1 kg y 4×0.5 kg.

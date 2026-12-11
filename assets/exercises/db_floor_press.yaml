@@ -1,0 +1,63 @@
+id: db_floor_press
+name: Press en el suelo con mancuernas
+aliases: [Dumbbell floor press]
+equipment: [dumbbells]
+loading: pair
+pattern: horizontalPush
+compound: true
+unilateral: false
+muscles:
+  primary: [chest]
+  secondary: [triceps, frontDelts]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: aducción horizontal}
+    - {joint: codo, action: extensión}
+  resistance_profile: >-
+    Más difícil abajo, cuando los codos tocan el suelo. El suelo corta el recorrido
+    antes que el banco, así que el pecho se estira menos.
+prescription:
+  rep_range: [6, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Túmbate boca arriba con las rodillas dobladas y los pies apoyados.
+    - Junta las escápulas y bájalas, como en el press de banca.
+  execution:
+    - Baja hasta que la parte de atrás de los brazos toque el suelo, sin rebotar.
+    - Codos a unos 45° del tronco; antebrazos verticales.
+    - Empuja hasta casi estirar los codos.
+  cues: [Codos suaves al suelo, Pausa abajo, Antebrazos verticales]
+  common_faults:
+    - id: elbow_bounce
+      description: Dejar caer los codos y rebotar contra el suelo.
+      risk: Golpe en el codo y menos control.
+      correction: Baja en 2 segundos y haz una pausa breve abajo.
+    - id: elbows_flared
+      description: Codos abiertos a 90° del tronco.
+      risk: Más carga sobre la parte frontal del hombro.
+      correction: Cierra los codos a unos 45°.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 90, concentric: toRest}
+  thresholds_provisional: true
+harder: [db_flat_press]
+easier: [push_up]
+evidence_note: >-
+  Variante sin banco: útil si el banco no está disponible o para cuidar el hombro.
+  Recorrido más corto que el press de banca; no hay estudios específicos de hipertrofia.
+figure:
+  support: floor
+  contact: [back]
+  rest:
+    trunk: -90
+    hip_flex: 45
+    hip_abd: 10
+    knee: 85
+    shoulder_flex: 90
+    shoulder_abd: 0
+    elbow: 165
+  turn:
+    shoulder_flex: 0
+    shoulder_abd: 50
+    elbow: 90

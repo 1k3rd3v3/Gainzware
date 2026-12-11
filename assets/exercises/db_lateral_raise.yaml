@@ -46,3 +46,11 @@ evidence_note: >-
   Aislamiento principal del deltoide lateral, que los empujes trabajan poco.
   Con pesos ligeros, las repeticiones altas cerca del fallo son eficaces.
   El balanceo es hacia adelante y atrás: de frente casi no se ve, así que la visión no lo evalúa.
+figure:
+  support: floor
+  contact: [feet]
+  rest:
+    shoulder_abd: 15
+    elbow: 165
+  turn:
+    shoulder_abd: 85

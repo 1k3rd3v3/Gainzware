@@ -30,3 +30,16 @@ technique:
       risk: El deltoide trabaja menos.
       correction: Mantén el tronco quieto; baja el peso.
 evidence_note: El deltoide posterior suele quedarse atrás con solo remos; este aislamiento lo cubre.
+figure:
+  support: floor
+  contact: [feet]
+  concentric: toTurn
+  rest:
+    trunk: 70
+    hip_flex: 75
+    knee: 160
+    shoulder_flex: 70
+    shoulder_abd: 0
+    elbow: 160
+  turn:
+    shoulder_abd: 85

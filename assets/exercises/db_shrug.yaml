@@ -30,3 +30,12 @@ technique:
 evidence_note: >-
   Aislamiento del trapecio superior. La visión no lo mide: la elevación de la
   escápula no cambia ningún ángulo articular que el modelo detecte bien.
+figure:
+  support: floor
+  contact: [feet]
+  concentric: toTurn
+  rest:
+    shoulder_abd: 6
+    elbow: 178
+  turn:
+    shrug: 7

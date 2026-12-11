@@ -1,0 +1,56 @@
+id: db_arnold_press
+name: Press Arnold
+aliases: [Arnold press]
+equipment: [dumbbells, flatBench]
+loading: pair
+pattern: verticalPush
+compound: true
+unilateral: false
+muscles:
+  primary: [frontDelts, sideDelts]
+  secondary: [triceps]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: flexión y abducción con rotación externa}
+    - {joint: codo, action: extensión}
+  resistance_profile: Más difícil en la mitad inferior, al girar y separar los codos.
+prescription:
+  rep_range: [8, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Sentado con la espalda apoyada o recta, mancuernas frente a la cara y palmas hacia ti.
+  execution:
+    - Al subir, gira las palmas hacia delante y separa los codos a los lados.
+    - Termina con los brazos casi estirados sobre la cabeza.
+    - Baja deshaciendo el giro.
+  cues: [Gira mientras subes, Costillas abajo, Codos debajo de las muñecas]
+  common_faults:
+    - id: back_arch
+      description: Arquear mucho la espalda baja para subir.
+      risk: Carga lumbar y el pecho empuja en lugar del hombro.
+      correction: Aprieta el abdomen y baja el peso.
+    - id: partial_rom
+      description: Subir solo hasta la mitad.
+      risk: Menos estímulo del deltoides.
+      correction: Termina con los codos casi estirados.
+evidence_note: >-
+  Variante del press de hombro con rotación. No hay evidencia de que sea superior al press
+  sentado; sirve para variar y repartir la carga en el hombro.
+figure:
+  support: bench
+  contact: [pelvis]
+  concentric: toTurn
+  rest:
+    hip_flex: 90
+    hip_abd: 15
+    knee: 90
+    shoulder_flex: 80
+    shoulder_abd: 0
+    shoulder_rot: 0
+    elbow: 50
+  turn:
+    shoulder_flex: 15
+    shoulder_abd: 160
+    shoulder_rot: 90
+    elbow: 165

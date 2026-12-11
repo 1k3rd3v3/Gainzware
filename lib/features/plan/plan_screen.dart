@@ -1,97 +1,98 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
-import '../../app/services.dart';
+import '../../app/screen_controller.dart';
 import '../../app/theme.dart';
+import '../../app/ui/ui.dart';
 import '../../engine/engine.dart';
 import '../../library/planner.dart';
 import '../library/exercise_detail_screen.dart';
+import '../progress/volume_bars.dart';
 import '../train/explanation_tile.dart';
 import 'plan_setup_screen.dart';
 import 'plan_snapshot.dart';
+import 'week_strip.dart';
 
-class PlanScreen extends StatefulWidget {
+class PlanData {
+  const PlanData(this.plan);
+
+  /// null = aún no hay plan.
+  final PlanSnapshot? plan;
+}
+
+class PlanController extends ScreenController<PlanData> {
+  PlanController(super.services);
+
+  @override
+  Future<PlanData> load() async => PlanData(await loadPlanSnapshot(services));
+
+  /// Adelanta la descarga a esta semana (señal de fatiga del motor).
+  Future<void> deloadNow(PlanSnapshot p) async {
+    await services.plans.save(p.settings.copyWith(
+      blockStart: blockStartForDeloadNow(now: DateTime.now(), level: p.settings.level),
+    ));
+    services.changed();
+  }
+}
+
+/// Pestaña Plan: semana, bloque, adherencia, rutinas y volumen planificado.
+class PlanScreen extends StatelessWidget {
   const PlanScreen({super.key});
 
   @override
-  State<PlanScreen> createState() => _PlanScreenState();
-}
-
-class _PlanScreenState extends State<PlanScreen> {
-  AppServices? _services;
-  PlanSnapshot? _plan;
-  bool _loading = true;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_services == null) {
-      _services = Services.of(context)..revision.addListener(_reload);
-      _reload();
-    }
-  }
-
-  @override
-  void dispose() {
-    _services?.revision.removeListener(_reload);
-    super.dispose();
-  }
-
-  Future<void> _reload() async {
-    final plan = await loadPlanSnapshot(_services!);
-    if (!mounted) return;
-    setState(() {
-      _plan = plan;
-      _loading = false;
-    });
-  }
-
-  void _openSetup() => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => PlanSetupScreen(current: _plan?.settings),
-      ));
-
-  Future<void> _deloadNow(PlanSnapshot p) async {
-    final s = _services!;
-    await s.plans.save(p.settings.copyWith(
-      blockStart: blockStartForDeloadNow(now: DateTime.now(), level: p.settings.level),
-    ));
-    s.changed();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
-    final p = _plan;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Plan'),
-        actions: [
-          if (p != null) TextButton(onPressed: _openSetup, child: const Text('Cambiar')),
-        ],
-      ),
-      body: p == null ? _Empty(onCreate: _openSetup) : _Overview(plan: p, onDeloadNow: () => _deloadNow(p)),
-    );
-  }
+  Widget build(BuildContext context) => ControllerScope<PlanController>(
+        create: PlanController.new,
+        builder: (context, c) {
+          final p = c.data!.plan;
+          void openSetup() => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => PlanSetupScreen(current: p?.settings),
+              ));
+          final days = (p?.settings.weekdays.toList() ?? <int>[])..sort();
+          return ListView(
+            padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: 132),
+            children: [
+              ScreenHeader(
+                kicker: p == null
+                    ? 'Divisiones, bloques y descargas'
+                    : '${p.split.name} · ${days.map((d) => weekdayLetters[d - 1]).join(' ')} · ${p.settings.level.label}',
+                title: 'Plan',
+                trailing: p == null
+                    ? null
+                    : OutlinedButton(onPressed: openSetup, child: const Text('Cambiar')),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Gz.gutter, 12, Gz.gutter, 0),
+                child: p == null ? _Empty(onCreate: openSetup) : _Overview(plan: p, onDeloadNow: () => c.deloadNow(p)),
+              ),
+            ],
+          );
+        },
+      );
 }
 
 class _Empty extends StatelessWidget {
   const _Empty({required this.onCreate});
+
   final VoidCallback onCreate;
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) => GzCard(
         padding: const EdgeInsets.all(20),
-        children: [
-          Text('Aún no tienes plan', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          const Text(
-            'Elige qué días puedes entrenar y tu nivel. El plan te propone una '
-            'división, adapta cada ejercicio a tu equipo y organiza bloques de '
-            'semanas con su descarga.',
-          ),
-          const SizedBox(height: 20),
-          FilledButton(onPressed: onCreate, child: const Text('Crear mi plan')),
-        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Aún no tienes plan', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            const Text(
+              'Elige qué días puedes entrenar y tu nivel. El plan te propone una '
+              'división, adapta cada ejercicio a tu equipo y organiza bloques de '
+              'semanas con su descarga.',
+              style: TextStyle(color: Gz.muted, height: 1.4),
+            ),
+            const SizedBox(height: 20),
+            FilledButton(onPressed: onCreate, child: const Text('Crear mi plan')),
+          ],
+        ),
       );
 }
 
@@ -104,206 +105,180 @@ class _Overview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = plan;
-    final theme = Theme.of(context);
     final block = p.block.value;
-    final days = p.settings.weekdays.toList()..sort();
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 32),
+    final adherence = p.adherence;
+    final trained = [for (final m in Muscle.values) if ((p.volume[m] ?? 0) > 0) p.volume[m]!];
+    final avgSets = trained.isEmpty ? 0.0 : trained.reduce((a, b) => a + b) / trained.length;
+    var i = 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(p.split.name, style: theme.textTheme.titleMedium),
-              Text(
-                '${days.map((d) => weekdayLetters[d - 1]).join(' · ')}  ·  ${p.settings.level.label}',
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-        const SectionLabel('Esta semana'),
-        _WeekStrip(days: p.week),
-        SectionLabel('Bloque · ${block.label}'),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        Reveal(index: i++, child: WeekStrip(days: p.week, showRoutine: true)),
+        const SizedBox(height: Gz.gap),
+        Reveal(
+          index: i++,
+          child: GzCard(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(children: [
+                  Expanded(child: Text('Bloque de ${block.length} semanas', style: Gz.labelStyle)),
+                  Text(block.label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Gz.accent)),
+                ]),
+                const SizedBox(height: 14),
                 _BlockBars(block: block),
                 const SizedBox(height: 12),
-                Text(p.block.why.summary),
+                Text(p.block.why.summary, style: const TextStyle(fontSize: 13, color: Gz.muted, height: 1.4)),
                 ExplanationTile(explanation: p.block.why),
               ],
             ),
           ),
         ),
-        if (p.deload.value && !block.isDeload)
-          Card(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(Gz.radius),
-              side: const BorderSide(color: Gz.warn),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Conviene adelantar la descarga',
-                      style: TextStyle(color: Gz.warn, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
-                  Text(p.deload.why.summary),
-                  ExplanationTile(explanation: p.deload.why),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: OutlinedButton(onPressed: onDeloadNow, child: const Text('Descargar esta semana')),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        const SectionLabel('Rutinas'),
-        for (final (i, r) in p.routines.indexed)
-          _RoutineCard(
-            routine: r,
-            isNext: identical(r, p.nextRoutine),
-            letter: String.fromCharCode(65 + i),
-            plan: p,
-          ),
-        SectionLabel('Volumen planificado',
-            trailing: Text('series/semana · rango ${weeklySetsMin.toInt()}–${weeklySetsMax.toInt()}',
-                style: theme.textTheme.bodySmall)),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+        if (p.deload.value && !block.isDeload) ...[
+          const SizedBox(height: Gz.gap),
+          GzCard(
+            borderColor: Gz.warn,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final m in Muscle.values) _VolumeBar(muscle: m, sets: p.volume[m] ?? 0),
-                const SizedBox(height: 8),
-                Text(
-                  'Cuenta 1 serie para el músculo principal y media para los '
-                  'secundarios. Por debajo del rango, el músculo crece más lento; '
-                  'muy por encima, cuesta más recuperarse.',
-                  style: theme.textTheme.bodySmall,
+                const Text('Conviene adelantar la descarga',
+                    style: TextStyle(color: Gz.warn, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text(p.deload.why.summary),
+                ExplanationTile(explanation: p.deload.why),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: OutlinedButton(onPressed: onDeloadNow, child: const Text('Descargar esta semana')),
                 ),
               ],
             ),
           ),
+        ],
+        const SizedBox(height: Gz.gap),
+        Reveal(
+          index: i++,
+          child: BentoRow(children: [
+            StatTile(
+              label: 'Adherencia',
+              center: true,
+              footer: adherence == null ? 'Desde que empezó el bloque' : '${p.doneSoFar} de ${p.plannedSoFar} sesiones',
+              child: ProgressRing(
+                value: adherence ?? 0,
+                color: adherence != null && adherence < 0.85 ? Gz.muted : Gz.accent,
+                semanticLabel: adherence == null ? 'Sin sesiones previstas aún' : 'Adherencia ${(adherence * 100).round()} %',
+                center: Text(adherence == null ? '—' : '${(adherence * 100).round()} %',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              ),
+            ),
+            StatTile(
+              label: 'Series por músculo',
+              footer: 'Media planificada · meta ${weeklySetsMin.toInt()}–${weeklySetsMax.toInt()}',
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                ValueUnit(decimal(avgSets), '/ sem', size: 32),
+                const SizedBox(height: 10),
+                _RangeMarker(value: avgSets),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 20),
+        const Text('RUTINAS · ROTAN CON TUS SESIONES', style: Gz.kickerStyle),
+        const SizedBox(height: 8),
+        for (final (j, r) in p.routines.indexed) ...[
+          Reveal(index: i++, child: _RoutineCard(routine: r, isNext: identical(r, p.nextRoutine), plan: p)),
+          if (j < p.routines.length - 1) const SizedBox(height: Gz.gap),
+        ],
+        const SizedBox(height: 20),
+        const Text('VOLUMEN PLANIFICADO · SERIES/SEMANA', style: Gz.kickerStyle),
+        const SizedBox(height: 8),
+        GzCard(
+          child: Column(children: [
+            VolumeBars(volume: p.volume),
+            const SizedBox(height: 8),
+            const Text(
+              'Cuenta 1 serie para el músculo principal y media para los secundarios. '
+              'Por debajo del rango, el músculo crece más lento; muy por encima, cuesta más recuperarse.',
+              style: Gz.noteStyle,
+            ),
+          ]),
         ),
       ],
     );
   }
 }
 
-class _WeekStrip extends StatelessWidget {
-  const _WeekStrip({required this.days});
-  final List<PlanDay> days;
+/// Barra 0–30 con la franja 10–20 y una marca en [value].
+class _RangeMarker extends StatelessWidget {
+  const _RangeMarker({required this.value});
+
+  final double value;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Row(
-          children: [
-            for (final d in days)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: _DayCell(day: d),
-                ),
-              ),
-          ],
-        ),
-      );
-}
-
-class _DayCell extends StatelessWidget {
-  const _DayCell({required this.day});
-  final PlanDay day;
-
-  @override
-  Widget build(BuildContext context) {
-    final (bg, fg, border, mark) = switch (day.status) {
-      DayStatus.done => (Gz.text, Gz.bg, Gz.text, '✓'),
-      DayStatus.today => (Gz.surfaceHigh, Gz.text, Gz.text, 'Hoy'),
-      DayStatus.planned => (Gz.surface, Gz.text, Gz.edge, '•'),
-      DayStatus.missed => (Gz.bg, Gz.dim, Gz.edge, '–'),
-      DayStatus.rest => (Gz.bg, Gz.dim, Gz.bg, ''),
-    };
-    final routine = day.routine?.name;
-    return Semantics(
-      label: '${weekdayNames[day.date.weekday - 1]}: ${switch (day.status) {
-        DayStatus.done => 'entrenado',
-        DayStatus.today => 'hoy, ${routine ?? ''}',
-        DayStatus.planned => 'previsto, ${routine ?? ''}',
-        DayStatus.missed => 'no entrenado',
-        DayStatus.rest => 'descanso',
-      }}',
-      child: Container(
-        height: 74,
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: border),
-        ),
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(weekdayLetters[day.date.weekday - 1],
-                style: TextStyle(color: fg, fontWeight: FontWeight.w700)),
-            Text(mark, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700)),
-            Text(
-              routine == null ? '' : _short(routine),
-              maxLines: 1,
-              overflow: TextOverflow.clip,
-              style: TextStyle(color: day.status == DayStatus.done ? fg : Gz.muted, fontSize: 10),
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        const maxShown = weeklySetsMax * 1.5;
+        double x(double v) => (v / maxShown).clamp(0, 1) * c.maxWidth;
+        return SizedBox(
+          height: 14,
+          child: Stack(clipBehavior: Clip.none, children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 3,
+              height: 8,
+              child: DecoratedBox(decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(4))),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Abreviatura que cabe en la celda sin confundir rutinas:
-  /// "Cuerpo completo A" → "Cue A", "Pierna B" → "Pie B", "Empuje" → "Empuje".
-  static String _short(String name) {
-    final parts = name.split(' ');
-    final first = parts.first;
-    if (parts.length > 1 && parts.last.length == 1) {
-      return '${first.substring(0, first.length < 3 ? first.length : 3)} ${parts.last}';
-    }
-    return first.length <= 6 ? first : first.substring(0, 6);
-  }
+            Positioned(
+              left: x(weeklySetsMin),
+              width: x(weeklySetsMax) - x(weeklySetsMin),
+              top: 3,
+              height: 8,
+              child: DecoratedBox(decoration: BoxDecoration(color: const Color(0x2EFFFFFF), borderRadius: BorderRadius.circular(4))),
+            ),
+            Positioned(
+              left: (x(value) - 2).clamp(0, c.maxWidth - 4),
+              top: 0,
+              width: 4,
+              height: 14,
+              child: DecoratedBox(decoration: BoxDecoration(color: Gz.accent, borderRadius: BorderRadius.circular(2))),
+            ),
+          ]),
+        );
+      });
 }
 
 class _BlockBars extends StatelessWidget {
   const _BlockBars({required this.block});
+
   final BlockWeek block;
 
   @override
-  Widget build(BuildContext context) => Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var w = 1; w <= block.length; w++)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
+  Widget build(BuildContext context) => SizedBox(
+        height: 112,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (var w = 1; w <= block.length; w++) ...[
+              if (w > 1) const SizedBox(width: 8),
+              Expanded(
                 child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeOut,
+                    TweenAnimationBuilder<double>(
                       // El esfuerzo sube semana a semana; la descarga es baja.
-                      height: w == block.length ? 18 : 24.0 + 8 * w,
-                      decoration: BoxDecoration(
-                        color: w == block.week
-                            ? Gz.text
-                            : w < block.week
-                                ? Gz.dim
-                                : Gz.surfaceHigh,
-                        borderRadius: BorderRadius.circular(6),
+                      tween: Tween(begin: 0, end: w == block.length ? 26 : 30.0 + 58 * w / (block.length - 1)),
+                      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Gz.slow + Duration(milliseconds: 40 * w),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, h, _) => Container(
+                        height: h,
+                        decoration: BoxDecoration(
+                          color: w == block.week
+                              ? Gz.accent
+                              : w < block.week
+                                  ? const Color(0x73F4F4F5)
+                                  : const Color(0x1AFFFFFF),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -311,64 +286,48 @@ class _BlockBars extends StatelessWidget {
                       w == block.length ? 'Desc.' : 'S$w',
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: w == block.week ? FontWeight.w700 : FontWeight.w500,
-                        color: w == block.week ? Gz.text : Gz.dim,
+                        fontWeight: FontWeight.w700,
+                        color: w == block.week ? Gz.text : Gz.muted,
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-        ],
+            ],
+          ],
+        ),
       );
 }
 
 class _RoutineCard extends StatelessWidget {
-  const _RoutineCard({required this.routine, required this.isNext, required this.letter, required this.plan});
+  const _RoutineCard({required this.routine, required this.isNext, required this.plan});
 
   final PlannedRoutine routine;
   final bool isNext;
-  final String letter;
   final PlanSnapshot plan;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Gz.radius),
-        side: BorderSide(color: isNext ? Gz.outline : Gz.edge),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+  Widget build(BuildContext context) => GzCard(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        borderColor: isNext ? Gz.outline : Gz.edge,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(child: Text(routine.name, style: theme.textTheme.titleMedium)),
-                if (isNext)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: Gz.text, borderRadius: BorderRadius.circular(20)),
-                    child: const Text('Siguiente',
-                        style: TextStyle(color: Gz.bg, fontSize: 12, fontWeight: FontWeight.w700)),
-                  ),
-              ],
-            ),
+            Row(children: [
+              Expanded(child: Text(routine.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+              if (isNext) const Pill('SIGUIENTE', accent: true),
+            ]),
             const SizedBox(height: 6),
             for (final slot in routine.slots) _SlotRow(slot: slot, plan: plan),
             for (final e in routine.skipped)
               Padding(
-                padding: const EdgeInsets.only(top: 4),
+                padding: const EdgeInsets.only(top: 4, bottom: 4),
                 child: Text('Sin ${e.name}: no hay sustituto con tu equipo.',
                     style: const TextStyle(color: Gz.warn, fontSize: 12)),
               ),
           ],
         ),
-      ),
-    );
-  }
+      );
 }
 
 class _SlotRow extends StatelessWidget {
@@ -386,11 +345,13 @@ class _SlotRow extends StatelessWidget {
       if (slot.absorbs.isNotEmpty) 'incluye las series de ${slot.absorbs.map((a) => a.name).join(', ')}',
     ];
     return InkWell(
+      borderRadius: BorderRadius.circular(10),
       onTap: () => Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => ExerciseDetailScreen(exercise: e),
       )),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Gz.edge))),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -398,9 +359,8 @@ class _SlotRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(e.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  if (notes.isNotEmpty)
-                    Text(notes.join(' · '), style: Theme.of(context).textTheme.bodySmall),
+                  Text(e.name, style: const TextStyle(fontSize: 14)),
+                  if (notes.isNotEmpty) Text(notes.join(' · '), style: Gz.noteStyle),
                 ],
               ),
             ),
@@ -409,72 +369,14 @@ class _SlotRow extends StatelessWidget {
               '${rx.sets} × ${rx.repMin}–${rx.repMax}\nRIR ${rx.targetRir}',
               textAlign: TextAlign.right,
               style: const TextStyle(
+                fontSize: 13,
+                color: Gz.muted,
                 fontWeight: FontWeight.w600,
                 fontFeatures: [FontFeature.tabularFigures()],
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _VolumeBar extends StatelessWidget {
-  const _VolumeBar({required this.muscle, required this.sets});
-
-  final Muscle muscle;
-  final double sets;
-
-  @override
-  Widget build(BuildContext context) {
-    const maxShown = weeklySetsMax * 1.4;
-    final status = assessWeeklyVolume(muscle, sets).value;
-    final color = switch (status) {
-      VolumeStatus.belowRange => Gz.dim,
-      VolumeStatus.inRange => Gz.text,
-      VolumeStatus.aboveRange => Gz.warn,
-    };
-    final n = sets % 1 == 0 ? sets.toInt().toString() : sets.toStringAsFixed(1);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          SizedBox(width: 112, child: Text(muscle.label, style: const TextStyle(fontSize: 13))),
-          Expanded(
-            child: LayoutBuilder(builder: (context, c) {
-              double x(double v) => (v / maxShown).clamp(0, 1) * c.maxWidth;
-              return SizedBox(
-                height: 10,
-                child: Stack(
-                  children: [
-                    Container(decoration: BoxDecoration(color: Gz.surfaceHigh, borderRadius: BorderRadius.circular(5))),
-                    // Rango óptimo, marcado como una franja.
-                    Positioned(
-                      left: x(weeklySetsMin),
-                      width: x(weeklySetsMax) - x(weeklySetsMin),
-                      top: 0,
-                      bottom: 0,
-                      child: Container(color: Gz.outline),
-                    ),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 400),
-                      curve: Curves.easeOut,
-                      width: x(sets),
-                      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(5)),
-                    ),
-                  ],
-                ),
-              );
-            }),
-          ),
-          SizedBox(
-            width: 36,
-            child: Text(n,
-                textAlign: TextAlign.right,
-                style: TextStyle(color: color, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
-          ),
-        ],
       ),
     );
   }

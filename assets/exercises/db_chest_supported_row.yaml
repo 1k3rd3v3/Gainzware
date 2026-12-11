@@ -32,3 +32,18 @@ technique:
       correction: Baja el peso y mantén el pecho apoyado.
 easier: [db_one_arm_row]
 evidence_note: El apoyo del pecho elimina el impulso y la carga lumbar. Requiere banco ajustable.
+figure:
+  support: inclineBench
+  contact: [feet]
+  concentric: toTurn
+  rest:
+    trunk: 45
+    hip_flex: 30
+    knee: 165
+    shoulder_flex: 45
+    shoulder_abd: 10
+    elbow: 170
+  turn:
+    shoulder_flex: -15
+    shoulder_abd: 25
+    elbow: 80

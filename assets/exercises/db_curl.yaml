@@ -47,3 +47,13 @@ vision:
 harder: [db_incline_curl]
 easier: [db_hammer_curl]
 evidence_note: Aislamiento clásico del bíceps; buen candidato para visión por su movimiento en un solo plano.
+figure:
+  support: floor
+  contact: [feet]
+  rest:
+    shoulder_flex: 0
+    shoulder_abd: 8
+    elbow: 160
+  turn:
+    shoulder_flex: 10
+    elbow: 55

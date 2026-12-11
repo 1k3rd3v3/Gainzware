@@ -47,3 +47,17 @@ vision:
 evidence_note: >-
   La visión NO puede detectar la espalda redondeada: el modelo de pose no tiene puntos
   en la columna. Ese fallo depende de tu técnica y del espejo, no de la app.
+figure:
+  support: floor
+  contact: [feet]
+  rest:
+    trunk: 5
+    hip_flex: 5
+    knee: 170
+    shoulder_flex: 5
+    elbow: 175
+  turn:
+    trunk: 80
+    hip_flex: 85
+    knee: 155
+    shoulder_flex: 80

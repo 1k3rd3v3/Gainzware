@@ -35,3 +35,19 @@ technique:
 evidence_note: >-
   En casa no hay jalón ni dominadas con carga; el pullover es la opción para trabajar
   el dorsal en extensión de hombro.
+figure:
+  support: bench
+  contact: [back]
+  load: betweenHands
+  concentric: toRest
+  rest:
+    trunk: -90
+    hip_flex: -5
+    hip_abd: 15
+    knee: 90
+    shoulder_flex: 90
+    shoulder_abd: -5
+    elbow: 165
+  turn:
+    shoulder_flex: 175
+    elbow: 150

@@ -44,3 +44,17 @@ harder: [db_flat_press, feet_elevated_push_up]
 evidence_note: >-
   Con suficiente proximidad al fallo, las flexiones producen hipertrofia del pecho comparable
   al press en principiantes. Útil cuando las mancuernas se quedan cortas.
+figure:
+  support: floor
+  contact: [hands, feet]
+  rest:
+    trunk: 70
+    ankle: 140
+    shoulder_flex: 70
+    shoulder_abd: 12
+    elbow: 165
+  turn:
+    trunk: 85
+    shoulder_flex: 40
+    shoulder_abd: 35
+    elbow: 85

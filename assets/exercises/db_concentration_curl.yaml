@@ -37,3 +37,15 @@ easier: [db_curl]
 evidence_note: >-
   El apoyo elimina el balanceo; útil para progresar el bíceps a una mano
   con la mancuerna de hasta 20 kg.
+figure:
+  support: bench
+  contact: [pelvis]
+  rest:
+    trunk: 35
+    hip_flex: 125
+    hip_abd: 25
+    knee: 90
+    left: {shoulder_flex: 70, elbow: 120}
+    right: {shoulder_flex: 35, shoulder_abd: -10, elbow: 155}
+  turn:
+    right: {elbow: 50}

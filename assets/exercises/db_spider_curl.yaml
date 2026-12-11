@@ -1,0 +1,44 @@
+id: db_spider_curl
+name: Curl araña en banco inclinado
+aliases: [Spider curl]
+equipment: [dumbbells, inclineBench]
+loading: pair
+pattern: elbowFlexion
+compound: false
+unilateral: false
+muscles:
+  primary: [biceps]
+biomechanics:
+  joint_actions:
+    - {joint: codo, action: flexión}
+  resistance_profile: Más difícil arriba, con el codo muy flexionado.
+prescription:
+  rep_range: [10, 15]
+  target_rir: 1
+technique:
+  setup:
+    - Boca abajo sobre el banco inclinado; brazos colgando en vertical.
+  execution:
+    - Sube flexionando solo el codo; el brazo no se mueve.
+    - Baja hasta estirar el codo por completo.
+  cues: [Brazos verticales, Aprieta arriba, Estira abajo]
+  common_faults:
+    - id: arm_swing
+      description: Llevar los codos hacia delante al subir.
+      risk: El hombro ayuda y el bíceps trabaja menos al final.
+      correction: Mantén los brazos verticales; baja el peso.
+evidence_note: >-
+  Complementa al curl inclinado: este carga más el final del recorrido; aquel, el estiramiento.
+figure:
+  support: inclineBench
+  contact: [feet]
+  concentric: toTurn
+  rest:
+    trunk: 45
+    hip_flex: 30
+    knee: 165
+    shoulder_flex: 45
+    shoulder_abd: 5
+    elbow: 165
+  turn:
+    elbow: 45

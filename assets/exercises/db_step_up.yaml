@@ -44,3 +44,17 @@ easier: [db_reverse_lunge]
 evidence_note: >-
   Ejercicio a una pierna con poca carga externa necesaria. La visión mide la
   pierna del lado de la cámara: colócate con la pierna que trabaja hacia ella.
+figure:
+  support: bench
+  contact: [footRight]
+  rest:
+    trunk: 15
+    shoulder_flex: 15
+    elbow: 175
+    right: {hip_flex: 90, knee: 95}
+    left: {hip_flex: -5, knee: 175}
+  turn:
+    trunk: 5
+    shoulder_flex: 5
+    right: {hip_flex: 5, knee: 170}
+    left: {hip_flex: 20, knee: 120}

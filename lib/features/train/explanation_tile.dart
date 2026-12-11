@@ -5,9 +5,12 @@ import '../../engine/engine.dart';
 /// "¿Por qué?": la explicación del motor con sus fuentes. Para un
 /// principiante, entender la decisión vale tanto como la decisión.
 class ExplanationTile extends StatelessWidget {
-  const ExplanationTile({super.key, required this.explanation});
+  const ExplanationTile({super.key, required this.explanation, this.title = '¿Por qué?'});
 
   final Explanation explanation;
+
+  /// Qué se explica, cuando hay varias en la misma tarjeta.
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +21,7 @@ class ExplanationTile extends StatelessWidget {
         tilePadding: EdgeInsets.zero,
         childrenPadding: const EdgeInsets.only(bottom: 8),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
-        title: Text('¿Por qué?', style: theme.textTheme.labelLarge),
+        title: Text(title, style: theme.textTheme.labelLarge),
         children: [
           Text(explanation.summary),
           const SizedBox(height: 6),

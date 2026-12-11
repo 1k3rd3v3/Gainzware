@@ -38,3 +38,19 @@ easier: [db_flat_press]
 evidence_note: >-
   La inclinación orienta el trabajo hacia la porción clavicular del pecho.
   Requiere banco ajustable.
+figure:
+  support: inclineBench
+  contact: [pelvis]
+  concentric: toRest
+  rest:
+    trunk: -40
+    hip_flex: 50
+    hip_abd: 10
+    knee: 90
+    shoulder_flex: 140
+    shoulder_abd: 0
+    elbow: 160
+  turn:
+    shoulder_flex: 30
+    shoulder_abd: 60
+    elbow: 85

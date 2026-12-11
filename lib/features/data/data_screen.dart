@@ -241,7 +241,7 @@ class _DataScreenState extends State<DataScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Datos')),
+      appBar: AppBar(title: const Text('Ajustes y datos')),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
@@ -344,13 +344,12 @@ class _DataScreenState extends State<DataScreen> {
                     'archivo fuera de él (Drive, tu computadora): regla 3-2-1.',
                   ),
                   const SizedBox(height: 12),
-                  Row(children: [
+                  Wrap(spacing: 8, runSpacing: 8, children: [
                     FilledButton.icon(
                       onPressed: _busy ? null : _export,
                       icon: const Icon(Icons.upload_outlined),
                       label: const Text('Exportar'),
                     ),
-                    const SizedBox(width: 8),
                     OutlinedButton.icon(
                       onPressed: _busy ? null : _import,
                       icon: const Icon(Icons.download_outlined),

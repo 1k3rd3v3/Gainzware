@@ -6,8 +6,10 @@
 library;
 
 import '../engine/engine.dart' as engine;
+import 'figure.dart';
 import 'yaml_fields.dart';
 
+export 'figure.dart' show ConcentricPhase, FigureSpec;
 export 'yaml_fields.dart' show LibraryFormatException;
 
 enum Equipment { dumbbells, flatBench, inclineBench, step }
@@ -117,14 +119,6 @@ class Technique {
 }
 
 /// En qué tramo de la repetición se vence la carga (fase concéntrica).
-enum ConcentricPhase {
-  /// Del inicio al punto de giro: curl, remo, elevación lateral.
-  toTurn,
-
-  /// Del punto de giro de vuelta al inicio: press, sentadilla, peso muerto.
-  toRest,
-}
-
 /// Una repetición = el ángulo sale de [restDeg], llega a [turnDeg] y vuelve.
 /// Sirve para cualquier dirección: en el press el codo se cierra al bajar;
 /// en el curl también, pero al subir.
@@ -197,6 +191,7 @@ class Exercise {
     required this.targetRir,
     required this.technique,
     required this.vision,
+    required this.figure,
     required this.harder,
     required this.easier,
     required this.sources,
@@ -224,6 +219,9 @@ class Exercise {
 
   /// `null` = la visión todavía no soporta este ejercicio.
   final VisionSpec? vision;
+
+  /// Figura animada para la guía de técnica (ADR 0007).
+  final FigureSpec figure;
   final List<String> harder;
   final List<String> easier;
   final List<Citation> sources;
@@ -392,12 +390,13 @@ class Exercise {
         }(),
     ];
 
+    final loading = f.enumValue('loading', Loading.values);
     final exercise = Exercise(
       id: id,
       name: f.string('name'),
       aliases: f.strings('aliases', optional: true),
       equipment: f.enumSet('equipment', Equipment.values, optional: true),
-      loading: f.enumValue('loading', Loading.values),
+      loading: loading,
       pattern: f.enumValue('pattern', MovementPattern.values),
       compound: f.boolean('compound'),
       unilateral: f.boolean('unilateral'),
@@ -410,6 +409,15 @@ class Exercise {
       targetRir: targetRir,
       technique: technique,
       vision: vision,
+      figure: FigureSpec.read(
+        f.child('figure'),
+        concentricFromVision: vision?.rep.concentric,
+        defaultLoad: switch (loading) {
+          Loading.pair => FigureLoad.bothHands,
+          Loading.single => FigureLoad.rightHand,
+          Loading.bodyweight => FigureLoad.none,
+        },
+      ),
       harder: f.strings('harder', optional: true),
       easier: f.strings('easier', optional: true),
       sources: sources,

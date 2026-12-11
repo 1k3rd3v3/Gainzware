@@ -1,0 +1,49 @@
+id: db_triceps_kickback
+name: Patada de tríceps
+aliases: [Dumbbell triceps kickback]
+equipment: [dumbbells]
+loading: pair
+pattern: elbowExtension
+compound: false
+unilateral: false
+muscles:
+  primary: [triceps]
+biomechanics:
+  joint_actions:
+    - {joint: codo, action: extensión}
+    - {joint: hombro, action: extensión isométrica}
+  resistance_profile: Casi toda la tensión al final, con el codo estirado; poca al inicio.
+prescription:
+  rep_range: [10, 15]
+  target_rir: 1
+technique:
+  setup:
+    - Bisagra de cadera con el tronco inclinado; brazos pegados al cuerpo y paralelos al suelo.
+  execution:
+    - Estira el codo hasta que el antebrazo quede alineado con el brazo.
+    - Mantén el brazo quieto; solo se mueve el antebrazo.
+  cues: [Brazo quieto, Estira del todo, Aprieta 1 segundo]
+  common_faults:
+    - id: arm_swing
+      description: Balancear el brazo para mover el peso.
+      risk: El hombro hace el trabajo y el tríceps menos.
+      correction: Baja el peso y fija el codo junto al tronco.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 90, turn_deg: 165, concentric: toTurn}
+  thresholds_provisional: true
+evidence_note: >-
+  Aislamiento de tríceps con poca tensión al inicio del recorrido. Útil con cargas ligeras;
+  la extensión sobre la cabeza estira más la cabeza larga.
+figure:
+  support: floor
+  contact: [feet]
+  rest:
+    trunk: 70
+    hip_flex: 70
+    knee: 155
+    shoulder_flex: -20
+    shoulder_abd: 5
+    elbow: 90
+  turn:
+    elbow: 165

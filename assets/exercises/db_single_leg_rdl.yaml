@@ -41,3 +41,18 @@ easier: [db_romanian_deadlift]
 evidence_note: >-
   Al trabajar una pierna, 20 kg en una mano equivalen a mucha más carga relativa;
   la solución para los isquiotibiales cuando el rumano normal se queda corto.
+figure:
+  support: floor
+  contact: [footRight]
+  load: leftHand
+  rest:
+    trunk: 5
+    shoulder_flex: 5
+    elbow: 175
+    right: {hip_flex: 5, knee: 170}
+    left: {hip_flex: 0, knee: 175}
+  turn:
+    trunk: 80
+    shoulder_flex: 80
+    right: {hip_flex: 80, knee: 160}
+    left: {hip_flex: -5, knee: 175}

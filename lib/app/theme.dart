@@ -1,29 +1,73 @@
-/// Sistema de diseño de Gainzware: monocromo, plano y oscuro (ADR 0006).
+/// Sistema de diseño de Gainzware: oscuro, monocromo más un acento (ADR 0007).
 ///
-/// - El color NO decora: comunica. El blanco marca lo principal; el rojo,
-///   solo avisos. Todo lo demás son grises.
-/// - Superficies opacas separadas por líneas finas, sin sombras ni cristal.
+/// - El color NO decora: comunica. Blanco = acción principal; acento =
+///   datos y progreso; rojo = avisos. Todo lo demás son grises.
+/// - Tarjetas opacas en rejilla bento. El vidrio (`Glass`) solo en capas que
+///   flotan sobre contenido: barra de navegación, botón +, controles.
 /// - Minimalista en lo visual, NO en los datos: la información se muestra
 ///   completa, con jerarquía (números grandes, unidades pequeñas y apagadas).
+/// - Los widgets reutilizables están en `lib/app/ui/`.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 /// Tokens de color: úsalos por su nombre, nunca un `Color(0x…)` suelto.
 abstract final class Gz {
-  static const bg = Color(0xFF0B0B0C);
+  static const bg = Color(0xFF0A0A0B);
   static const surface = Color(0xFF141416);
-  static const surfaceHigh = Color(0xFF1E1E21);
-  static const edge = Color(0xFF242427);
+  static const surfaceHigh = Color(0xFF1C1C1F);
+  static const edge = Color(0xFF222225);
   static const outline = Color(0xFF3A3A3F);
-  static const text = Color(0xFFF2F2F3);
-  static const muted = Color(0xFF9A9AA1);
-  static const dim = Color(0xFF6E6E75);
+  static const text = Color(0xFFF4F4F5);
+  static const muted = Color(0xFFA1A1AA);
 
-  /// Único color con tono: avisos (molestias, fatiga, volumen excesivo).
+  /// Texto terciario. Contraste ≥4.5:1 sobre `surface` (texto pequeño legible).
+  static const dim = Color(0xFF8A8A93);
+
+  /// Vidrio: relleno translúcido y borde claro (solo en `Glass`).
+  static const glassTop = Color(0x99303036);
+  static const glassBottom = Color(0x8C1C1C20);
+  static const glassEdge = Color(0x24FFFFFF);
+
+  /// Acento: solo datos y progreso (anillos, tendencias, series hechas,
+  /// el día de hoy). Nunca decoración ni acción principal (ADR 0007).
+  static const accent = Color(0xFFC6F432);
+
+  /// Avisos (molestias, fatiga, volumen excesivo).
   static const warn = Color(0xFFFF6B6B);
 
   static const radius = 16.0;
+
+  /// Radio de las tarjetas bento.
+  static const cardRadius = 24.0;
+
+  /// Margen lateral de las pantallas y separación de la rejilla.
+  static const gutter = 20.0;
+  static const gap = 12.0;
+
+  /// Duraciones de las animaciones: rápidas para no hacer esperar.
+  static const fast = Duration(milliseconds: 180);
+  static const medium = Duration(milliseconds: 320);
+  static const slow = Duration(milliseconds: 600);
+
+  // Estilos de texto con nombre, para la jerarquía de la rejilla.
+  static const titleStyle = TextStyle(
+    fontFamily: font,
+    fontSize: 34,
+    height: 1.15,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.7,
+    color: text,
+  );
+  static const labelStyle = TextStyle(fontFamily: font, fontSize: 13, fontWeight: FontWeight.w600, color: muted);
+  static const noteStyle = TextStyle(fontFamily: font, fontSize: 12, height: 1.35, color: muted);
+  static const kickerStyle = TextStyle(
+    fontFamily: font,
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.9,
+    color: dim,
+  );
   static const font = 'Jakarta';
 }
 
@@ -157,7 +201,12 @@ ThemeData buildTheme() {
       selectedColor: Gz.text,
       checkmarkColor: Gz.bg,
       side: const BorderSide(color: Gz.outline),
-      labelStyle: const TextStyle(fontFamily: Gz.font, color: Gz.text, fontWeight: FontWeight.w600),
+      // El chip seleccionado es blanco: su texto debe ser oscuro.
+      labelStyle: WidgetStateTextStyle.resolveWith((s) => TextStyle(
+            fontFamily: Gz.font,
+            fontWeight: FontWeight.w600,
+            color: s.contains(WidgetState.selected) ? Gz.bg : Gz.text,
+          )),
       secondaryLabelStyle: const TextStyle(fontFamily: Gz.font, color: Gz.bg, fontWeight: FontWeight.w700),
       shape: rounded(12),
     ),

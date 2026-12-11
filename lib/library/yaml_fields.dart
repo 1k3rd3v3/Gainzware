@@ -50,6 +50,15 @@ class YamlFields {
     return v;
   }
 
+  /// Entero opcional dentro de [min]–[max] (null si la clave no está).
+  int? optInteger(String key, {required int min, required int max}) {
+    final v = _get(key);
+    if (v == null) return null;
+    if (v is! int) _fail(key, 'se esperaba un número entero');
+    if (v < min || v > max) _fail(key, 'debe estar entre $min y $max');
+    return v;
+  }
+
   bool boolean(String key) {
     final v = _get(key);
     if (v is bool) return v;
@@ -84,6 +93,9 @@ class YamlFields {
     if (set.length != names.length) _fail(key, 'valores repetidos');
     return set;
   }
+
+  /// La clave está presente (sin marcarla como leída).
+  bool has(String key) => _map.containsKey(key);
 
   YamlFields child(String key) => YamlFields(_get(key), '$path.$key');
 

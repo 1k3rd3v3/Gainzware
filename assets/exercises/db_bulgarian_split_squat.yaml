@@ -44,3 +44,18 @@ easier: [db_goblet_squat, db_reverse_lunge]
 evidence_note: >-
   Al trabajar una pierna a la vez, la carga relativa por pierna es mucho mayor:
   la mejor opción de pierna con mancuernas ligeras.
+figure:
+  support: floor
+  contact: [footRight]
+  bench_under: footLeft
+  rest:
+    trunk: 10
+    shoulder_flex: 10
+    elbow: 175
+    right: {hip_flex: 10, knee: 170, ankle: 90}
+    left: {hip_flex: -20, knee: 115, ankle: 150}
+  turn:
+    trunk: 20
+    shoulder_flex: 20
+    right: {hip_flex: 80, knee: 90, ankle: 70}
+    left: {hip_flex: 15, knee: 60, ankle: 150}

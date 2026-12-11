@@ -40,3 +40,18 @@ vision:
   thresholds_provisional: true
 harder: [db_seated_shoulder_press]
 evidence_note: Empuje vertical sin equipo; complementa al press de hombro con mancuernas ligeras.
+figure:
+  support: floor
+  contact: [hands, feet]
+  rest:
+    trunk: 130
+    hip_flex: 90
+    knee: 175
+    ankle: 120
+    shoulder_flex: 175
+    shoulder_abd: 10
+    elbow: 165
+  turn:
+    trunk: 140
+    shoulder_flex: 150
+    elbow: 90

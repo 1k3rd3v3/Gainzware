@@ -31,3 +31,14 @@ harder: [db_curl]
 evidence_note: >-
   El agarre neutro aumenta la participación del braquial y el braquiorradial
   (que este modelo agrupa con el bíceps).
+figure:
+  support: floor
+  contact: [feet]
+  concentric: toTurn
+  rest:
+    shoulder_flex: 0
+    shoulder_abd: 8
+    elbow: 160
+  turn:
+    shoulder_flex: 10
+    elbow: 55

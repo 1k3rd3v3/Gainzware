@@ -45,3 +45,12 @@ vision:
 evidence_note: >-
   Remo básico para casa; el apoyo en el banco reduce la carga lumbar.
   La rotación del tronco no se puede medir bien de perfil, así que se corrige con la técnica.
+figure:
+  support: bench
+  contact: [kneeLeft, handLeft]
+  rest:
+    trunk: 80
+    left: {hip_flex: 80, knee: 90, ankle: 140, shoulder_flex: 80, shoulder_abd: 0, elbow: 175}
+    right: {hip_flex: 70, hip_abd: 10, knee: 170, shoulder_flex: 80, shoulder_abd: 5, elbow: 165}
+  turn:
+    right: {shoulder_flex: 20, elbow: 80}

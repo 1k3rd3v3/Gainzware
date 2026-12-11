@@ -30,3 +30,13 @@ technique:
 sources:
   - {citation: "Kassiano W, et al. (2023). Greater gastrocnemius muscle hypertrophy after partial range of motion training performed at long muscle lengths. J Strength Cond Res 37(9):1746-1753.", verified: false}
 evidence_note: El trabajo en la posición estirada parece clave para la pantorrilla; de ahí la pausa abajo.
+figure:
+  support: step
+  contact: [footRight]
+  concentric: toTurn
+  rest:
+    elbow: 175
+    right: {ankle: 85}
+    left: {hip_flex: 0, knee: 95}
+  turn:
+    right: {ankle: 125}

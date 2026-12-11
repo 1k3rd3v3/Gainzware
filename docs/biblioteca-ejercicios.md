@@ -23,6 +23,7 @@ El lector (`lib/library/exercise.dart`) es estricto:
 | `technique.setup` / `.execution` / `.cues` | sí | Pasos y señales cortas |
 | `technique.common_faults` | sí | Cada uno con `id`, `description`, `risk` y `correction` |
 | `vision` | no | Configuración para la cámara (ver abajo); sin él, la visión no soporta el ejercicio |
+| `figure` | sí | Figura animada de la guía de técnica (ver abajo) |
 | `harder` / `easier` | no | Variantes (deben existir en la biblioteca) |
 | `sources` | no | `{citation, verified}`; se empieza con `verified: false` hasta comprobarla |
 | `evidence_note` | sí | Qué tan fuerte es la evidencia y qué limitaciones hay |
@@ -46,10 +47,42 @@ vision:
   - `whole`: en cualquier momento de la repetición.
 - **Umbrales provisionales:** todos los umbrales son estimaciones biomecánicas iniciales. Pasan a `thresholds_provisional: false` solo después de calibrarlos con videos propios anotados a mano (criterio de éxito en CLAUDE.md).
 
+## Figura animada
+
+Cada ejercicio declara cómo se ve, con ángulos de articulación (ADR 0007). La app genera un maniquí 3D en vista de tres cuartos y lo anima entre las dos poses con tempo: la fase concéntrica dura 1 s y la excéntrica 2 s.
+
+```yaml
+figure:
+  support: bench            # floor | bench | inclineBench | step (lo que se dibuja debajo)
+  contact: [back]           # qué toca el apoyo y queda fijo: pelvis, upperBack, back, feet,
+                            # footLeft/Right, hands, handLeft/Right, kneeLeft/Right
+  load: bothHands           # opcional; por defecto según loading (pair, single, bodyweight)
+  concentric: toTurn        # opcional si hay vision.rep (se toma de ahí)
+  bench_under: footLeft     # opcional: banco bajo un punto no fijo (pie de atrás en la búlgara)
+  rest:                     # pose de inicio
+    trunk: -90              # 0 = erguido, 90 = boca abajo, −90 = boca arriba
+    shoulder_flex: 90       # brazo de perfil: 0 colgando, 90 al frente, 180 arriba
+    shoulder_abd: 0         # separación lateral: 90 = en cruz
+    shoulder_rot: 0         # rotación externa: 90 = antebrazo hacia arriba con el brazo en cruz
+    elbow: 160              # ángulo interior: 180 = estirado
+    hip_flex: -5            # muslo respecto al tronco: 90 = sentado
+    hip_abd: 15
+    knee: 90
+    ankle: 90               # 90 = neutro, más = de puntillas
+    shrug: 0                # encogimiento de hombros, en cm
+    right: {elbow: 150}     # opcional: un solo lado (zancadas, remo a una mano)
+  turn:                     # pose del punto de giro; solo lo que cambia
+    elbow: 85
+```
+
+- El lector valida claves y rangos.
+- `test/library/figure_test.dart` comprueba que, si hay `vision.rep`, la figura recorre los mismos ángulos (±15°).
+- **Es una guía aproximada, no una medición.**
+
 ## Estado
 
-- 31 ejercicios: mancuernas, banco plano, banco inclinado, escalón y peso corporal.
-- 19 con visión. Los que no la tienen es porque su movimiento no cambia un ángulo medible (encogimientos, pantorrillas) o porque todavía no se ha configurado.
+- 39 ejercicios: mancuernas, banco plano, banco inclinado, escalón y peso corporal.
+- 24 con visión. Los que no la tienen es porque su movimiento no cambia un ángulo medible (encogimientos, pantorrillas) o porque todavía no se ha configurado.
 - Todas las citas están sin verificar.
 - Los ejercicios con banco inclinado no están disponibles con el equipo actual de casa.
 - La precisión real se mide con grabaciones propias en `test/fixtures/vision/` (`flutter test test/vision/fixtures_test.dart`).

@@ -1,0 +1,214 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../theme.dart';
+
+/// Anillo de progreso (0–1) que se llena con una animación al aparecer.
+class ProgressRing extends StatelessWidget {
+  const ProgressRing({
+    super.key,
+    required this.value,
+    this.size = 84,
+    this.stroke = 8,
+    this.color = Gz.accent,
+    this.center,
+    this.semanticLabel,
+  });
+
+  final double value;
+  final double size;
+  final double stroke;
+  final Color color;
+  final Widget? center;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: semanticLabel,
+        child: SizedBox.square(
+          dimension: size,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: value.clamp(0, 1)),
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Gz.slow,
+            curve: Curves.easeOutCubic,
+            builder: (context, v, child) => CustomPaint(
+              painter: _RingPainter(v, stroke, color),
+              child: Center(child: child),
+            ),
+            child: center,
+          ),
+        ),
+      );
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.value, this.stroke, this.color);
+
+  final double value;
+  final double stroke;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final r = rect.deflate(stroke / 2);
+    canvas.drawArc(r, 0, math.pi * 2, false,
+        Paint()
+          ..color = const Color(0x14FFFFFF)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke);
+    if (value <= 0) return;
+    canvas.drawArc(r, -math.pi / 2, math.pi * 2 * value, false,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = stroke);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.value != value || old.color != color;
+}
+
+/// Línea de tendencia con relleno suave. Los valores se escalan a su rango.
+class Sparkline extends StatelessWidget {
+  const Sparkline({super.key, required this.values, this.height = 40, this.color = Gz.accent});
+
+  final List<double> values;
+  final double height;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: height,
+        width: double.infinity,
+        child: values.length < 2
+            ? const Center(child: Text('—', style: TextStyle(color: Gz.dim)))
+            : TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Gz.slow,
+                curve: Curves.easeOutCubic,
+                builder: (context, v, _) => CustomPaint(painter: _SparkPainter(values, color, v)),
+              ),
+      );
+}
+
+class _SparkPainter extends CustomPainter {
+  _SparkPainter(this.values, this.color, this.progress);
+
+  final List<double> values;
+  final Color color;
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final lo = values.reduce(math.min), hi = values.reduce(math.max);
+    final span = (hi - lo).abs() < 1e-9 ? 1.0 : hi - lo;
+    final pts = [
+      for (final (i, v) in values.indexed)
+        Offset(size.width * i / (values.length - 1), 3 + (size.height - 6) * (1 - (v - lo) / span)),
+    ];
+    final line = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (final p in pts.skip(1)) {
+      line.lineTo(p.dx, p.dy);
+    }
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, size.width * progress, size.height));
+    final area = Path.from(line)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [color.withValues(alpha: 0.28), color.withValues(alpha: 0)],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_SparkPainter old) => old.values != values || old.progress != progress;
+}
+
+/// Barra horizontal 0–1 que se llena al aparecer.
+class MeterBar extends StatelessWidget {
+  const MeterBar({super.key, required this.value, this.color = Gz.accent, this.height = 8});
+
+  final double value;
+  final Color color;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(height / 2),
+        child: SizedBox(
+          height: height,
+          child: Stack(children: [
+            const Positioned.fill(child: ColoredBox(color: Color(0x14FFFFFF))),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: value.clamp(0, 1)),
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Gz.slow,
+              curve: Curves.easeOutCubic,
+              builder: (context, v, _) => FractionallySizedBox(
+                widthFactor: v,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(height / 2)),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      );
+}
+
+/// Columnas pequeñas (series por músculo). Cada valor 0–1; `strong` decide
+/// cuáles van con el acento.
+class MiniBars extends StatelessWidget {
+  const MiniBars({super.key, required this.values, required this.strong, this.height = 40});
+
+  final List<double> values;
+  final List<bool> strong;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: height,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (final (i, v) in values.indexed) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Expanded(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: v.clamp(0.06, 1)),
+                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Gz.slow,
+                  curve: Curves.easeOutCubic,
+                  builder: (context, h, _) => Container(
+                    height: height * h,
+                    decoration: BoxDecoration(
+                      color: strong[i] ? Gz.accent : const Color(0x29FFFFFF),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+}
