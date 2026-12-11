@@ -175,21 +175,11 @@ class ProgressScreen extends StatelessWidget {
                 const SizedBox(height: Gz.gap),
                 Reveal(
                   index: i++,
-                  child: BentoRow(
-                    children: [
-                      _RingTile(
-                        label: 'Calorías',
-                        value: b.kcalToday,
-                        goal: b.target?.value.kcal.toDouble(),
-                        unit: 'kcal',
-                      ),
-                      _RingTile(
-                        label: 'Proteína',
-                        value: b.proteinToday,
-                        goal: b.target?.value.proteinMinG.toDouble(),
-                        unit: 'g',
-                      ),
-                    ],
+                  child: _NutritionCard(
+                    kcal: b.kcalToday,
+                    kcalGoal: b.target?.value.kcal.toDouble(),
+                    protein: b.proteinToday,
+                    proteinGoal: b.target?.value.proteinMinG.toDouble(),
                   ),
                 ),
                 const SizedBox(height: Gz.gap),
@@ -317,26 +307,22 @@ class _WeightCardState extends State<_WeightCard> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              ValueUnit(
-                last == null ? '—' : decimal(last.trendKg),
-                'kg',
-                size: 40,
-              ),
+              if (last == null)
+                const ValueUnit('—', 'kg', size: 48)
+              else
+                CountUp(value: last.trendKg, format: decimal, unit: 'kg', size: 48),
               const Spacer(),
               if (rate != null)
-                Text(
+                TintPill(
                   '${rate.value >= 0 ? '↑' : '↓'} ${decimal(rate.value.abs(), digits: 2)} %/sem',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: rate.value >= 0 ? Gz.accent : Gz.muted,
-                  ),
+                  color: rate.value >= 0 ? Gz.weight : Gz.muted,
                 ),
             ],
           ),
           if (last != null)
             Text('Último pesaje: ${kg(last.rawKg)}', style: Gz.noteStyle),
           const SizedBox(height: 12),
-          Sparkline(values: b.recentTrend(60), height: 84),
+          Sparkline(values: b.recentTrend(60), height: 96, color: Gz.weight),
           if (rate != null) ...[
             ExplanationTile(
               explanation: rate.why,
@@ -384,39 +370,70 @@ class _WeightCardState extends State<_WeightCard> {
   }
 }
 
-class _RingTile extends StatelessWidget {
-  const _RingTile({
-    required this.label,
-    required this.value,
-    required this.goal,
-    required this.unit,
-  });
+/// Calorías (anillo exterior, amarillo) y proteína (interior, cian) en un
+/// solo gráfico, como los anillos de actividad de Apple.
+class _NutritionCard extends StatelessWidget {
+  const _NutritionCard({required this.kcal, required this.kcalGoal, required this.protein, required this.proteinGoal});
 
-  final String label;
-  final double value;
-  final double? goal;
-  final String unit;
+  final double kcal;
+  final double? kcalGoal;
+  final double protein;
+  final double? proteinGoal;
 
   @override
   Widget build(BuildContext context) {
-    final g = goal;
-    return StatTile(
-      label: label,
-      center: true,
-      footer: g == null ? 'Sin objetivo aún' : 'de ${thousands(g)} $unit',
-      child: ProgressRing(
-        value: g == null || g == 0 ? 0 : value / g,
-        size: 88,
-        semanticLabel:
-            '$label: ${thousands(value)} $unit${g == null ? '' : ' de ${thousands(g)}'}',
-        center: Text(
-          thousands(value),
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            fontFeatures: [FontFeature.tabularFigures()],
+    double share(double v, double? g) => g == null || g == 0 ? 0 : v / g;
+    Widget legend(String label, double v, double? g, String unit, Color color) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+              const SizedBox(width: 6),
+              Text(label, style: Gz.labelStyle),
+            ]),
+            const SizedBox(height: 4),
+            CountUp(value: v, format: thousands, unit: g == null ? unit : '/ ${thousands(g)} $unit', size: 24, color: color),
+          ],
+        );
+    return GzCard(
+      padding: const EdgeInsets.all(20),
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: 116,
+            child: Stack(alignment: Alignment.center, children: [
+              ProgressRing(
+                value: share(kcal, kcalGoal),
+                size: 116,
+                stroke: 13,
+                color: Gz.kcal,
+                semanticLabel: 'Calorías: ${thousands(kcal)}${kcalGoal == null ? '' : ' de ${thousands(kcalGoal!)}'}',
+              ),
+              ProgressRing(
+                value: share(protein, proteinGoal),
+                size: 84,
+                stroke: 13,
+                color: Gz.strength,
+                semanticLabel: 'Proteína: ${thousands(protein)} g${proteinGoal == null ? '' : ' de ${thousands(proteinGoal!)}'}',
+              ),
+            ]),
           ),
-        ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                legend('Calorías', kcal, kcalGoal, 'kcal', Gz.kcal),
+                const SizedBox(height: 14),
+                legend('Proteína', protein, proteinGoal, 'g', Gz.strength),
+                if (kcalGoal == null) ...[
+                  const SizedBox(height: 8),
+                  const Text('Sin objetivo aún', style: Gz.noteStyle),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -597,7 +614,7 @@ class _StrengthCard extends StatelessWidget {
                         color: switch (r.changePct) {
                           null => Gz.dim,
                           final p when p <= -e1rmDropPct => Gz.warn,
-                          final p when p > 0 => Gz.accent,
+                          final p when p > 0 => Gz.strength,
                           _ => Gz.muted,
                         },
                       ),
@@ -681,7 +698,7 @@ class _ConsistencyCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: trained
-                                ? Gz.accent
+                                ? Gz.training
                                 : future
                                 ? Colors.transparent
                                 : const Color(0x1FFFFFFF),
@@ -725,7 +742,7 @@ class _RirCard extends StatelessWidget {
                   '${r.value.reps >= 0 ? '+' : '−'}${decimal(r.value.reps.abs())} reps',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: r.value.isAccurate ? Gz.accent : Gz.text,
+                    color: r.value.isAccurate ? Gz.recovery : Gz.text,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),

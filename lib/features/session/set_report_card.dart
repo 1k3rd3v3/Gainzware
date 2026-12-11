@@ -22,7 +22,7 @@ class SetReportCard extends StatelessWidget {
           const SizedBox(height: 8),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(focus.ok ? Icons.check_circle_outline : Icons.tips_and_updates_outlined,
-                size: 20, color: focus.ok ? Gz.accent : Gz.text),
+                size: 20, color: focus.ok ? Gz.weight : Gz.text),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

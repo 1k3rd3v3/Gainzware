@@ -69,7 +69,7 @@ class ExerciseHistoryScreen extends StatelessWidget {
                     ValueUnit(decimal(h.e1rm.last.$2), 'kg', size: 36),
                     Text('${h.e1rm.length} sesiones · desde ${shortDate(h.e1rm.first.$1)}', style: Gz.noteStyle),
                     const SizedBox(height: 12),
-                    Sparkline(values: [for (final p in h.e1rm) p.$2], height: 80),
+                    Sparkline(values: [for (final p in h.e1rm) p.$2], height: 80, color: Gz.strength),
                   ]),
                 ),
                 const SizedBox(height: Gz.gap),

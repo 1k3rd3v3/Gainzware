@@ -118,15 +118,29 @@ class _Overview extends StatelessWidget {
         Reveal(
           index: i++,
           child: GzCard(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 6),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(children: [
-                  Expanded(child: Text('Bloque de ${block.length} semanas', style: Gz.labelStyle)),
-                  Text(block.label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Gz.accent)),
-                ]),
-                const SizedBox(height: 14),
+                Text('BLOQUE · ${block.length - 1} SEMANAS + DESCARGA', style: Gz.kickerStyle),
+                const SizedBox(height: 6),
+                if (block.isDeload)
+                  Text('Descarga', style: Gz.number(34))
+                else
+                  Text.rich(TextSpan(children: [
+                    TextSpan(text: 'Semana ${block.week}', style: Gz.number(34)),
+                    TextSpan(text: '  de ${block.length - 1}', style: Gz.number(20, color: Gz.muted)),
+                  ])),
+                const SizedBox(height: 2),
+                Text(
+                  block.isDeload
+                      ? 'Mitad de series y más margen: recuperas para el bloque siguiente'
+                      : block.length - block.week == 1
+                          ? 'La semana que viene toca descarga'
+                          : 'Descarga en ${block.length - block.week} semanas',
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Gz.training),
+                ),
+                const SizedBox(height: 18),
                 _BlockBars(block: block),
                 const SizedBox(height: 12),
                 Text(p.block.why.summary, style: const TextStyle(fontSize: 13, color: Gz.muted, height: 1.4)),
@@ -158,29 +172,42 @@ class _Overview extends StatelessWidget {
         const SizedBox(height: Gz.gap),
         Reveal(
           index: i++,
-          child: BentoRow(children: [
-            StatTile(
-              label: 'Adherencia',
-              center: true,
-              footer: adherence == null ? 'Desde que empezó el bloque' : '${p.doneSoFar} de ${p.plannedSoFar} sesiones',
-              child: ProgressRing(
-                value: adherence ?? 0,
-                color: adherence != null && adherence < 0.85 ? Gz.muted : Gz.accent,
-                semanticLabel: adherence == null ? 'Sin sesiones previstas aún' : 'Adherencia ${(adherence * 100).round()} %',
-                center: Text(adherence == null ? '—' : '${(adherence * 100).round()} %',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              ),
+          child: GzCard(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                ProgressRing(
+                  value: adherence ?? 0,
+                  size: 96,
+                  stroke: 10,
+                  color: adherence != null && adherence < 0.85 ? Gz.muted : Gz.weight,
+                  semanticLabel: adherence == null ? 'Sin sesiones previstas aún' : 'Adherencia ${(adherence * 100).round()} %',
+                  center: Text(adherence == null ? '—' : '${(adherence * 100).round()}%', style: Gz.number(22)),
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Adherencia', style: Gz.labelStyle),
+                      Text(
+                        adherence == null ? 'Desde que empezó el bloque' : '${p.doneSoFar} de ${p.plannedSoFar} sesiones',
+                        style: Gz.noteStyle,
+                      ),
+                      const SizedBox(height: 14),
+                      const Text('Series por músculo', style: Gz.labelStyle),
+                      const SizedBox(height: 4),
+                      ValueUnit(decimal(avgSets), '/ sem', size: 26, color: Gz.training),
+                      const SizedBox(height: 8),
+                      _RangeMarker(value: avgSets),
+                      const SizedBox(height: 4),
+                      Text('Meta ${weeklySetsMin.toInt()}–${weeklySetsMax.toInt()}', style: Gz.noteStyle),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            StatTile(
-              label: 'Series por músculo',
-              footer: 'Media planificada · meta ${weeklySetsMin.toInt()}–${weeklySetsMax.toInt()}',
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                ValueUnit(decimal(avgSets), '/ sem', size: 32),
-                const SizedBox(height: 10),
-                _RangeMarker(value: avgSets),
-              ]),
-            ),
-          ]),
+          ),
         ),
         const SizedBox(height: 20),
         const Text('RUTINAS · ROTAN CON TUS SESIONES', style: Gz.kickerStyle),
@@ -226,21 +253,27 @@ class _RangeMarker extends StatelessWidget {
               right: 0,
               top: 3,
               height: 8,
-              child: DecoratedBox(decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(4))),
+              child: DecoratedBox(decoration: BoxDecoration(color: Gz.training.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(4))),
             ),
             Positioned(
               left: x(weeklySetsMin),
               width: x(weeklySetsMax) - x(weeklySetsMin),
               top: 3,
               height: 8,
-              child: DecoratedBox(decoration: BoxDecoration(color: const Color(0x2EFFFFFF), borderRadius: BorderRadius.circular(4))),
+              child: DecoratedBox(decoration: BoxDecoration(color: Gz.training.withValues(alpha: 0.32), borderRadius: BorderRadius.circular(4))),
             ),
             Positioned(
               left: (x(value) - 2).clamp(0, c.maxWidth - 4),
               top: 0,
               width: 4,
               height: 14,
-              child: DecoratedBox(decoration: BoxDecoration(color: Gz.accent, borderRadius: BorderRadius.circular(2))),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Gz.text,
+                  borderRadius: BorderRadius.circular(2),
+                  boxShadow: const [BoxShadow(color: Color(0x80FFFFFF), blurRadius: 6)],
+                ),
+              ),
             ),
           ]),
         );
@@ -254,7 +287,7 @@ class _BlockBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 112,
+        height: 128,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -268,16 +301,25 @@ class _BlockBars extends StatelessWidget {
                       // El esfuerzo sube semana a semana; la descarga es baja.
                       tween: Tween(begin: 0, end: w == block.length ? 26 : 30.0 + 58 * w / (block.length - 1)),
                       duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Gz.slow + Duration(milliseconds: 40 * w),
-                      curve: Curves.easeOutCubic,
+                      curve: Gz.spring,
                       builder: (context, h, _) => Container(
-                        height: h,
+                        height: h.clamp(0, 104),
                         decoration: BoxDecoration(
-                          color: w == block.week
-                              ? Gz.accent
-                              : w < block.week
-                                  ? const Color(0x73F4F4F5)
-                                  : const Color(0x1AFFFFFF),
-                          borderRadius: BorderRadius.circular(8),
+                          gradient: w > block.week
+                              ? null
+                              : LinearGradient(
+                                  begin: Alignment.bottomCenter,
+                                  end: Alignment.topCenter,
+                                  colors: w == block.week
+                                      ? [Gz.training.withValues(alpha: 0.55), Gz.training]
+                                      : [Gz.training.withValues(alpha: 0.18), Gz.training.withValues(alpha: 0.42)],
+                                ),
+                          color: w > block.week ? Gz.training.withValues(alpha: 0.10) : null,
+                          borderRadius: BorderRadius.circular(10),
+                          border: w == block.length ? Border.all(color: const Color(0x33FFFFFF)) : null,
+                          boxShadow: w == block.week
+                              ? [BoxShadow(color: Gz.training.withValues(alpha: 0.45), blurRadius: 16, offset: const Offset(0, 4))]
+                              : null,
                         ),
                       ),
                     ),
@@ -308,16 +350,21 @@ class _RoutineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GzCard(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        borderColor: isNext ? Gz.outline : Gz.edge,
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+        borderColor: isNext ? Gz.training.withValues(alpha: 0.45) : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              Expanded(child: Text(routine.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+              Expanded(
+                child: Text(routine.name,
+                    style: const TextStyle(fontFamily: Gz.display, fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+              ),
               if (isNext) const Pill('SIGUIENTE', accent: true),
             ]),
-            const SizedBox(height: 6),
+            Text('${routine.slots.length} ejercicios · ${routine.slots.fold(0, (a, s) => a + plan.prescriptionFor(s).sets)} series',
+                style: Gz.noteStyle),
+            const SizedBox(height: 8),
             for (final slot in routine.slots) _SlotRow(slot: slot, plan: plan),
             for (final e in routine.skipped)
               Padding(
@@ -350,16 +397,23 @@ class _SlotRow extends StatelessWidget {
         builder: (_) => ExerciseDetailScreen(exercise: e),
       )),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Gz.edge))),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0x0FFFFFFF)))),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Miniatura quieta (pose de giro): reconoces el ejercicio sin leer.
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: const Color(0x0AFFFFFF), borderRadius: BorderRadius.circular(12)),
+              child: ExcludeSemantics(child: ExerciseFigure(exercise: e, t: 1, showAngle: false)),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(e.name, style: const TextStyle(fontSize: 14)),
+                  Text(e.name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
                   if (notes.isNotEmpty) Text(notes.join(' · '), style: Gz.noteStyle),
                 ],
               ),

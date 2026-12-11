@@ -54,8 +54,11 @@ class _SessionScreenState extends State<SessionScreen> {
     super.dispose();
   }
 
+  /// Los avisos flotan por encima de los controles de vidrio, no encima.
+  EdgeInsets get _above => EdgeInsets.fromLTRB(16, 0, 16, 158 + MediaQuery.paddingOf(context).bottom);
+
   void _toast(String text) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), margin: _above));
 
   Future<void> _save() async {
     final c = _c!;
@@ -63,11 +66,16 @@ class _SessionScreenState extends State<SessionScreen> {
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
     if (error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(error)));
+      messenger.showSnackBar(SnackBar(content: Text(error), margin: _above));
       return;
     }
     final record = c.lastRecord;
     record == null ? Device.tapFeedback() : Device.alertFeedback();
+    // Celebra desde el botón de guardar (centro de la barra de abajo); un
+    // récord, con confeti de todos los colores.
+    final size = MediaQuery.sizeOf(context);
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    celebrate(context, Offset(size.width / 2, size.height - bottom - 60), big: record != null);
     // Con la cámara: resumen hablado y la corrección para la siguiente.
     if (c.lastReport case final report?) {
       final e = c.exercise;
@@ -83,6 +91,7 @@ class _SessionScreenState extends State<SessionScreen> {
               Expanded(child: Text(record.why.summary)),
             ]),
       duration: const Duration(seconds: 5),
+      margin: _above,
       action: SnackBarAction(
         label: 'Deshacer',
         textColor: Gz.bg,
@@ -186,7 +195,7 @@ class _SessionScreenState extends State<SessionScreen> {
             if (c.loading) return const Center(child: CircularProgressIndicator());
             return Stack(
               children: [
-                const Positioned.fill(child: AmbientGlow(alignment: Alignment(0.2, -1.2))),
+                const Positioned.fill(child: LightField(layout: 2)),
                 SafeArea(
                   bottom: false,
                   child: Column(
@@ -293,14 +302,18 @@ class _TopBar extends StatelessWidget {
                   Expanded(
                     child: AnimatedContainer(
                       duration: Gz.medium,
-                      height: 4,
+                      curve: Gz.spring,
+                      height: i == c.index ? 6 : 5,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(2),
+                        borderRadius: BorderRadius.circular(3),
                         color: c.isComplete(id)
-                            ? Gz.accent
+                            ? Gz.training
                             : i == c.index
                                 ? Gz.text
                                 : const Color(0x1FFFFFFF),
+                        boxShadow: i == c.index
+                            ? const [BoxShadow(color: Color(0x66FFFFFF), blurRadius: 8)]
+                            : null,
                       ),
                     ),
                   ),
@@ -356,32 +369,37 @@ class _ExercisePanel extends StatelessWidget {
             onClose: onCamera,
           )
         else
-          GzCard(
-          padding: EdgeInsets.zero,
-          child: SizedBox(
-            height: 280,
+          // Escenario: la figura bajo un foco, sin marco de tarjeta.
+          SizedBox(
+            height: 270,
             child: Stack(
               children: [
-                Positioned.fill(child: ExerciseFigure(exercise: e)),
-                const Positioned(left: 14, top: 14, child: Pill('Guía de técnica')),
-                Positioned(
-                  right: 8,
-                  top: 8,
-                  child: Row(children: [
-                    if (e.vision != null)
-                      IconButton(
-                        tooltip: 'Contar repeticiones con la cámara aquí',
-                        icon: const Icon(Icons.videocam_outlined),
-                        onPressed: onCamera,
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(32),
+                      gradient: RadialGradient(
+                        center: const Alignment(0, 0.4),
+                        radius: 0.85,
+                        colors: [Gz.training.withValues(alpha: 0.16), Gz.training.withValues(alpha: 0)],
                       ),
-                    IconButton(
-                      tooltip: 'Cambiar por otro ejercicio',
-                      icon: const Icon(Icons.swap_horiz),
-                      onPressed: onSwap,
                     ),
-                    IconButton(
+                  ),
+                ),
+                Positioned.fill(child: ExerciseFigure(exercise: e)),
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: Column(children: [
+                    if (e.vision != null) ...[
+                      CircleIconButton(icon: Icons.videocam_outlined, tooltip: 'Contar repeticiones con la cámara aquí', onPressed: onCamera),
+                      const SizedBox(height: 8),
+                    ],
+                    CircleIconButton(icon: Icons.swap_horiz, tooltip: 'Cambiar por otro ejercicio', onPressed: onSwap),
+                    const SizedBox(height: 8),
+                    CircleIconButton(
+                      icon: Icons.info_outline,
                       tooltip: 'Técnica completa',
-                      icon: const Icon(Icons.info_outline),
                       onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => ExerciseDetailScreen(exercise: e),
                       )),
@@ -391,29 +409,25 @@ class _ExercisePanel extends StatelessWidget {
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        Text(e.name, style: const TextStyle(fontSize: 22, height: 1.25, fontWeight: FontWeight.w700, letterSpacing: -0.2)),
-        const SizedBox(height: 2),
+        const SizedBox(height: 12),
+        Text(e.name, style: const TextStyle(fontFamily: Gz.display, fontSize: 26, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -0.6)),
+        const SizedBox(height: 4),
         Text(
           [...e.primary, ...e.secondary].map((m) => m.label).join(' · '),
           style: Gz.noteStyle.copyWith(fontSize: 13),
         ),
         if (c.replacedBy(e.id) case final original?)
           Text('En lugar de ${original.name} (solo hoy)', style: Gz.noteStyle.copyWith(fontSize: 13)),
-        const SizedBox(height: 12),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          Pill(c.isPlanned(e.id) ? 'Plan ${rx.sets} × ${rx.repMin}–${rx.repMax} · RIR ${rx.targetRir}'
-              : '${rx.repMin}–${rx.repMax} reps · RIR ${rx.targetRir}'),
-          if (e1rm != null) Pill('e1RM ${kg(e1rm.value.kg)}${e1rm.value.isLowerBound ? ' (mín.)' : ''}'),
-        ]),
-        const SizedBox(height: 12),
-        Text(targetLabel(target.value, bodyweight), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-        if (warm.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text('Calentamiento: ${warm.map((s) => '${kg(s.loadKg)} × ${s.reps}').join('  ·  ')}',
-              style: Gz.noteStyle.copyWith(fontSize: 13)),
-        ],
+        const SizedBox(height: 14),
+        _TargetCard(
+          target: target.value,
+          bodyweight: bodyweight,
+          plan: c.isPlanned(e.id)
+              ? 'Plan ${rx.sets} × ${rx.repMin}–${rx.repMax} · RIR ${rx.targetRir}'
+              : '${rx.repMin}–${rx.repMax} reps · RIR ${rx.targetRir}',
+          e1rm: e1rm == null ? null : 'e1RM ${kg(e1rm.value.kg)}${e1rm.value.isLowerBound ? ' (mín.)' : ''}',
+          warmup: warm.isEmpty ? null : warm.map((s) => '${kg(s.loadKg)} × ${s.reps}').join('  ·  '),
+        ),
         ExplanationTile(explanation: target.why),
         if (!e.compound && done.length + 1 == rx.sets) ...[
           const Text(
@@ -448,6 +462,70 @@ String targetLabel(NextTarget t, bool bodyweight) {
   };
 }
 
+/// Lo que el motor propone para esta serie, en grande: es lo primero que
+/// buscas entre serie y serie.
+class _TargetCard extends StatelessWidget {
+  const _TargetCard({required this.target, required this.bodyweight, required this.plan, this.e1rm, this.warmup});
+
+  final NextTarget target;
+  final bool bodyweight;
+  final String plan;
+  final String? e1rm;
+  final String? warmup;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = target;
+    final calibrate = t.action == ProgressionAction.calibrate;
+    final why = switch (t.action) {
+      ProgressionAction.calibrate => 'Primera vez: elige un peso para calibrar',
+      ProgressionAction.addReps => 'Suma una repetición',
+      ProgressionAction.increaseLoad => 'Sube de peso',
+      ProgressionAction.extendRepRange => 'Más repeticiones',
+      ProgressionAction.hold => 'Repite',
+      ProgressionAction.decreaseLoad => 'Baja de peso',
+    };
+    return GzCard(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Expanded(child: Text('OBJETIVO DEL MOTOR', style: Gz.kickerStyle)),
+            Text(calibrate ? 'Calibrar' : why, style: Gz.labelStyle.copyWith(color: calibrate ? Gz.muted : Gz.training)),
+          ]),
+          const SizedBox(height: 10),
+          if (!calibrate)
+            Semantics(
+              label: targetLabel(t, bodyweight),
+              excludeSemantics: true,
+              child: Text.rich(TextSpan(children: [
+                if (t.loadKg != null && !bodyweight) ...[
+                  TextSpan(text: decimal(t.loadKg!), style: Gz.number(44, color: Gz.training)),
+                  TextSpan(text: ' kg  ', style: Gz.labelStyle.copyWith(fontSize: 16)),
+                  TextSpan(text: '× ', style: Gz.number(28, color: Gz.muted)),
+                ],
+                TextSpan(text: '${t.targetReps}', style: Gz.number(44)),
+                TextSpan(text: ' reps', style: Gz.labelStyle.copyWith(fontSize: 16)),
+              ])),
+            )
+          else
+            Text(why, style: const TextStyle(fontFamily: Gz.display, fontSize: 20, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            Pill(plan),
+            if (e1rm != null) TintPill(e1rm!, color: Gz.strength),
+          ]),
+          if (warmup != null) ...[
+            const SizedBox(height: 10),
+            Text('Calentamiento: $warmup', style: Gz.noteStyle.copyWith(fontSize: 13)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _EntryCard extends StatelessWidget {
   const _EntryCard({required this.controller, required this.setNumber, required this.planned, required this.bodyweight});
 
@@ -460,7 +538,6 @@ class _EntryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     return GzCard(
-      borderColor: Gz.outline,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -550,15 +627,15 @@ class _SetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = set;
-    const num = TextStyle(fontSize: 15, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]);
+    final num = Gz.number(17);
     final row = AnimatedContainer(
       duration: Gz.medium,
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: Gz.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Gz.edge),
+        color: w == null ? const Color(0x08FFFFFF) : Gz.training.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: w == null ? const Color(0x0FFFFFFF) : Gz.training.withValues(alpha: 0.22)),
       ),
       child: Row(children: [
         SizedBox(width: 28, child: Text('$number', style: num.copyWith(color: Gz.muted))),
@@ -575,8 +652,9 @@ class _SetRow extends StatelessWidget {
           height: 26,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: w == null ? Colors.transparent : Gz.accent,
+            color: w == null ? Colors.transparent : Gz.training,
             border: w == null ? Border.all(color: const Color(0x2EFFFFFF), width: 1.5) : null,
+            boxShadow: w == null ? null : [BoxShadow(color: Gz.training.withValues(alpha: 0.5), blurRadius: 10)],
           ),
           child: w == null ? null : const Icon(Icons.check, size: 16, color: Gz.bg),
         ),
@@ -651,7 +729,7 @@ class _ControlBar extends StatelessWidget {
 }
 
 /// Descanso desde la última serie frente al objetivo del ejercicio. Al
-/// llegar al objetivo vibra una vez y se pinta con el acento.
+/// llegar al objetivo vibra una vez y se pinta de verde (listo).
 class _RestPill extends StatefulWidget {
   const _RestPill({super.key, required this.since, required this.target});
 
@@ -707,8 +785,8 @@ class _RestPillState extends State<_RestPill> {
             child: CircularProgressIndicator(
               value: progress,
               strokeWidth: 3,
-              color: Gz.accent,
-              backgroundColor: const Color(0x1FFFFFFF),
+              color: Gz.recovery,
+              backgroundColor: Gz.recovery.withValues(alpha: 0.18),
             ),
           ),
           const SizedBox(width: 10),
@@ -717,7 +795,7 @@ class _RestPillState extends State<_RestPill> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: ready ? Gz.accent : Gz.text,
+              color: ready ? Gz.weight : Gz.text,
               fontFeatures: num,
             ),
           ),

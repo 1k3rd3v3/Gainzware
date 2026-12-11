@@ -53,18 +53,28 @@ class _RingPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final r = rect.deflate(stroke / 2);
+    // Pista teñida del color de la métrica, como los anillos de Apple.
     canvas.drawArc(r, 0, math.pi * 2, false,
         Paint()
-          ..color = const Color(0x14FFFFFF)
+          ..color = color.withValues(alpha: 0.16)
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke);
     if (value <= 0) return;
-    canvas.drawArc(r, -math.pi / 2, math.pi * 2 * value, false,
+    final sweep = math.pi * 2 * value;
+    canvas.save();
+    canvas.translate(rect.center.dx, rect.center.dy);
+    canvas.rotate(-math.pi / 2);
+    canvas.translate(-rect.center.dx, -rect.center.dy);
+    canvas.drawArc(r, 0, sweep, false,
         Paint()
-          ..color = color
+          ..shader = SweepGradient(
+            endAngle: math.max(sweep, 0.01),
+            colors: [Color.lerp(color, const Color(0xFF000000), 0.25)!, color],
+          ).createShader(r)
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round
           ..strokeWidth = stroke);
+    canvas.restore();
   }
 
   @override
@@ -133,11 +143,17 @@ class _SparkPainter extends CustomPainter {
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
+        ..strokeWidth = 2.5
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round,
     );
     canvas.restore();
+    if (progress >= 1) {
+      // El último valor brilla: es "hoy".
+      final end = pts.last;
+      canvas.drawCircle(end, 7, Paint()..color = color.withValues(alpha: 0.25));
+      canvas.drawCircle(end, 3.5, Paint()..color = color);
+    }
   }
 
   @override
@@ -158,7 +174,7 @@ class MeterBar extends StatelessWidget {
         child: SizedBox(
           height: height,
           child: Stack(children: [
-            const Positioned.fill(child: ColoredBox(color: Color(0x14FFFFFF))),
+            Positioned.fill(child: ColoredBox(color: color.withValues(alpha: 0.16))),
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: value.clamp(0, 1)),
               duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Gz.slow,
@@ -166,7 +182,10 @@ class MeterBar extends StatelessWidget {
               builder: (context, v, _) => FractionallySizedBox(
                 widthFactor: v,
                 child: DecoratedBox(
-                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(height / 2)),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(height / 2),
+                    gradient: LinearGradient(colors: [Color.lerp(color, const Color(0xFF000000), 0.2)!, color]),
+                  ),
                   child: const SizedBox.expand(),
                 ),
               ),
@@ -179,11 +198,12 @@ class MeterBar extends StatelessWidget {
 /// Columnas pequeñas (series por músculo). Cada valor 0–1; `strong` decide
 /// cuáles van con el acento.
 class MiniBars extends StatelessWidget {
-  const MiniBars({super.key, required this.values, required this.strong, this.height = 40});
+  const MiniBars({super.key, required this.values, required this.strong, this.height = 40, this.color = Gz.accent});
 
   final List<double> values;
   final List<bool> strong;
   final double height;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -201,8 +221,8 @@ class MiniBars extends StatelessWidget {
                   builder: (context, h, _) => Container(
                     height: height * h,
                     decoration: BoxDecoration(
-                      color: strong[i] ? Gz.accent : const Color(0x29FFFFFF),
-                      borderRadius: BorderRadius.circular(3),
+                      color: strong[i] ? color : color.withValues(alpha: 0.22),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
                 ),

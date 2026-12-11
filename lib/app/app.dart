@@ -91,7 +91,7 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMixin {
   int _tab = 0;
 
   static const _items = [
@@ -100,6 +100,24 @@ class _HomeShellState extends State<HomeShell> {
     NavItem('Progreso', Icons.insights_outlined, Icons.insights),
     NavItem('Ejercicios', Icons.fitness_center_outlined, Icons.fitness_center),
   ];
+
+  /// Cuánto se ha desplazado cada pestaña: mueve la luz (paralaje) y decide
+  /// cuándo aparece el título compacto de vidrio arriba.
+  final _scroll = List<double>.filled(_items.length, 0);
+
+  /// El desplazamiento de la pestaña visible. Solo lo escuchan la luz y el
+  /// título compacto: así el scroll no reconstruye las pantallas.
+  final _activeScroll = ValueNotifier<double>(0);
+
+  late final List<Widget> _tabs = [
+    TodayScreen(onOpenPlan: () => _go(1), onOpenProgress: () => _go(2), onOpenSettings: _openSettings),
+    const PlanScreen(),
+    ProgressScreen(onOpenSettings: _openSettings),
+    const LibraryScreen(),
+  ];
+
+  /// Entrada de la pestaña al cambiar: aparece y se asienta con un muelle.
+  late final AnimationController _enter = AnimationController(vsync: this, duration: Gz.slow, value: 1);
 
   bool _synced = false;
 
@@ -116,39 +134,125 @@ class _HomeShellState extends State<HomeShell> {
     s.plans.load().then((p) => s.reminders.sync(p?.weekdays ?? const {}), onError: (_) {});
   }
 
-  void _go(int i) => setState(() => _tab = i);
+  @override
+  void dispose() {
+    _enter.dispose();
+    _activeScroll.dispose();
+    super.dispose();
+  }
+
+  void _go(int i) {
+    if (i == _tab) return;
+    setState(() => _tab = i);
+    _activeScroll.value = _scroll[i];
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    _enter.forward(from: 0);
+  }
+
+  /// Solo el scroll vertical principal de la pestaña (profundidad 0), no
+  /// las listas horizontales de dentro.
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final y = n.metrics.pixels.clamp(0.0, 2000.0);
+    _scroll[_tab] = y;
+    _activeScroll.value = y;
+    return false;
+  }
 
   void _openSettings() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DataScreen()));
 
   @override
   Widget build(BuildContext context) {
-    final tabs = [
-      TodayScreen(onOpenPlan: () => _go(1), onOpenProgress: () => _go(2), onOpenSettings: _openSettings),
-      const PlanScreen(),
-      ProgressScreen(onOpenSettings: _openSettings),
-      const LibraryScreen(),
-    ];
-    final bottom = MediaQuery.paddingOf(context).bottom;
+    final pad = MediaQuery.paddingOf(context);
     return Scaffold(
       body: Stack(
         children: [
-          const Positioned.fill(child: AmbientGlow()),
-          // Las pestañas ocultas conservan su estado, pero sin animar ni
-          // participar en transiciones Hero.
-          IndexedStack(
-            index: _tab,
-            children: [
-              for (final (i, tab) in tabs.indexed)
-                TickerMode(
-                  enabled: i == _tab,
-                  child: HeroMode(enabled: i == _tab, child: tab),
+          Positioned.fill(
+            child: ValueListenableBuilder(
+              valueListenable: _activeScroll,
+              builder: (context, y, _) => LightField(layout: _tab, scroll: y),
+            ),
+          ),
+          NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: AnimatedBuilder(
+              animation: _enter,
+              builder: (context, child) {
+                final v = Gz.spring.transform(_enter.value);
+                return Opacity(
+                  opacity: Curves.easeOut.transform(_enter.value),
+                  child: Transform.scale(scale: 0.97 + 0.03 * v, child: child),
+                );
+              },
+              // Las pestañas ocultas conservan su estado, pero sin animar ni
+              // participar en transiciones Hero.
+              child: IndexedStack(
+                index: _tab,
+                children: [
+                  for (final (i, tab) in _tabs.indexed)
+                    TickerMode(
+                      enabled: i == _tab,
+                      child: HeroMode(enabled: i == _tab, child: tab),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          // Borde superior: el contenido se funde bajo la barra de estado en
+          // vez de chocar con ella.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: pad.top + 28,
+            child: const IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xE60E0F12), Color(0x000E0F12)],
+                  ),
                 ),
-            ],
+              ),
+            ),
+          ),
+          // Título compacto de vidrio cuando el grande ya se fue de la vista.
+          Positioned(
+            top: pad.top + 6,
+            left: 0,
+            right: 0,
+            child: ValueListenableBuilder(
+              valueListenable: _activeScroll,
+              builder: (context, y, _) {
+                final compact = y > 64;
+                // Solo informa: los toques pasan al contenido de debajo.
+                return IgnorePointer(
+                  child: AnimatedSlide(
+                    offset: compact ? Offset.zero : const Offset(0, -0.6),
+                    duration: Gz.medium,
+                    curve: Gz.spring,
+                    child: AnimatedOpacity(
+                      opacity: compact ? 1 : 0,
+                      duration: Gz.fast,
+                      child: Center(
+                        child: Glass(
+                          radius: 20,
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+                          child: Text(_items[_tab].label,
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Gz.text)),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
           Positioned(
             left: Gz.gutter,
             right: Gz.gutter,
-            bottom: 16 + bottom,
+            bottom: 16 + pad.bottom,
             child: Row(
               children: [
                 Expanded(child: GlassNavBar(items: _items, index: _tab, onSelect: _go)),

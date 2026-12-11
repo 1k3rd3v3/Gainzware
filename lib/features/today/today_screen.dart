@@ -123,7 +123,8 @@ class TodayController extends ScreenController<TodayData> {
   }
 }
 
-/// Pestaña Hoy: la semana, la sesión que toca y cuatro módulos clave.
+/// Pestaña Hoy: la semana, la sesión que toca (protagonista), el peso a lo
+/// ancho y una fila compacta de señales: bloque, calorías y series.
 class TodayScreen extends StatelessWidget {
   const TodayScreen({super.key, required this.onOpenPlan, required this.onOpenProgress, required this.onOpenSettings});
 
@@ -189,20 +190,11 @@ class TodayScreen extends StatelessWidget {
                       Reveal(index: i++, child: _CheckinCard(onSave: c.saveCheckin, sleepHours: d.sleepHours)),
                     ],
                     const SizedBox(height: Gz.gap),
-                    Reveal(
-                      index: i++,
-                      child: BentoRow(children: [
-                        _BlockTile(plan: p, onTap: onOpenPlan),
-                        _WeightTile(body: d.body, onTap: onOpenProgress),
-                      ]),
-                    ),
+                    Reveal(index: i++, child: _WeightPanel(body: d.body, onTap: onOpenProgress)),
                     const SizedBox(height: Gz.gap),
                     Reveal(
                       index: i++,
-                      child: BentoRow(children: [
-                        _CaloriesTile(body: d.body, onTap: onOpenProgress),
-                        _VolumeTile(volume: d.volume, onTap: onOpenProgress),
-                      ]),
+                      child: _SignalsRow(plan: p, body: d.body, volume: d.volume, onPlan: onOpenPlan, onProgress: onOpenProgress),
                     ),
                   ],
                 ),
@@ -258,54 +250,92 @@ class _SessionHero extends StatelessWidget {
     final minutes = sets * 3 + 5;
     final rir = routine.slots.isEmpty ? null : p.prescriptionFor(routine.slots.first).targetRir;
     final r = p.readiness;
+    final first = routine.slots.isEmpty ? null : routine.slots.first.exercise;
     return GzCard(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.zero,
+      radius: 32,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [
-            Pill(p.block.value.label),
-            const Spacer(),
-            if (rir != null) Text('RIR $rir', style: Gz.labelStyle),
-          ]),
-          const SizedBox(height: 14),
-          Text(p.isTrainingDay ? 'SESIÓN DE HOY' : 'DESCANSO · PRÓXIMA SESIÓN', style: Gz.kickerStyle),
-          const SizedBox(height: 4),
-          Text(routine.name, style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
-          const SizedBox(height: 4),
-          Text('${routine.slots.length} ejercicios · $sets series · ~$minutes min',
-              style: const TextStyle(color: Gz.muted, fontFeatures: [FontFeature.tabularFigures()])),
-          if (p.checkin != null) ...[
-            const SizedBox(height: 10),
-            Text(r.why.summary, style: TextStyle(fontSize: 13, color: r.value.jointWarning ? Gz.warn : Gz.text)),
-            ExplanationTile(explanation: r.why),
-          ],
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: () => _start(context, followPlan: true),
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: Text(p.trainedToday ? 'Continuar' : (p.isTrainingDay ? 'Empezar' : 'Entrenar igual')),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          // Escenario: la primera figura del día bajo un foco de luz.
+          SizedBox(
+            height: 210,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(0, 0.35),
+                        radius: 0.9,
+                        colors: [Gz.training.withValues(alpha: 0.2), Gz.training.withValues(alpha: 0)],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                if (first != null)
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 36, 24, 6),
+                      child: ExerciseFigure(exercise: first, showAngle: false),
+                    ),
+                  ),
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  top: 16,
+                  child: Row(children: [
+                    Pill(p.block.value.label),
+                    const Spacer(),
+                    if (rir != null) Pill('RIR $rir'),
+                  ]),
+                ),
+              ],
             ),
-            const SizedBox(width: 10),
-            IconButton(
-              tooltip: 'Ver rutinas del plan',
-              onPressed: onOpenPlan,
-              icon: const Icon(Icons.format_list_bulleted),
-              style: IconButton.styleFrom(
-                fixedSize: const Size.square(52),
-                backgroundColor: Gz.surfaceHigh,
-                side: const BorderSide(color: Gz.edge),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 4, 22, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(p.isTrainingDay ? 'SESIÓN DE HOY' : 'DESCANSO · PRÓXIMA SESIÓN', style: Gz.kickerStyle),
+                const SizedBox(height: 6),
+                Text(routine.name,
+                    style: const TextStyle(fontFamily: Gz.display, fontSize: 32, height: 1.1, fontWeight: FontWeight.w700, letterSpacing: -0.9)),
+                const SizedBox(height: 6),
+                Text('${routine.slots.length} ejercicios · $sets series · ~$minutes min',
+                    style: const TextStyle(color: Gz.muted, fontFeatures: [FontFeature.tabularFigures()])),
+                if (routine.slots.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    routine.slots.map((s) => s.exercise.name).take(3).join(' · ') +
+                        (routine.slots.length > 3 ? ' …' : ''),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Gz.noteStyle,
+                  ),
+                ],
+                if (p.checkin != null) ...[
+                  const SizedBox(height: 10),
+                  Text(r.why.summary, style: TextStyle(fontSize: 13, color: r.value.jointWarning ? Gz.warn : Gz.text)),
+                  ExplanationTile(explanation: r.why),
+                ],
+                const SizedBox(height: 18),
+                Row(children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () => _start(context, followPlan: true),
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: Text(p.trainedToday ? 'Continuar' : (p.isTrainingDay ? 'Empezar' : 'Entrenar igual')),
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  CircleIconButton(icon: Icons.format_list_bulleted, tooltip: 'Ver rutinas del plan', onPressed: onOpenPlan),
+                ]),
+              ],
             ),
-          ]),
+          ),
         ],
       ),
     );
@@ -424,37 +454,10 @@ class _Dot extends StatelessWidget {
       );
 }
 
-class _BlockTile extends StatelessWidget {
-  const _BlockTile({required this.plan, required this.onTap});
-
-  final PlanSnapshot? plan;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final b = plan?.block.value;
-    final left = b == null ? 0 : b.length - b.week;
-    return StatTile(
-      label: 'Bloque',
-      onTap: onTap,
-      center: true,
-      footer: b == null
-          ? 'Sin plan'
-          : b.isDeload
-              ? 'Semana de descarga'
-              : 'Descarga en $left ${left == 1 ? 'semana' : 'semanas'}',
-      child: ProgressRing(
-        value: b == null ? 0 : b.week / b.length,
-        semanticLabel: b == null ? 'Sin bloque' : 'Semana ${b.week} de ${b.length}',
-        center: Text(b == null ? '—' : '${b.week}/${b.length}',
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
-      ),
-    );
-  }
-}
-
-class _WeightTile extends StatelessWidget {
-  const _WeightTile({required this.body, required this.onTap});
+/// Peso a lo ancho: es la entrada principal del motor para alguien que
+/// quiere ganar peso, así que merece más sitio que el resto.
+class _WeightPanel extends StatelessWidget {
+  const _WeightPanel({required this.body, required this.onTap});
 
   final BodySummary body;
   final VoidCallback onTap;
@@ -463,87 +466,154 @@ class _WeightTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final trend = body.trendKg;
     final rate = body.rate?.value;
-    return StatTile(
-      label: 'Peso · tendencia',
+    return GzCard(
       onTap: onTap,
-      footer: trend == null ? 'Registra tu peso con +' : null,
+      semanticLabel: 'Peso y tendencia',
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ValueUnit(trend == null ? '—' : decimal(trend), 'kg', size: 30),
-          if (rate != null)
-            Text('${rate >= 0 ? '↑' : '↓'} ${decimal(rate.abs(), digits: 2)} %/sem',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: rate >= 0 ? Gz.accent : Gz.muted)),
-          const SizedBox(height: 6),
-          Sparkline(values: body.recentTrend(), height: 34),
-        ],
-      ),
-    );
-  }
-}
-
-class _CaloriesTile extends StatelessWidget {
-  const _CaloriesTile({required this.body, required this.onTap});
-
-  final BodySummary body;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final target = body.target?.value.kcal;
-    final left = target == null ? null : target - body.kcalToday;
-    final adjust = body.adjustment?.value ?? 0;
-    return StatTile(
-      label: 'Calorías de hoy',
-      onTap: onTap,
-      footer: adjust != 0
-          ? 'Ajuste sugerido: ${adjust > 0 ? '+' : '−'}${adjust.abs()} kcal/día'
-          : target == null
-              ? 'Completa tu perfil para tener objetivo'
-              : left! > 0
-                  ? 'Faltan ${thousands(left)} kcal'
-                  : 'Objetivo cumplido',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ValueUnit(thousands(body.kcalToday), target == null ? 'kcal' : '/ ${thousands(target)}', size: 26),
+          Row(children: [
+            const Expanded(child: Text('Peso · tendencia', style: Gz.labelStyle)),
+            if (rate != null)
+              TintPill('${rate >= 0 ? '↑' : '↓'} ${decimal(rate.abs(), digits: 2)} %/sem', color: rate > 0 ? Gz.weight : Gz.muted),
+          ]),
           const SizedBox(height: 10),
-          MeterBar(value: target == null || target == 0 ? 0 : body.kcalToday / target),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (trend == null)
+                const ValueUnit('—', 'kg', size: 46)
+              else
+                CountUp(value: trend, format: decimal, unit: 'kg', size: 46),
+              const SizedBox(width: 16),
+              Expanded(child: Sparkline(values: body.recentTrend(), height: 52, color: Gz.weight)),
+            ],
+          ),
+          if (trend == null) ...[
+            const SizedBox(height: 8),
+            const Text('Registra tu primer peso con el botón +', style: Gz.noteStyle),
+          ],
         ],
       ),
     );
   }
 }
 
-class _VolumeTile extends StatelessWidget {
-  const _VolumeTile({required this.volume, required this.onTap});
+/// Bloque, calorías y series en una sola superficie con tres columnas: se
+/// leen de un vistazo sin repetir tres tarjetas iguales.
+class _SignalsRow extends StatelessWidget {
+  const _SignalsRow({
+    required this.plan,
+    required this.body,
+    required this.volume,
+    required this.onPlan,
+    required this.onProgress,
+  });
 
+  final PlanSnapshot? plan;
+  final BodySummary body;
   final Map<Muscle, double> volume;
-  final VoidCallback onTap;
+  final VoidCallback onPlan;
+  final VoidCallback onProgress;
 
   @override
   Widget build(BuildContext context) {
+    final b = plan?.block.value;
+    final left = b == null ? 0 : b.length - b.week;
+    final target = body.target?.value.kcal;
+    final kcalLeft = target == null ? null : target - body.kcalToday;
+    final adjust = body.adjustment?.value ?? 0;
     final total = volume.values.fold(0.0, (a, v) => a + v);
     final groups = MuscleGroup.values;
     final avg = [for (final g in groups) g.averageSets(volume)];
-    return StatTile(
-      label: 'Series esta semana',
-      onTap: onTap,
-      footer: 'Por grupo · meta ${weeklySetsMin.toInt()}–${weeklySetsMax.toInt()}',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ValueUnit(decimal(total), 'series', size: 26),
-          const SizedBox(height: 8),
-          Semantics(
-            label: [for (final (i, g) in groups.indexed) '${g.label} ${decimal(avg[i])}'].join(', '),
-            child: MiniBars(
-              values: [for (final a in avg) a / weeklySetsMax],
-              strong: [for (final a in avg) a >= weeklySetsMin],
-              height: 34,
+    const num = TextStyle(fontSize: 22, height: 1.1, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]);
+
+    Widget column({
+      required String label,
+      required String semantics,
+      required Widget value,
+      required Widget visual,
+      required String note,
+      required VoidCallback onTap,
+    }) =>
+        Expanded(
+          child: Semantics(
+            button: true,
+            label: semantics,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: Gz.labelStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: 10),
+                    SizedBox(height: 40, child: Align(alignment: Alignment.centerLeft, child: visual)),
+                    const SizedBox(height: 10),
+                    value,
+                    const SizedBox(height: 2),
+                    Text(note, style: Gz.noteStyle, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  ],
+                ),
+              ),
             ),
           ),
-        ],
+        );
+
+    const rule = VerticalDivider(width: 1, thickness: 1, color: Color(0x12FFFFFF), indent: 18, endIndent: 18);
+    return GzCard(
+      padding: EdgeInsets.zero,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            column(
+              label: 'Bloque',
+              semantics: b == null ? 'Bloque: sin plan' : (b.isDeload ? 'Bloque: semana de descarga' : 'Bloque: semana ${b.week} de ${b.length - 1}'),
+              visual: ProgressRing(value: b == null ? 0 : b.week / b.length, size: 40, stroke: 5, color: Gz.training),
+              value: Text(b == null ? '—' : (b.isDeload ? 'Desc.' : '${b.week}/${b.length - 1}'), style: num),
+              note: b == null ? 'Sin plan' : (b.isDeload ? 'Descarga' : 'Descarga en $left sem'),
+              onTap: onPlan,
+            ),
+            rule,
+            column(
+              label: 'Calorías',
+              semantics: 'Calorías de hoy: ${thousands(body.kcalToday)}${target == null ? '' : ' de ${thousands(target)}'}',
+              visual: SizedBox(
+                width: double.infinity,
+                child: MeterBar(value: target == null || target == 0 ? 0 : body.kcalToday / target, height: 6, color: Gz.kcal),
+              ),
+              value: Text(thousands(body.kcalToday), style: num),
+              note: adjust != 0
+                  ? 'Ajuste ${adjust > 0 ? '+' : '−'}${adjust.abs()}/día'
+                  : target == null
+                      ? 'Sin objetivo'
+                      : kcalLeft! > 0
+                          ? 'Faltan ${thousands(kcalLeft)}'
+                          : 'Cumplido',
+              onTap: onProgress,
+            ),
+            rule,
+            column(
+              label: 'Series',
+              semantics: [
+                'Series esta semana: ${decimal(total)}',
+                for (final (i, g) in groups.indexed) '${g.label} ${decimal(avg[i])}',
+              ].join(', '),
+              visual: MiniBars(
+                values: [for (final a in avg) a / weeklySetsMax],
+                strong: [for (final a in avg) a >= weeklySetsMin],
+                height: 32,
+                color: Gz.training,
+              ),
+              value: Text(decimal(total), style: num),
+              note: 'Meta ${weeklySetsMin.toInt()}–${weeklySetsMax.toInt()}',
+              onTap: onProgress,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -669,11 +739,11 @@ class _WeeklyCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(children: [
             stat('sesiones', w.plannedDays == 0 ? '${w.doneDays}' : '${w.doneDays}/${w.plannedDays}',
-                color: w.plannedDays > 0 && w.doneDays >= w.plannedDays ? Gz.accent : Gz.text),
+                color: w.plannedDays > 0 && w.doneDays >= w.plannedDays ? Gz.training : Gz.text),
             stat('series', decimal(w.hardSets)),
-            stat('récords', '${w.records}', color: w.records > 0 ? Gz.accent : Gz.text),
+            stat('récords', '${w.records}', color: w.records > 0 ? Gz.strength : Gz.text),
             stat('peso', change == null ? '—' : '${change >= 0 ? '+' : '−'}${decimal(change.abs())}',
-                color: (change ?? 0) > 0 ? Gz.accent : Gz.text),
+                color: (change ?? 0) > 0 ? Gz.weight : Gz.text),
           ]),
           if (next != null) ...[
             const SizedBox(height: 12),

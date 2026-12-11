@@ -5,8 +5,9 @@ import '../../app/theme.dart';
 import '../../app/ui/ui.dart';
 import '../../engine/engine.dart';
 
-/// Peso o repeticiones con − y + a los lados (botones de 48 px).
-class ValueStepper extends StatelessWidget {
+/// Peso o repeticiones con − y + a los lados (botones redondos de 44 px).
+/// La cifra sube o baja como un cuentakilómetros al cambiar (ADR 0012).
+class ValueStepper extends StatefulWidget {
   const ValueStepper({super.key, required this.label, required this.value, required this.unit, this.onMinus, this.onPlus});
 
   final String label;
@@ -16,25 +17,64 @@ class ValueStepper extends StatelessWidget {
   final VoidCallback? onPlus;
 
   @override
+  State<ValueStepper> createState() => _ValueStepperState();
+}
+
+class _ValueStepperState extends State<ValueStepper> {
+  /// +1 si la última pulsación fue "más": la cifra nueva entra desde abajo.
+  int _direction = 1;
+
+  Widget _round(IconData icon, String tooltip, VoidCallback? onTap, int direction) => IconButton(
+        tooltip: tooltip,
+        onPressed: onTap == null
+            ? null
+            : () {
+                setState(() => _direction = direction);
+                onTap();
+              },
+        icon: Icon(icon, size: 20),
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(44),
+          backgroundColor: const Color(0x14FFFFFF),
+          disabledBackgroundColor: const Color(0x08FFFFFF),
+          foregroundColor: Gz.text,
+        ),
+      );
+
+  @override
   Widget build(BuildContext context) => Container(
-        height: 64,
-        decoration: BoxDecoration(color: Gz.surfaceHigh, borderRadius: BorderRadius.circular(16)),
+        height: 92,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: BoxDecoration(
+          color: const Color(0x0DFFFFFF),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0x12FFFFFF)),
+        ),
         child: Row(children: [
-          IconButton(tooltip: 'Menos $label', onPressed: onMinus, icon: const Icon(Icons.remove)),
+          _round(Icons.remove, 'Menos ${widget.label}', widget.onMinus, -1),
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(label, style: Gz.noteStyle.copyWith(fontSize: 11)),
-              AnimatedSwitcher(
-                duration: Gz.fast,
-                transitionBuilder: (child, a) => ScaleTransition(
-                  scale: Tween(begin: 0.85, end: 1.0).animate(a),
-                  child: FadeTransition(opacity: a, child: child),
+              Text(widget.label.toUpperCase(), style: Gz.kickerStyle),
+              const SizedBox(height: 6),
+              ClipRect(
+                child: AnimatedSwitcher(
+                  duration: Gz.medium,
+                  switchInCurve: Gz.spring,
+                  switchOutCurve: Curves.easeIn,
+                  transitionBuilder: (child, a) {
+                    final incoming = child.key == ValueKey(widget.value);
+                    final from = Offset(0, incoming ? 0.7 * _direction : -0.7 * _direction);
+                    return SlideTransition(
+                      position: Tween(begin: from, end: Offset.zero).animate(a),
+                      child: FadeTransition(opacity: a, child: child),
+                    );
+                  },
+                  child: ValueUnit(widget.value, widget.unit, key: ValueKey(widget.value), size: 30),
                 ),
-                child: ValueUnit(value, unit, key: ValueKey(value), size: 22),
               ),
             ]),
           ),
-          IconButton(tooltip: 'Más $label', onPressed: onPlus, icon: const Icon(Icons.add)),
+          _round(Icons.add, 'Más ${widget.label}', widget.onPlus, 1),
         ]),
       );
 }
@@ -56,15 +96,22 @@ class ChoiceButton extends StatelessWidget {
         excludeSemantics: true,
         child: PressableScale(
           onTap: onTap,
-          child: AnimatedContainer(
-            duration: Gz.fast,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? Gz.text : Gz.surfaceHigh,
-              borderRadius: BorderRadius.circular(12),
+          child: AnimatedScale(
+            scale: selected ? 1.06 : 1,
+            duration: Gz.medium,
+            curve: Gz.spring,
+            child: AnimatedContainer(
+              duration: Gz.fast,
+              height: 46,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected ? Gz.text : const Color(0x0FFFFFFF),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: selected ? Gz.text : const Color(0x12FFFFFF)),
+              ),
+              child: Text(label,
+                  style: TextStyle(fontFamily: Gz.display, fontSize: 16, fontWeight: FontWeight.w700, color: selected ? Gz.bg : Gz.text)),
             ),
-            child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: selected ? Gz.bg : Gz.text)),
           ),
         ),
       );

@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.1+2
+version: 1.1.0+3
 
 environment:
   sdk: ^3.14.0
@@ -31,6 +31,9 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  # Transición de pantallas al estilo iOS (ADR 0011). Ya venía como
+  # dependencia de material_ui: se fija la misma versión.
+  cupertino_ui: 1.1.8
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -84,16 +87,27 @@ flutter:
     - assets/exercises/
     - assets/splits/
 
-  # Plus Jakarta Sans (SIL Open Font License 1.1, ver assets/fonts/OFL.txt).
+  # Shader del vidrio líquido: refracción en los bordes (ADR 0012).
+  shaders:
+    - shaders/liquid_glass.frag
+
   fonts:
-    - family: Jakarta
+    # Inter 4.1 (OFL, ver assets/fonts/Inter-LICENSE.txt). ADR 0012.
+    - family: Inter
       fonts:
-        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
-        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
           weight: 500
-        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+        - asset: assets/fonts/Inter-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    # Inter Display: la versión para tamaños grandes (títulos y cifras).
+    - family: InterDisplay
+      fonts:
+        - asset: assets/fonts/InterDisplay-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/InterDisplay-Bold.ttf
           weight: 700
 
   # To add assets to your application, add an assets section, like this:

@@ -29,7 +29,7 @@ class _VolumeBar extends StatelessWidget {
     final status = assessWeeklyVolume(muscle, sets).value;
     final color = switch (status) {
       VolumeStatus.belowRange => Gz.dim,
-      VolumeStatus.inRange => Gz.accent,
+      VolumeStatus.inRange => Gz.training,
       VolumeStatus.aboveRange => Gz.warn,
     };
     return Semantics(

@@ -1,8 +1,9 @@
-/// Widgets base del sistema de diseño (ADR 0007). Las pantallas importan
+/// Widgets base del sistema de diseño "Cristal" (ADR 0011 y 0012). Las pantallas importan
 /// este archivo en vez de cada pieza por separado.
 library;
 
 export 'cards.dart';
+export 'celebration.dart';
 export 'charts.dart';
 export 'exercise_figure.dart';
 export 'glass.dart';

@@ -138,6 +138,10 @@ void main() {
     // Empezar la sesión y guardar una serie: se escribe en la base.
     await tester.tap(tab('Hoy'));
     await settle(tester);
+    // La sesión es la protagonista de Hoy (ADR 0011): el botón queda bajo la
+    // figura animada, así que se desplaza hasta él.
+    await tester.ensureVisible(find.text('Empezar'));
+    await settle(tester);
     await tester.tap(find.text('Empezar'));
     await settle(tester);
     expect(find.textContaining('SERIE 1 DE'), findsOneWidget);
@@ -172,8 +176,9 @@ void main() {
     await settle(tester);
     final list = find.descendant(of: find.byType(ProgressScreen), matching: find.byType(Scrollable)).first;
     await tester.scrollUntilVisible(find.text('Medidas y fotos'), 300, scrollable: list);
-    // Un poco más, para que la tarjeta no quede bajo la barra flotante.
-    await tester.drag(list, const Offset(0, -250));
+    // Al centro de la pantalla, para que no quede bajo la barra flotante.
+    await tester.ensureVisible(find.text('Medidas y fotos'));
+    await Scrollable.ensureVisible(tester.element(find.text('Medidas y fotos')), alignment: 0.4);
     await settle(tester);
     await tester.tap(find.text('Medidas y fotos'));
     await settle(tester);

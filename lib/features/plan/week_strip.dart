@@ -4,8 +4,8 @@ import '../../app/format.dart';
 import '../../app/theme.dart';
 import 'plan_snapshot.dart';
 
-/// La semana en 7 celdas iguales: hecho (punto de acento), hoy (borde),
-/// previsto (aro), faltó (raya roja) o descanso.
+/// La semana como un riel limpio (ADR 0011): hecho (punto de acento), hoy
+/// (cápsula de luz), previsto (aro), faltó (raya roja) o descanso.
 class WeekStrip extends StatelessWidget {
   const WeekStrip({super.key, required this.days, this.showRoutine = false});
 
@@ -18,7 +18,7 @@ class WeekStrip extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         children: [
           for (final (i, d) in days.indexed) ...[
-            if (i > 0) const SizedBox(width: 6),
+            if (i > 0) const SizedBox(width: 4),
             Expanded(child: _DayCell(day: d, showRoutine: showRoutine)),
           ],
         ],
@@ -57,22 +57,30 @@ class _DayCell extends StatelessWidget {
       excludeSemantics: true,
       child: AnimatedContainer(
         duration: Gz.medium,
-        height: showRoutine ? 88 : 72,
+        curve: Gz.spring,
+        height: showRoutine ? 90 : 74,
         decoration: BoxDecoration(
-          color: isToday ? Gz.surfaceHigh : Gz.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: isToday ? Gz.accent : Gz.edge),
+          gradient: isToday
+              ? const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x29FFFFFF), Color(0x0FFFFFFF)],
+                )
+              : null,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: isToday ? const Color(0x33FFFFFF) : Colors.transparent),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(weekdayLetters[day.date.weekday - 1],
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Gz.muted)),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: isToday ? Gz.accent : Gz.dim)),
             const SizedBox(height: 2),
             Text('${day.date.day}',
-                style: const TextStyle(
-                  fontSize: 17,
+                style: TextStyle(
+                  fontSize: 18,
                   fontWeight: FontWeight.w700,
+                  color: status == DayStatus.rest ? Gz.muted : Gz.text,
                   fontFeatures: [FontFeature.tabularFigures()],
                 )),
             const SizedBox(height: 5),

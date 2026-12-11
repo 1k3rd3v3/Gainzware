@@ -25,53 +25,69 @@ class ExerciseDetailScreen extends StatelessWidget {
     return Scaffold(
       body: Stack(
         children: [
-          const Positioned.fill(child: AmbientGlow(alignment: Alignment(0.4, -1.2))),
+          const Positioned.fill(child: LightField(layout: 3)),
           ListView(
             padding: EdgeInsets.fromLTRB(Gz.gutter, MediaQuery.paddingOf(context).top + 64, Gz.gutter,
                 (vision == null ? 32 : 120) + bottom),
             children: [
-              GzCard(
-                padding: EdgeInsets.zero,
-                child: SizedBox(
-                  height: 320,
-                  child: Hero(tag: 'figure-${e.id}', child: ExerciseFigure(exercise: e)),
-                ),
+              // Escenario: la figura bajo un foco, sin marco.
+              SizedBox(
+                height: 330,
+                child: Stack(children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          center: const Alignment(0, 0.45),
+                          radius: 0.8,
+                          colors: [Gz.training.withValues(alpha: 0.18), Gz.training.withValues(alpha: 0)],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(child: Hero(tag: 'figure-${e.id}', child: ExerciseFigure(exercise: e))),
+                ]),
               ),
-              const SizedBox(height: 16),
-              Text(e.name, style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+              const SizedBox(height: 8),
+              Text(e.name,
+                  style: const TextStyle(fontFamily: Gz.display, fontSize: 30, height: 1.12, fontWeight: FontWeight.w700, letterSpacing: -0.8)),
               if (e.aliases.isNotEmpty) Text(e.aliases.join(' · '), style: Gz.noteStyle.copyWith(fontSize: 13)),
               const SizedBox(height: 12),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final m in e.primary) Pill(m.label, accent: true),
+                for (final m in e.primary) TintPill(m.label, color: Gz.training),
                 for (final m in e.secondary) Pill('${m.label} · ½'),
               ]),
               const SizedBox(height: Gz.gap),
               OutlinedButton.icon(
-                icon: const Icon(Icons.history),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                icon: const Icon(Icons.history, color: Gz.strength),
                 label: const Text('Tu historial y récords'),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => ExerciseHistoryScreen(exercise: e),
                 )),
               ),
               const SizedBox(height: Gz.gap),
+              // Cuatro datos en una sola tira, separados por líneas finas.
               Reveal(
                 index: i++,
-                child: BentoRow(square: false, children: [
-                  _Fact(label: 'Rango', value: '${e.repMin}–${e.repMax}', unit: 'reps'),
-                  _Fact(label: 'Reserva', value: '${e.targetRir}', unit: 'RIR'),
-                ]),
-              ),
-              const SizedBox(height: Gz.gap),
-              Reveal(
-                index: i++,
-                child: BentoRow(square: false, children: [
-                  _Fact(label: 'Tipo', value: e.compound ? 'Multi' : 'Aislado', unit: e.unilateral ? 'a un lado' : ''),
-                  _Fact(
-                    label: 'Cámara',
-                    value: vision == null ? 'No' : (vision.view == CameraView.lateral ? 'Perfil' : 'Frente'),
-                    unit: '',
+                child: GzCard(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: IntrinsicHeight(
+                    child: Row(children: [
+                      _Fact(label: 'Rango', value: '${e.repMin}–${e.repMax}', unit: 'reps'),
+                      const _Rule(),
+                      _Fact(label: 'Reserva', value: '${e.targetRir}', unit: 'RIR'),
+                      const _Rule(),
+                      _Fact(label: 'Tipo', value: e.compound ? 'Multi' : 'Aislado', unit: e.unilateral ? '1 lado' : ''),
+                      const _Rule(),
+                      _Fact(
+                        label: 'Cámara',
+                        value: vision == null ? 'No' : (vision.view == CameraView.lateral ? 'Perfil' : 'Frente'),
+                        unit: '',
+                      ),
+                    ]),
                   ),
-                ]),
+                ),
               ),
               _Section('Biomecánica', [
                 for (final j in e.jointActions) '${j.joint}: ${j.action}',
@@ -91,7 +107,11 @@ class ExerciseDetailScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(f.description, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Row(children: [
+                        const Icon(Icons.error_outline, size: 18, color: Gz.warn),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(f.description, style: const TextStyle(fontWeight: FontWeight.w700))),
+                      ]),
                       const SizedBox(height: 4),
                       Text('Riesgo: ${f.risk}', style: const TextStyle(color: Gz.muted, height: 1.35)),
                       const SizedBox(height: 4),
@@ -175,16 +195,24 @@ class _Fact extends StatelessWidget {
   final String unit;
 
   @override
-  Widget build(BuildContext context) => GzCard(
+  Widget build(BuildContext context) => Expanded(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: Gz.labelStyle),
+            Text(label, style: Gz.labelStyle.copyWith(fontSize: 12)),
             const SizedBox(height: 6),
-            ValueUnit(value, unit, size: 24),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: Gz.number(18))),
+            if (unit.isNotEmpty) Text(unit, style: Gz.noteStyle.copyWith(fontSize: 11)),
           ],
         ),
       );
+}
+
+class _Rule extends StatelessWidget {
+  const _Rule();
+
+  @override
+  Widget build(BuildContext context) =>
+      const VerticalDivider(width: 1, thickness: 1, color: Color(0x12FFFFFF), indent: 4, endIndent: 4);
 }
 
 class _Section extends StatelessWidget {
@@ -211,10 +239,14 @@ class _Section extends StatelessWidget {
                       padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
                       child: numbered
                           ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              SizedBox(
+                              Container(
                                 width: 24,
+                                height: 24,
+                                margin: const EdgeInsets.only(right: 10),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(color: Gz.training.withValues(alpha: 0.16), shape: BoxShape.circle),
                                 child: Text('${i + 1}',
-                                    style: const TextStyle(fontWeight: FontWeight.w800, color: Gz.accent)),
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Gz.training)),
                               ),
                               Expanded(child: Text(line, style: const TextStyle(height: 1.4))),
                             ])

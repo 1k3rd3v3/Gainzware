@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Mismos valores que los tokens Gz de lib/app/theme.dart (ADR 0007). -->
+<!-- Mismos valores que los tokens Gz de lib/app/theme.dart (ADR 0011). -->
 <resources>
-    <color name="gz_bg">#FF0A0A0B</color>
-    <color name="gz_accent">#FFC6F432</color>
+    <color name="gz_bg">#FF0E0F12</color>
+    <color name="gz_accent">#FFFF8A3D</color>
 </resources>

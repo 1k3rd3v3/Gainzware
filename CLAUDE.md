@@ -13,7 +13,7 @@ Gainzware: app Android **personal** (un solo usuario) para entrenamiento de hipe
 | Biblioteca | `assets/exercises/*.yaml`, `lib/library/`, `docs/biblioteca-ejercicios.md` | 54 ejercicios (8 de gimnasio), 45 con visión (35 con punto de estabilidad), todos con figura animada (`figure:`). Umbrales provisionales y citas sin verificar |
 | Visión | `lib/vision/` (puro), `lib/camera/` (ML Kit) (ADR 0004, 0005, 0008) | Contador en vivo dentro de la sesión con voz (ADR 0009), fallos, tempo, recorrido, estabilidad, atascos, RIR estimado por velocidad (sin validar), entrenador que corrige según la serie (`set_coach.dart`, `docs/science/vision-coach.md`), guía de encuadre y grabaciones. Precisión real: `test/fixtures/vision/` (aún vacío) |
 | Divisiones | `assets/splits/*.yaml`, `lib/library/split.dart` y `planner.dart`, `docs/planificacion.md` | 6 divisiones (2–6 días). El generador las adapta a tu equipo y nivel |
-| Pantallas | `lib/app/` (arranque, tema `Gz`, `Services`, widgets base en `lib/app/ui/`), `lib/features/` | Hoy (con resumen semanal y primer arranque), Sesión, Plan, Progreso (historial, medidas y fotos con huella), Ejercicios, Ajustes y Laboratorio de visión. Rejilla bento, vidrio en capas flotantes y figura animada (ADR 0007) |
+| Pantallas | `lib/app/` (arranque, tema `Gz`, `Services`, widgets base en `lib/app/ui/`), `lib/features/` | Hoy (con resumen semanal y primer arranque), Sesión, Plan, Progreso (historial, medidas y fotos con huella), Ejercicios, Ajustes y Laboratorio de visión. Diseño "Cristal luminoso": vidrio líquido con refracción en la capa de controles, color por métrica, Inter, luz viva y figura animada (ADR 0011, 0012) |
 | Integraciones | `lib/health/`, `lib/app/reminders.dart` (ADR 0008) | Health Connect (sueño, pulso y peso; solo lectura), Open Food Facts por código de barras, aviso de los días de entrenamiento. Sin verificar en hardware real |
 
 Notas técnicas:
@@ -36,12 +36,10 @@ El usuario es novato en programación. Le interesa más aprender a decidir, gest
 1. **Motor de decisiones.** Progresión de carga y volumen, días de descanso, semanas de descarga y calorías, a partir de entrenamiento, peso corporal, nutrición y salud (sueño, frecuencia cardiaca).
 2. **Visión artificial precisa.** Durante la serie, on-device: conteo de repeticiones, ROM, ángulos, tempo y fallos de técnica. Alimenta al motor.
 3. **Biblioteca de ejercicios basada en ciencia:** biomecánica, vista de cámara, técnica y fallos.
-4. **Interfaz:** oscura, con animaciones suaves, densa en datos y explicativa para principiantes (ADR 0007).
-   - Monocroma más **un acento** (`Gz.accent`) solo para datos y progreso. Blanco para la acción principal, rojo solo para avisos.
-   - Rejilla bento simétrica; minimalista en lo visual, nunca en los datos.
-   - **Vidrio (`Glass`) solo en capas flotantes** (barra, botón +, controles de sesión, hojas). Nunca en tarjetas ni sobre la cámara.
-   - Colores siempre desde los tokens `Gz` de `lib/app/theme.dart`; respeta "reducir movimiento".
-   - Pantallas: controlador (`ChangeNotifier`, datos) separado de widgets pequeños (solo dibujan).
+4. **Interfaz:** diseño "Cristal luminoso" (ADR 0011 y 0012): oscura pero luminosa, con movimiento expresivo de muelle, densa en datos y explicativa para principiantes.
+   - **Un color por métrica** (tokens `Gz`): naranja = entrenamiento y marca (`Gz.accent`), verde = peso, amarillo = calorías, violeta = recuperación y descanso, cian = fuerza y proteína. Blanco para la acción principal, rojo solo para avisos.
+   - Composición variada (una pieza protagonista, paneles anchos, filas compactas), no tarjetas idénticas; minimalista en lo visual, nunca en los datos. Tipografía Inter / Inter Display.
+   - **Vidrio líquido (`Glass`, con refracción por shader) solo en la capa de controles** (barra, botón +, título compacto, controles de sesión, hojas). Nunca en tarjetas ni sobre la cámara. La luz de fondo (`LightField`) no se anima en reposo.
 
 Contexto que condiciona el alcance:
 - Equipo actual: banco y un par de mancuernas ajustables. Maneral de 2 kg; discos 4×2 kg, 8×1 kg y 4×0.5 kg.

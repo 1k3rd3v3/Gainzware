@@ -68,9 +68,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(Gz.gutter, 12, Gz.gutter, 10),
             child: TextField(
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
                 hintText: 'Nombre, alias o músculo',
+                fillColor: const Color(0x12FFFFFF),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: const BorderSide(color: Color(0x14FFFFFF)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: const BorderSide(color: Color(0x40FFFFFF)),
+                ),
               ),
               onChanged: (v) => setState(() => _query = v),
             ),
@@ -144,17 +154,44 @@ class _ExerciseTile extends StatelessWidget {
         children: [
           Expanded(
             child: Stack(children: [
-              Positioned.fill(
-                child: Hero(
-                  tag: 'figure-${e.id}',
-                  child: ExerciseFigure(exercise: e, t: 1, showAngle: false),
+              // Foco suave detrás de la figura.
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment(0, 0.5),
+                      radius: 0.75,
+                      colors: [Color(0x14FFFFFF), Color(0x00FFFFFF)],
+                    ),
+                  ),
                 ),
               ),
+              Positioned.fill(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 18, 8, 0),
+                  child: Hero(
+                    tag: 'figure-${e.id}',
+                    child: ExerciseFigure(exercise: e, t: 1, showAngle: false),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 12,
+                top: 12,
+                child: Text(e.compound ? 'MULTI' : 'AISLADO', style: Gz.kickerStyle.copyWith(fontSize: 10)),
+              ),
               if (e.vision != null)
-                const Positioned(
+                Positioned(
                   right: 10,
                   top: 10,
-                  child: Icon(Icons.videocam_outlined, size: 18, color: Gz.muted, semanticLabel: 'Con cámara'),
+                  child: Semantics(
+                    label: 'Con cámara',
+                    child: Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(color: Gz.training.withValues(alpha: 0.16), shape: BoxShape.circle),
+                      child: const Icon(Icons.videocam_rounded, size: 14, color: Gz.training),
+                    ),
+                  ),
                 ),
             ]),
           ),
@@ -166,7 +203,7 @@ class _ExerciseTile extends StatelessWidget {
                 Text(e.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.w700)),
+                    style: const TextStyle(fontSize: 14.5, height: 1.25, fontWeight: FontWeight.w600, letterSpacing: -0.1)),
                 const SizedBox(height: 2),
                 Text(e.primary.map((m) => m.label).join(', '),
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: Gz.noteStyle),

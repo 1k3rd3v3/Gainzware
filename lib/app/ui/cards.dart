@@ -27,43 +27,61 @@ class _PressableScaleState extends State<PressableScale> {
         onTapCancel: () => _set(false),
         onTap: widget.onTap,
         child: AnimatedScale(
-          scale: _down ? 0.97 : 1,
-          duration: Gz.fast,
-          curve: Curves.easeOut,
+          scale: _down ? 0.965 : 1,
+          duration: _down ? Gz.fast : Gz.medium,
+          curve: _down ? Curves.easeOut : Gz.spring,
           child: widget.child,
         ),
       );
 }
 
-/// Tarjeta opaca de la rejilla bento.
+/// Superficie de contenido (ADR 0011): opaca, cálida y un poco más clara
+/// arriba, con un canto de luz muy tenue. No es vidrio: el vidrio es para
+/// los controles que flotan.
 class GzCard extends StatelessWidget {
   const GzCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(18),
     this.onTap,
-    this.borderColor = Gz.edge,
+    this.borderColor,
     this.semanticLabel,
+    this.radius = Gz.cardRadius,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
-  final Color borderColor;
+
+  /// Solo para avisos (p. ej. rojo en el del respaldo).
+  final Color? borderColor;
   final String? semanticLabel;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+      side: BorderSide(color: borderColor ?? Gz.cardEdge),
+    );
     // Material (no DecoratedBox): así las filas tocables de dentro muestran
     // su efecto al pulsar.
-    final card = Material(
-      color: Gz.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Gz.cardRadius),
-        side: BorderSide(color: borderColor),
+    final card = DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: shape,
+        shadows: const [BoxShadow(color: Color(0x40000000), blurRadius: 24, offset: Offset(0, 10))],
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Gz.cardTop, Gz.cardBottom],
+        ),
       ),
-      child: Padding(padding: padding, child: child),
+      child: Material(
+        type: MaterialType.transparency,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+        child: Padding(padding: padding, child: child),
+      ),
     );
     if (onTap == null) return card;
     return Semantics(
@@ -148,7 +166,8 @@ class Pill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: accent ? Gz.accent : (warn ? Gz.warn.withValues(alpha: 0.14) : const Color(0x0FFFFFFF)),
+          color: accent ? Gz.accent : (warn ? Gz.warn.withValues(alpha: 0.14) : const Color(0x14FFFFFF)),
+          border: accent || warn ? null : Border.all(color: const Color(0x14FFFFFF)),
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
@@ -162,7 +181,24 @@ class Pill extends StatelessWidget {
       );
 }
 
-/// Botón redondo de 44 px con icono (ajustes, ver rutina, cerrar).
+/// Pastilla teñida con el color de una métrica (verde peso, cian fuerza…).
+class TintPill extends StatelessWidget {
+  const TintPill(this.text, {super.key, required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),
+        child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)),
+      );
+}
+
+/// Botón redondo de 44 px con icono (ajustes, ver rutina, cerrar). Es un
+/// control de la barra: translúcido con canto de luz, pero sin desenfoque
+/// (no flota sobre contenido que se mueva, así que no hace falta pagarlo).
 class CircleIconButton extends StatelessWidget {
   const CircleIconButton({super.key, required this.icon, required this.tooltip, required this.onPressed});
 
@@ -177,9 +213,9 @@ class CircleIconButton extends StatelessWidget {
         icon: Icon(icon, size: 20),
         style: IconButton.styleFrom(
           fixedSize: const Size.square(44),
-          backgroundColor: Gz.surfaceHigh,
+          backgroundColor: const Color(0x14FFFFFF),
           foregroundColor: Gz.text,
-          side: const BorderSide(color: Gz.edge),
+          side: const BorderSide(color: Color(0x1FFFFFFF)),
         ),
       );
 }
@@ -195,7 +231,7 @@ class ScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(Gz.gutter, 12, Gz.gutter, 4),
+        padding: const EdgeInsets.fromLTRB(Gz.gutter, 18, Gz.gutter, 6),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -203,7 +239,8 @@ class ScreenHeader extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (kicker != null) Text(kicker!, style: Gz.noteStyle.copyWith(fontSize: 13)),
+                  if (kicker != null)
+                    Text(kicker!, style: Gz.labelStyle.copyWith(color: Gz.accent, letterSpacing: 0.1)),
                   Text(title, style: Gz.titleStyle),
                 ],
               ),
@@ -214,8 +251,9 @@ class ScreenHeader extends StatelessWidget {
       );
 }
 
-/// Aparece con un desvanecido y un pequeño desplazamiento, escalonado por
-/// [index]. Con "reducir movimiento" aparece sin animar.
+/// Aparece con un desvanecido, un pequeño ascenso y una escala que se asienta
+/// con muelle, escalonado por [index]. Con "reducir movimiento" aparece sin
+/// animar.
 class Reveal extends StatelessWidget {
   const Reveal({super.key, required this.child, this.index = 0});
 
@@ -225,15 +263,22 @@ class Reveal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.disableAnimationsOf(context)) return child;
+    final i = index.clamp(0, 8);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: Gz.slow + Duration(milliseconds: 50 * index.clamp(0, 8)),
-      curve: Interval(0.08 * index.clamp(0, 8) / (1 + 0.08 * 8), 1, curve: Curves.easeOutCubic),
+      duration: Gz.slow + Duration(milliseconds: 60 * i),
+      curve: Interval(0.09 * i / (1 + 0.09 * 8), 1, curve: Curves.linear),
       child: child,
-      builder: (context, v, child) => Opacity(
-        opacity: v,
-        child: Transform.translate(offset: Offset(0, 14 * (1 - v)), child: child),
-      ),
+      builder: (context, v, child) {
+        final move = Gz.spring.transform(v);
+        return Opacity(
+          opacity: Curves.easeOut.transform(v),
+          child: Transform.translate(
+            offset: Offset(0, 22 * (1 - move)),
+            child: Transform.scale(scale: 0.955 + 0.045 * move, child: child),
+          ),
+        );
+      },
     );
   }
 }
