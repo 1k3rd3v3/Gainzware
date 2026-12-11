@@ -20,7 +20,9 @@ Hasta ahora la app solo corría en el emulador, en modo depuración. Para usarla
 
 ## Decisión
 
-- **Firma:** `android/key.properties` (no versionado) apunta a `~/.gainzware-keys/gainzware-release.jks`, que vive fuera del repositorio. El usuario crea la llave con su contraseña: la contraseña no pasa por Claude.
+- **Firma:** `android/key.properties` (no versionado) apunta a `~/.gainzware-keys/gainzware-release.jks`, que vive fuera del repositorio. La llave se creó con una contraseña aleatoria de 32 caracteres, generada en la Mac sin mostrarse nunca (tampoco a Claude); vive solo en `key.properties` y el usuario debe copiarla a su gestor de contraseñas.
+- **Distribución:** el APK firmado se compila en la Mac y se publica en GitHub Releases. La llave nunca sube a GitHub, ni como secreto de Actions.
+- **R8 en modo compatible** (`android.enableR8.fullMode=false` en `gradle.properties`), más reglas en `android/app/proguard-rules.pro`. La 1.0.0 se cerraba al arrancar: ML Kit trae WorkManager 2.7 y Room 2.2, que crean objetos por reflexión, y el modo completo de R8 les quitaba el constructor. Lo mismo rompía la visión y el escáner. El modo compatible cuesta ~0,3 MB y evita esta clase de fallo en librerías antiguas.
 - **Nombre visible:** "Gainzware". Arranque en negro (`#0A0A0B`), sin destello blanco.
 - **Permisos:** se quita `READ_EXTERNAL_STORAGE`, que Android añadía de forma implícita. No se piden ni ubicación ni almacenamiento: las fotos usan el selector del sistema y la exportación el diálogo de compartir. Quedan los que traen las librerías:
   - `ACCESS_NETWORK_STATE`, que viene con ML Kit;
@@ -35,5 +37,5 @@ Hasta ahora la app solo corría en el emulador, en modo depuración. Para usarla
 
 - **Perder la llave o su contraseña obliga a desinstalar**, y eso borra los datos. La llave y la contraseña se guardan en dos sitios fuera de la Mac.
 - **Cada actualización sube el número de versión** (`version:` en `pubspec.yaml`, la parte de después del `+`) y va precedida de un respaldo exportado.
-- **En el Motorola no hay logcat:** los cierres inesperados se reproducen en el emulador.
+- **En el Motorola no hay logcat:** los cierres inesperados se reproducen en el emulador **con el APK release**, no con `flutter run`: los fallos de R8 solo existen en release.
 - **Las métricas de rendimiento (fps de la visión)** por fin se pueden medir en hardware real.
