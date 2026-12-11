@@ -27,6 +27,29 @@ Fundamento de `lib/vision/set_coach.dart` y de las métricas nuevas de `lib/visi
 | `patternShare` | ≥ 1/3 de las repeticiones y al menos 2 | SUPOSICIÓN DEL MOTOR. Un error aislado puede ser ruido de la pose; repetido es un patrón que merece la corrección de la siguiente serie. |
 | `faultRepeatGap` / `cueRepeatGap` | 2 y 3 repeticiones | SUPOSICIÓN DEL MOTOR. Repetir la misma frase en cada repetición satura y se deja de escuchar. |
 
+## Contar sin exigir (ADR 0013)
+
+| Constante | Valor | Fundamento |
+|---|---|---|
+| `minLikelihood` | 0,4 (antes 0,5) | SUPOSICIÓN DEL MOTOR. Con el filtro 1€ y la histéresis, los puntos algo dudosos ya no hacen contar de más; con 0,5 se perdían fotogramas con poca luz o ropa holgada. |
+| `leaveRestProgress` / `returnRestProgress` | 42 % / 30 % del recorrido de la ficha | Solo para la primera repetición. SUPOSICIÓN DEL MOTOR: más permisivos que los anteriores (50 % / 35 %). |
+| `leaveFraction` / `returnFraction` | 50 % / 30 % de TU recorrido | Desde la segunda repetición, los umbrales se colocan dentro del recorrido que haces de verdad (media móvil, `rangeLearningRate` 0,5). Así cuenta aunque tu recorrido o el ángulo de cámara no coincidan con la ficha. El aviso de recorrido parcial sigue comparando con la ficha. |
+| `minAmplitude` | 30 % del recorrido de la ficha | Un balanceo pequeño no cuenta como repetición. |
+| `sideSwitchFrames` | 15 fotogramas (~0,5 s) | Si se pierde el brazo vigilado, cambia al otro, solo entre repeticiones. |
+| `depthWeight` | 0,8 | La profundidad de ML Kit es más ruidosa que x e y; pesa algo menos en el ángulo 3D. SUPOSICIÓN DEL MOTOR. |
+| `viewSwitchFrames` | 10 fotogramas | Cambiar entre 2D y 3D solo si la vista cambia de forma sostenida. |
+
+**Ángulos en 3D.** Si no estás en la vista ideal de la ficha (de perfil o de frente), el ángulo se calcula con x, y y la profundidad z de ML Kit. El ángulo real de una articulación no depende de desde dónde la mires; su proyección en 2D sí. En la prueba sintética a 35° de giro, el recorrido medido en 3D queda dentro de ±10° del real. La z de ML Kit es menos precisa que x e y, así que en la vista ideal se sigue usando 2D. Hay que validarlo con videos reales.
+
+## Fases y fin de serie
+
+- **Fases:** reposo, esfuerzo (concéntrica), giro y control (excéntrica). Se calculan con la velocidad del progreso dentro de tu recorrido: hay movimiento por encima de `movingSpeed` = 0,25 recorridos/s, y cada cambio se confirma en 2 fotogramas. La voz de fases dice una palabra: "Sube", "Empuja" o "Tira" en el esfuerzo, "Baja lento" en el control y "Aprieta" en el giro de los aislamientos. Se puede apagar.
+- **Fin de serie:** tras al menos una repetición, `setEndIdle` = 4 s quieto en la posición de inicio o `setEndLost` = 3 s fuera de cámara. Dice cuántas hiciste y la reserva estimada, y ofrece guardar. Nunca rellena tu RIR: el que anotas es el que calibra la estimación (CLAUDE.md, "El RPE es subjetivo").
+- **Aviso de esfuerzo en dos escalones:**
+  - con RIR estimado igual a tu objetivo: "una más y termina";
+  - por debajo de tu objetivo: "Para aquí". No aplica en la última serie de un aislamiento, donde llegar al fallo es la idea.
+- **Final de cada repetición:** la repetición se cierra al cruzar el umbral de vuelta, para contar sin retraso. El tramo hasta abajo se estima con la velocidad de ese momento (máx. 1,5 s), para el tempo y el tiempo bajo tensión. La velocidad usa solo el tramo medido.
+
 ## Velocidad y RIR
 
 - La pérdida de velocidad dentro de una serie se relaciona con las repeticiones que quedan (Sánchez-Medina y González-Badillo, 2011, **sin verificar**). Se reutiliza `velocityRirEstimate` del motor (`docs/science/motor-v1.md`).

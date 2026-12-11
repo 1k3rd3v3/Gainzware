@@ -131,12 +131,38 @@ void main() {
       expect(coach.onRep(reps.last, reps).kind, CueKind.shortening);
     });
 
-    test('la pérdida de velocidad avisa una sola vez al llegar al RIR objetivo', () {
+    test('la pérdida de velocidad avisa en dos escalones: en el objetivo y al pasarlo', () {
       final coach = SetCoach(curl, first);
       final reps = [for (var i = 1; i <= 6; i++) curlRep(i)];
       expect(coach.onRep(reps[2], reps.take(3).toList(), velocityLossPct: 10).say, '3.');
-      expect(coach.onRep(reps[3], reps.take(4).toList(), velocityLossPct: 35).say, startsWith('4. Te quedan unas'));
-      expect(coach.onRep(reps[4], reps.take(5).toList(), velocityLossPct: 40).say, '5.');
+      // −25 % → RIR 2 = tu objetivo: una más y termina.
+      expect(coach.onRep(reps[3], reps.take(4).toList(), velocityLossPct: 25).say, '4. Te quedan unas 2: una más y termina.');
+      // −35 % → RIR 1: ya pasaste el objetivo.
+      expect(coach.onRep(reps[4], reps.take(5).toList(), velocityLossPct: 35).say, '5. Para aquí: ya pasaste tu objetivo.');
+      // Cada aviso, una sola vez.
+      expect(coach.onRep(reps[5], reps.take(6).toList(), velocityLossPct: 40).say, '6.');
+    });
+
+    test('última serie de un aislamiento: no pide parar (llegar al fallo es la idea)', () {
+      final coach = SetCoach(curl, const SetContext(setNumber: 3, plannedSets: 3, targetRir: 2));
+      final reps = [for (var i = 1; i <= 5; i++) curlRep(i)];
+      expect(coach.onRep(reps[4], reps, velocityLossPct: 35).say, '5. Te quedan unas 1.');
+    });
+
+    test('voz de fases: palabra corta según el ejercicio', () {
+      final coach = SetCoach(curl, first);
+      expect(coach.onPhase(MovementPhase.concentric)!.say, 'Sube.');
+      expect(coach.onPhase(MovementPhase.eccentric)!.say, 'Baja lento.');
+      expect(coach.onPhase(MovementPhase.turn)!.say, 'Aprieta.'); // aislamiento
+      expect(coach.onPhase(MovementPhase.rest), isNull);
+    });
+
+    test('fin de serie: cuenta, reserva estimada y qué hacer', () {
+      final coach = SetCoach(curl, first);
+      final reps = [for (var i = 1; i <= 8; i++) curlRep(i)];
+      final end = coach.onSetEnd(reps, velocityLossPct: 25);
+      expect(end.kind, CueKind.end);
+      expect(end.say, 'Serie terminada: 8 repeticiones. Te quedaban unas 2. Anota tu RIR y guarda.');
     });
 
     test('un aviso que cede el turno a un fallo se dice en la repetición siguiente', () {

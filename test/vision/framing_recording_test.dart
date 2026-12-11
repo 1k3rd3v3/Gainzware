@@ -19,14 +19,23 @@ void main() {
       expect(adviseFraming(f, curl.vision!).single, contains('No te veo'));
     });
 
-    test('cadera fuera del encuadre: dice qué punto falta', () {
+    test('cadera fuera del encuadre: cuenta igual, pero avisa que no revisa esa técnica', () {
       final f = sideFrame(0, elbowDeg: 90, shoulderFlexDeg: 20).insideImage(600, 330);
-      expect(adviseFraming(f, curl.vision!).join(), contains('cadera'));
+      // El curl se cuenta con hombro, codo y muñeca: la cadera no bloquea.
+      expect(adviseFraming(f, curl.vision!), isEmpty);
+      expect(framingNotes(f, curl.vision!).join(), contains('cadera'));
     });
 
-    test('de frente en un ejercicio lateral: pide girarse', () {
+    test('muñeca fuera del encuadre: no puede contar y lo dice', () {
+      final f = sideFrame(0, elbowDeg: 170).insideImage(600, 330);
+      expect(adviseFraming(f, curl.vision!).join(), contains('muñeca'));
+    });
+
+    test('de frente en un ejercicio lateral: no bloquea, mide en 3D', () {
       final f = frontFrame(0, abductionDeg: 10);
-      expect(adviseFraming(f, curl.vision!).join(), contains('perfil'));
+      expect(adviseFraming(f, curl.vision!), isEmpty);
+      expect(framingNotes(f, curl.vision!).join(), contains('3D'));
+      expect(viewOf(f), ViewKind.frontal);
     });
 
     test('de frente en elevaciones laterales: correcto', () {

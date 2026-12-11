@@ -7,16 +7,49 @@ import 'dart:math' as math;
 
 import '../library/exercise.dart';
 import 'angles.dart';
+import 'framing.dart';
 import 'one_euro_filter.dart';
 import 'pose.dart';
 
-/// Progreso de la repetición: 0 = posición de inicio, 1 = punto de giro.
-/// Se cuenta una repetición al pasar de [leaveRestProgress] y volver por
-/// debajo de [returnRestProgress]. La diferencia entre ambos (histéresis)
-/// evita contar dos veces por el temblor del modelo cerca de un umbral.
-/// Provisional: se calibra con videos anotados.
-const double leaveRestProgress = 0.5;
-const double returnRestProgress = 0.35;
+/// Progreso de la repetición: 0 = posición de inicio, 1 = punto de giro
+/// (según la ficha). Se cuenta una repetición al pasar del umbral de salida
+/// y volver por debajo del de vuelta; la diferencia (histéresis) evita
+/// contar dos veces por el temblor del modelo.
+///
+/// Umbrales adaptativos (ADR 0013): la primera repetición usa los de la
+/// ficha, algo más permisivos ([leaveRestProgress], [returnRestProgress]);
+/// después se colocan dentro de TU recorrido real ([leaveFraction] y
+/// [returnFraction] de la amplitud medida). Así cuenta aunque tu recorrido o
+/// el ángulo de la cámara no coincidan con la ficha. [minAmplitude] evita
+/// que un balanceo pequeño cuente como repetición. Provisional.
+const double leaveRestProgress = 0.42;
+const double returnRestProgress = 0.3;
+const double leaveFraction = 0.5;
+const double returnFraction = 0.3;
+const double minAmplitude = 0.3;
+
+/// Peso de cada repetición nueva en la estimación de tu recorrido (media
+/// móvil exponencial).
+const double rangeLearningRate = 0.5;
+
+/// Fotogramas seguidos sin ver el lado fijado (vista lateral) antes de
+/// cambiar al otro, solo entre repeticiones. ~0,5 s a 30 fps.
+const int sideSwitchFrames = 15;
+
+/// Fotogramas seguidos con otra vista antes de cambiar entre 2D y 3D.
+const int viewSwitchFrames = 10;
+
+/// Velocidad mínima (en recorridos por segundo) para considerar que hay
+/// movimiento; por debajo, estás quieto (en el giro o en reposo).
+const double movingSpeed = 0.25;
+
+/// Fin de serie: quieto en la posición de inicio [setEndIdle] o fuera de
+/// cámara [setEndLost], tras al menos una repetición. Provisional.
+const Duration setEndIdle = Duration(seconds: 4);
+const Duration setEndLost = Duration(seconds: 3);
+
+/// Fase del movimiento, para mostrarla y decirla.
+enum MovementPhase { rest, concentric, turn, eccentric }
 
 /// Mientras el progreso esté a menos de 5 % del reposo, sigues "en reposo":
 /// el tempo empieza a contar en el ÚLTIMO instante así, no en el primero
@@ -67,6 +100,9 @@ class RepMetrics {
     required this.lowConfidence,
     this.driftPct,
     this.stall = Duration.zero,
+    this.peakDegPerSec = 0,
+    this.holdAtTurn = Duration.zero,
+    this.depth = false,
   });
 
   final int index;
@@ -95,6 +131,18 @@ class RepMetrics {
   /// Pausa más larga a mitad de la fase de esfuerzo (atasco). Cero si no hubo.
   final Duration stall;
   bool get stuck => stall >= stallMin;
+
+  /// Velocidad angular máxima en la fase de esfuerzo.
+  final double peakDegPerSec;
+
+  /// Pausa en el punto de giro.
+  final Duration holdAtTurn;
+
+  /// Se midió en 3D (no estabas en la vista ideal).
+  final bool depth;
+
+  /// Tiempo bajo tensión de la repetición.
+  Duration get tut => toTurn + toRest;
 }
 
 class _Sample {
@@ -124,11 +172,65 @@ class RepAnalyzer {
   int totalFrames = 0;
   int validFrames = 0;
 
-  /// En vista lateral se fija el lado más visible al inicio y no se cambia:
-  /// saltar de un brazo al otro a mitad de serie mezclaría dos señales.
+  /// En vista lateral se fija el lado más visible al inicio. Solo se cambia
+  /// entre repeticiones y si se pierde durante [sideSwitchFrames]: saltar de
+  /// un brazo al otro a mitad de repetición mezclaría dos señales.
   Side? lockedSide;
   double? currentAngle;
   double currentProgress = 0;
+
+  /// Medición en 3D: la vista no es la de la ficha (p. ej. en diagonal).
+  bool useDepth = false;
+  int _otherViewFrames = 0;
+  int _lockedMissing = 0;
+
+  /// Tu recorrido real, en unidades de progreso (ver [leaveFraction]).
+  double _restRef = 0;
+  double _turnRef = 1;
+
+  /// Fase actual y velocidad del progreso (recorridos por segundo).
+  MovementPhase phase = MovementPhase.rest;
+  MovementPhase? _pendingPhase;
+  int _pendingFrames = 0;
+  MovementPhase? _phaseEvent;
+  double _speed = 0;
+  double? _lastP;
+  Duration? _lastT;
+
+  /// Fin de serie detectado (se reinicia si vuelves a moverte).
+  bool setEnded = false;
+  bool _setEndEvent = false;
+  Duration _lastMotionAt = Duration.zero;
+  Duration _lastValidAt = Duration.zero;
+  Duration _now = Duration.zero;
+
+  double get _amp => math.max(_turnRef - _restRef, minAmplitude);
+
+  /// Umbral para empezar a contar una repetición.
+  double get leaveThreshold => reps.isEmpty ? leaveRestProgress : _restRef + leaveFraction * _amp;
+
+  /// Umbral para darla por terminada.
+  double get returnThreshold => reps.isEmpty ? returnRestProgress : _restRef + returnFraction * _amp;
+
+  /// Progreso dentro de TU recorrido (0 inicio, 1 giro), para dibujarlo.
+  double get rangeProgress => ((currentProgress - _restRef) / _amp).clamp(0.0, 1.2);
+
+  /// Si la fase cambió desde la última consulta, la devuelve (una vez).
+  MovementPhase? takePhaseChange() {
+    final e = _phaseEvent;
+    _phaseEvent = null;
+    return e;
+  }
+
+  /// `true` una vez cuando se detecta el final de la serie.
+  bool takeSetEnd() {
+    final e = _setEndEvent;
+    _setEndEvent = false;
+    return e;
+  }
+
+  /// Segundos quieto o fuera de cámara (para mostrar "¿terminaste?").
+  Duration get idleFor => _now - (_lastValidAt > _lastMotionAt ? _lastMotionAt : _lastValidAt);
 
   final _filters = <JointAngle, OneEuroFilter>{};
   bool _inRep = false;
@@ -171,6 +273,8 @@ class RepAnalyzer {
   /// repetición.
   RepMetrics? addFrame(PoseFrame frame) {
     totalFrames++;
+    _now = frame.timestamp;
+    if (!_inRep) _updateView(frame);
     final sample = _measure(frame);
     if (sample == null) {
       if (_inRep) {
@@ -178,13 +282,16 @@ class RepAnalyzer {
       } else {
         _invalidSinceRest++;
       }
+      _checkSetEnd();
       return null;
     }
     validFrames++;
+    _lastValidAt = frame.timestamp;
     final angle = sample.angles[spec.rep.angle]!;
     final p = progressOf(angle);
     currentAngle = angle;
     currentProgress = p;
+    _updatePhase(p, frame.timestamp);
 
     if (!_inRep) {
       // Entre repeticiones: recordar la posición más "de inicio".
@@ -202,7 +309,7 @@ class RepAnalyzer {
       }
       _validSinceRest++;
       _trace.add((sample, p));
-      if (p >= leaveRestProgress && _rest != null) {
+      if (p >= leaveThreshold && _rest != null) {
         _inRep = true;
         _extreme = sample;
         _extremeProgress = p;
@@ -223,9 +330,14 @@ class RepAnalyzer {
       _extreme = sample;
       _extremeProgress = p;
     }
-    if (p <= returnRestProgress) {
+    if (p <= returnThreshold) {
       final rep = _finish(sample);
       reps.add(rep);
+      // Aprende tu recorrido real para las siguientes.
+      _turnRef += (_extremeProgress - _turnRef) * rangeLearningRate;
+      _restRef += (_restProgress.clamp(-0.5, 0.5) - _restRef) * rangeLearningRate;
+      _turnRef = math.max(_turnRef, _restRef + minAmplitude);
+      setEnded = false;
       _inRep = false;
       _rest = sample;
       _restProgress = p;
@@ -238,6 +350,78 @@ class RepAnalyzer {
       return rep;
     }
     return null;
+  }
+
+  /// 2D en la vista de la ficha; 3D en cualquier otra. Cambia solo tras
+  /// [viewSwitchFrames] seguidos, para no alternar en el límite.
+  void _updateView(PoseFrame frame) {
+    final view = viewOf(frame);
+    if (view == null) return;
+    final wantDepth = !matchesSpec(view, spec.view);
+    if (wantDepth == useDepth) {
+      _otherViewFrames = 0;
+      return;
+    }
+    if (++_otherViewFrames >= viewSwitchFrames) {
+      useDepth = wantDepth;
+      _otherViewFrames = 0;
+      _filters.clear(); // la señal cambia de escala: empieza de cero
+    }
+  }
+
+  void _updatePhase(double p, Duration t) {
+    final lastP = _lastP, lastT = _lastT;
+    _lastP = p;
+    _lastT = t;
+    if (lastP == null || lastT == null) return;
+    final dt = (t - lastT).inMicroseconds / 1e6;
+    if (dt <= 0) return;
+    final raw = (p - lastP) / dt / _amp;
+    _speed += (raw - _speed) * 0.35;
+
+    final MovementPhase next;
+    if (_speed > movingSpeed && p > _restRef + 0.08 * _amp) {
+      next = _away;
+    } else if (_speed < -movingSpeed && (_inRep || p > _restRef + 0.08 * _amp)) {
+      next = _back;
+    } else if (_inRep && p >= _extremeProgress - 0.12 * _amp) {
+      next = MovementPhase.turn;
+    } else if (!_inRep && p <= leaveThreshold) {
+      next = MovementPhase.rest;
+    } else {
+      next = phase;
+    }
+    if (next != MovementPhase.rest || _inRep || _speed.abs() > movingSpeed) _lastMotionAt = t;
+    // Confirmar con 2 fotogramas seguidos: sin parpadeos.
+    if (next == phase) {
+      _pendingPhase = null;
+      _pendingFrames = 0;
+    } else if (next == _pendingPhase) {
+      if (++_pendingFrames >= 2) {
+        phase = next;
+        _phaseEvent = next;
+        _pendingPhase = null;
+        _pendingFrames = 0;
+      }
+    } else {
+      _pendingPhase = next;
+      _pendingFrames = 1;
+    }
+    _checkSetEnd();
+  }
+
+  bool get _toTurnIsConcentric => spec.rep.concentric == ConcentricPhase.toTurn;
+  MovementPhase get _away => _toTurnIsConcentric ? MovementPhase.concentric : MovementPhase.eccentric;
+  MovementPhase get _back => _toTurnIsConcentric ? MovementPhase.eccentric : MovementPhase.concentric;
+
+  void _checkSetEnd() {
+    if (reps.isEmpty || _inRep || setEnded) return;
+    final idle = _now - _lastMotionAt >= setEndIdle;
+    final lost = _now - _lastValidAt >= setEndLost;
+    if (idle || lost) {
+      setEnded = true;
+      _setEndEvent = true;
+    }
   }
 
   void reset() {
@@ -257,6 +441,21 @@ class RepAnalyzer {
     _validSinceRest = 0;
     _invalidSinceRest = 0;
     _trace.clear();
+    useDepth = false;
+    _otherViewFrames = 0;
+    _lockedMissing = 0;
+    _restRef = 0;
+    _turnRef = 1;
+    phase = MovementPhase.rest;
+    _pendingPhase = null;
+    _phaseEvent = null;
+    _speed = 0;
+    _lastP = null;
+    _lastT = null;
+    setEnded = false;
+    _setEndEvent = false;
+    _lastMotionAt = Duration.zero;
+    _lastValidAt = Duration.zero;
   }
 
   void _track(_Sample s) {
@@ -274,14 +473,27 @@ class RepAnalyzer {
     final extremeDeg = extreme.angles[repAngle]!;
     final endDeg = end.angles[repAngle]!;
     final toTurn = extreme.timestamp - _leftRestAt;
-    final toRest = end.timestamp - extreme.timestamp;
+    final measuredBack = end.timestamp - extreme.timestamp;
 
     final concentricToTurn = spec.rep.concentric == ConcentricPhase.toTurn;
-    final concentric = concentricToTurn ? toTurn : toRest;
+    // La velocidad se calcula con el tramo realmente medido (duración y
+    // grados del mismo tramo)...
+    final measuredConcentric = concentricToTurn ? toTurn : measuredBack;
     final travel = concentricToTurn
         ? (extremeDeg - restDeg).abs()
         : (extremeDeg - endDeg).abs();
-    final seconds = concentric.inMicroseconds / 1e6;
+    final seconds = measuredConcentric.inMicroseconds / 1e6;
+
+    // ...pero la repetición se cierra al cruzar el umbral de vuelta, antes de
+    // llegar abajo del todo. Para el tempo y el tiempo bajo tensión se estima
+    // lo que falta con la velocidad de ese momento (máx. 1,5 s).
+    final left = (progressOf(endDeg) - _restRef) / _amp;
+    final speed = _speed.abs();
+    final extra = left <= 0 || speed < 0.05
+        ? Duration.zero
+        : Duration(microseconds: (math.min(left / speed, 1.5) * 1e6).round());
+    final toRest = measuredBack + extra;
+    final concentric = concentricToTurn ? toTurn : toRest;
 
     final faults = <DetectedFault>[];
     for (final f in spec.faults) {
@@ -315,7 +527,41 @@ class RepAnalyzer {
       lowConfidence: _repInvalid / (_repFrames + _repInvalid) > lowConfidenceInvalidRatio,
       driftPct: _drift(),
       stall: _stall(extreme.timestamp, concentricToTurn),
+      peakDegPerSec: _peakSpeed(extreme.timestamp, concentricToTurn),
+      holdAtTurn: _hold(),
+      depth: useDepth,
     );
+  }
+
+  /// Velocidad angular máxima en la fase de esfuerzo (entre fotogramas
+  /// separados al menos 60 ms, para no amplificar el ruido).
+  double _peakSpeed(Duration turnAt, bool concentricToTurn) {
+    final phase = [
+      for (final (s, _) in _trace)
+        if (concentricToTurn ? s.timestamp <= turnAt : s.timestamp >= turnAt)
+          if (s.angles[spec.rep.angle] case final a?) (s.timestamp, a),
+    ];
+    var peak = 0.0;
+    var j = 0;
+    for (var i = 1; i < phase.length; i++) {
+      while (j < i && (phase[i].$1 - phase[j].$1) > const Duration(milliseconds: 120)) {
+        j++;
+      }
+      final k = j > 0 ? j - 1 : 0;
+      final dt = (phase[i].$1 - phase[k].$1).inMicroseconds / 1e6;
+      if (dt < 0.06) continue;
+      peak = math.max(peak, (phase[i].$2 - phase[k].$2).abs() / dt);
+    }
+    return peak;
+  }
+
+  /// Tiempo cerca del punto de giro (dentro del 8 % de tu recorrido).
+  Duration _hold() {
+    final near = [
+      for (final (s, p) in _trace)
+        if (p >= _extremeProgress - 0.08 * _amp) s.timestamp,
+    ];
+    return near.length < 2 ? Duration.zero : near.last - near.first;
   }
 
   /// Rango horizontal del punto de estabilidad durante la repetición.
@@ -405,12 +651,31 @@ class RepAnalyzer {
     if (spec.view == CameraView.frontal) {
       // De frente se ven ambos brazos: se promedian los lados visibles.
       final values = [
-        for (final side in Side.values) ?measure(frame, angle, side),
+        for (final side in Side.values) ?measure(frame, angle, side, depth: useDepth),
       ];
       return values.isEmpty ? null : values.reduce((a, b) => a + b) / values.length;
     }
     final side = lockedSide ??= _chooseSide(frame);
-    return side == null ? null : measure(frame, angle, side);
+    if (side == null) return null;
+    final value = measure(frame, angle, side, depth: useDepth);
+    if (angle != spec.rep.angle) return value;
+    if (value != null) {
+      _lockedMissing = 0;
+      return value;
+    }
+    // El lado fijado no se ve: tras un rato, y solo entre repeticiones,
+    // se pasa al otro si se ve bien (p. ej. te giraste).
+    if (++_lockedMissing >= sideSwitchFrames && !_inRep) {
+      final other = side == Side.left ? Side.right : Side.left;
+      final alt = measure(frame, angle, other, depth: useDepth);
+      if (alt != null) {
+        lockedSide = other;
+        _lockedMissing = 0;
+        _filters.clear();
+        return alt;
+      }
+    }
+    return null;
   }
 
   Side? _chooseSide(PoseFrame frame) {

@@ -23,47 +23,68 @@ const _pointNames = {
   BodyPoint.ankle: 'tobillo',
 };
 
-/// Mensajes para el usuario; lista vacía = encuadre correcto.
+/// Desde dónde te ve la cámara, por la proporción hombros / tronco.
+enum ViewKind { frontal, lateral, oblique }
+
+/// `null` si no se ven hombros y cadera.
+ViewKind? viewOf(PoseFrame frame) {
+  final r = _shoulderToTorsoRatio(frame);
+  if (r == null) return null;
+  if (r >= facingCameraMinRatio) return ViewKind.frontal;
+  if (r <= sidewaysMaxRatio) return ViewKind.lateral;
+  return ViewKind.oblique;
+}
+
+/// ¿La vista actual es la que pide la ficha? Si no, se mide en 3D.
+bool matchesSpec(ViewKind? view, CameraView spec) => switch (view) {
+      null => true,
+      ViewKind.lateral => spec == CameraView.lateral,
+      ViewKind.frontal => spec == CameraView.frontal,
+      ViewKind.oblique => false,
+    };
+
+/// Lo IMPRESCINDIBLE para contar (lista vacía = puedes empezar): que se vean
+/// los tres puntos del ángulo principal, de al menos un lado. Ya no se exige
+/// estar exactamente de perfil o de frente: fuera de esa vista se mide en 3D
+/// (ADR 0013). Lo recomendable va en [framingNotes].
 List<String> adviseFraming(PoseFrame frame, VisionSpec spec) {
-  final needed = <BodyPoint>{
-    ...pointsFor(spec.rep.angle),
-    for (final f in spec.faults) ...pointsFor(f.angle),
-  };
+  final needed = pointsFor(spec.rep.angle);
   bool seen(Side s, BodyPoint p) => (frame.point(s, p)?.likelihood ?? 0) >= minLikelihood;
 
-  if (!Side.values.any((s) => needed.any((p) => seen(s, p)))) {
+  final all = {...needed, for (final f in spec.faults) ...pointsFor(f.angle)};
+  if (!Side.values.any((s) => all.any((p) => seen(s, p)))) {
     return ['No te veo: colócate frente a la cámara.'];
   }
+  // El lado que mejor se ve.
+  final best = Side.values.reduce((a, b) =>
+      needed.where((p) => seen(a, p)).length >= needed.where((p) => seen(b, p)).length ? a : b);
+  final missing = {for (final p in needed) if (!seen(best, p)) p};
+  if (missing.isEmpty) return const [];
+  final names = BodyPoint.values.where(missing.contains).map((p) => _pointNames[p]).join(', ');
+  return ['No veo: $names. Aléjate o ajusta la cámara para que entren en la imagen.'];
+}
 
-  final advice = <String>[];
-  // En vista lateral basta un lado; en frontal se necesitan ambos.
-  final sides = spec.view == CameraView.lateral
-      ? [
-          Side.values.reduce((a, b) =>
-              needed.where((p) => seen(a, p)).length >= needed.where((p) => seen(b, p)).length
-                  ? a
-                  : b),
-        ]
-      : Side.values;
-  final missing = <BodyPoint>{
-    for (final s in sides)
-      for (final p in needed)
-        if (!seen(s, p)) p,
+/// Recomendaciones que NO impiden contar: puntos para detectar fallos que
+/// no se ven, o una vista distinta de la ideal.
+List<String> framingNotes(PoseFrame frame, VisionSpec spec) {
+  bool seen(Side s, BodyPoint p) => (frame.point(s, p)?.likelihood ?? 0) >= minLikelihood;
+  final faultPoints = {for (final f in spec.faults) ...pointsFor(f.angle)};
+  final notes = <String>[];
+  final missing = {
+    for (final p in faultPoints)
+      if (!Side.values.any((s) => seen(s, p))) p,
   };
   if (missing.isNotEmpty) {
     final names = BodyPoint.values.where(missing.contains).map((p) => _pointNames[p]).join(', ');
-    advice.add('No veo: $names. Aléjate o ajusta la cámara para que entren en la imagen.');
+    notes.add('Para revisar la técnica también necesito ver: $names.');
   }
-
-  final ratio = _shoulderToTorsoRatio(frame);
-  if (ratio != null) {
-    if (spec.view == CameraView.lateral && ratio > facingCameraMinRatio) {
-      advice.add('Gírate de perfil: este ejercicio se mide de lado.');
-    } else if (spec.view == CameraView.frontal && ratio < sidewaysMaxRatio) {
-      advice.add('Ponte de frente a la cámara: este ejercicio se mide de frente.');
-    }
+  final view = viewOf(frame);
+  if (!matchesSpec(view, spec.view)) {
+    notes.add(spec.view == CameraView.lateral
+        ? 'Mido en 3D; de perfil es aún más preciso.'
+        : 'Mido en 3D; de frente es aún más preciso.');
   }
-  return advice;
+  return notes;
 }
 
 double? _shoulderToTorsoRatio(PoseFrame f) {

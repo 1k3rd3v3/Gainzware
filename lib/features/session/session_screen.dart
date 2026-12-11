@@ -220,6 +220,7 @@ class _SessionScreenState extends State<SessionScreen> {
                                   onCamera: _countWithCamera,
                                   onEdit: _edit,
                                   onSwap: _swap,
+                                  onSave: _save,
                                   liveCamera: _liveCamera && c.exercise.vision != null,
                                 ),
                               ),
@@ -335,10 +336,12 @@ class _ExercisePanel extends StatelessWidget {
     required this.onEdit,
     required this.onSwap,
     required this.liveCamera,
+    required this.onSave,
   });
 
   final SessionController controller;
   final VoidCallback onCamera;
+  final VoidCallback onSave;
   final VoidCallback onSwap;
   final bool liveCamera;
   final void Function(WorkSet set, int number) onEdit;
@@ -367,6 +370,7 @@ class _ExercisePanel extends StatelessWidget {
             onReps: c.setReps,
             onReport: (r) => c.pendingReport = r,
             onClose: onCamera,
+            onSave: onSave,
           )
         else
           // Escenario: la figura bajo un foco, sin marco de tarjeta.

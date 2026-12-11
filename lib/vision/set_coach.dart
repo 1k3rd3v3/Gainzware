@@ -28,7 +28,7 @@ const double patternShare = 1 / 3;
 const int faultRepeatGap = 2;
 const int cueRepeatGap = 3;
 
-enum CueKind { start, fault, partial, shortening, stability, tempo, stall, effort, count }
+enum CueKind { start, fault, partial, shortening, stability, tempo, stall, effort, stop, count, phase, end }
 
 class CoachCue {
   const CoachCue(this.kind, this.say, {this.show, this.alert = false});
@@ -154,17 +154,62 @@ class SetCoach {
           'Te atascaste ${_seconds(rep.stall)} s a mitad de la subida: señal de que quedan pocas.',
           once: true));
     }
-    if (lossPct != null && !_lastSaid.containsKey('effort') && !rep.lowConfidence) {
+    if (lossPct != null && !rep.lowConfidence) {
       final rir = velocityRirEstimate(lossPct).value;
-      if (rir <= context.targetRir) {
-        final left = rir <= 0 ? 'Estás en el fallo o muy cerca.' : 'Te quedan unas $rir.';
-        out.add(_Issue('effort', CueKind.effort, left,
-            'Velocidad −${lossPct.round()} %: RIR estimado $rir (±1, sin validar). '
-            'Tu objetivo es RIR ${context.targetRir}.',
-            once: true));
+      final target = context.targetRir;
+      final why = 'Velocidad −${lossPct.round()} %: RIR estimado $rir (±1, sin validar). Tu objetivo es RIR $target.';
+      // Pasaste tu objetivo de reserva: para (salvo última serie de
+      // aislamiento, donde llegar al fallo es la idea).
+      final failureOk = context.isLast && !exercise.compound;
+      if (rir < target && !failureOk && !_lastSaid.containsKey('stop')) {
+        out.add(_Issue('stop', CueKind.stop, 'Para aquí: ya pasaste tu objetivo.', why, once: true));
+      } else if (rir <= target && !_lastSaid.containsKey('effort')) {
+        final left = rir <= 0
+            ? 'Estás en el fallo o muy cerca.'
+            : failureOk
+                ? 'Te quedan unas $rir.'
+                : 'Te quedan unas $rir: una más y termina.';
+        out.add(_Issue('effort', CueKind.effort, left, why, once: true));
       }
     }
     return out;
+  }
+
+  /// Palabra corta para cada fase (voz de fases). `null` = nada que decir.
+  /// Se adapta al ejercicio: "empuja" en los empujes, "tira" en los tirones.
+  CoachCue? onPhase(MovementPhase phase) {
+    final push = const {
+      MovementPattern.horizontalPush,
+      MovementPattern.verticalPush,
+      MovementPattern.elbowExtension,
+    }.contains(exercise.pattern);
+    final pull = const {
+      MovementPattern.horizontalPull,
+      MovementPattern.verticalPull,
+      MovementPattern.shoulderExtension,
+    }.contains(exercise.pattern);
+    return switch (phase) {
+      MovementPhase.concentric => CoachCue(CueKind.phase, push ? 'Empuja.' : (pull ? 'Tira.' : 'Sube.'), show: 'Fase de esfuerzo'),
+      MovementPhase.eccentric => CoachCue(CueKind.phase, 'Baja lento.', show: 'Bajada controlada (~2 s)'),
+      // En los aislamientos, apretar en el giro suma tensión.
+      MovementPhase.turn => exercise.compound ? null : CoachCue(CueKind.phase, 'Aprieta.', show: 'Aprieta un instante'),
+      MovementPhase.rest => null,
+    };
+  }
+
+  /// Al detectar que terminaste (quieto o fuera de cámara): cuántas hiciste,
+  /// la reserva estimada y qué hacer ahora.
+  CoachCue onSetEnd(List<RepMetrics> reps, {double? velocityLossPct}) {
+    final n = reps.length;
+    final rir = velocityLossPct == null ? null : velocityRirEstimate(velocityLossPct).value;
+    final left = rir == null ? '' : (rir <= 0 ? ' Llegaste al fallo o muy cerca.' : ' Te quedaban unas $rir.');
+    return CoachCue(
+      CueKind.end,
+      'Serie terminada: $n ${n == 1 ? 'repetición' : 'repeticiones'}.$left Anota tu RIR y guarda.',
+      show: rir == null
+          ? '$n repeticiones. Anota tu RIR y guarda la serie.'
+          : '$n repeticiones · RIR estimado $rir (±1). Anota el tuyo y guarda.',
+    );
   }
 
   /// Resumen de la serie y la corrección para la siguiente.
@@ -262,6 +307,11 @@ class SetReport {
         (spec.rep.concentric == ConcentricPhase.toTurn ? r.toRest : r.toTurn).inMilliseconds / 1000,
     ];
     final eccentricS = eccentrics.isEmpty ? null : eccentrics.reduce((a, b) => a + b) / eccentrics.length;
+    final concentrics = [for (final r in reps) r.concentric.inMilliseconds / 1000];
+    final concentricS = concentrics.isEmpty ? null : concentrics.reduce((a, b) => a + b) / concentrics.length;
+    final tutS = reps.fold(0.0, (a, r) => a + r.tut.inMilliseconds / 1000);
+    final peaks = [for (final r in reliable) if (r.peakDegPerSec > 0) r.peakDegPerSec];
+    final peak = peaks.isEmpty ? null : peaks.reduce((a, b) => a + b) / peaks.length;
     final drifts = [for (final r in reliable) ?r.driftPct];
     final driftPct = drifts.isEmpty ? null : drifts.reduce((a, b) => a + b) / drifts.length;
     final stability = spec.stability;
@@ -330,6 +380,10 @@ class SetReport {
       if (velocityLossPct != null)
         ('Velocidad', '−${velocityLossPct.round()} % al final${_delta(velocityLossPct, prev?.velocityLossPct, ' %')}',
             false),
+      if (concentricS != null && eccentricS != null)
+        ('Tempo', '${_dec(concentricS)} s esfuerzo · ${_dec(eccentricS)} s bajada', false),
+      if (tutS > 0) ('Tiempo bajo tensión', '${tutS.round()} s', false),
+      if (peak != null) ('Velocidad máx.', '${peak.round()} °/s de media', false),
       if (rir != null) ('RIR estimado', '${rir.value} (±1, sin validar)', rir.value < context.targetRir),
       if (stability != null && driftPct != null)
         ('Estabilidad', '${driftPct.round()} % del tronco (límite ${stability.maxDriftPct} %)', driftOver > 0),
@@ -337,6 +391,7 @@ class SetReport {
         ('Técnica', '$message ($count de $n)', true),
       if (stuck != null) ('Atasco', 'en la repetición $stuck', false),
       if (reliable.length < n) ('Seguimiento', '${n - reliable.length} repeticiones con poca visibilidad', true),
+      if (reps.any((r) => r.depth)) ('Medición', 'en 3D (no estabas en la vista ideal): algo menos precisa', false),
     ];
 
     return SetReport(

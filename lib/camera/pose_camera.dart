@@ -56,13 +56,26 @@ class PoseCamera {
   /// Fotogramas que llegaron en un formato que no sabemos convertir.
   int unsupportedFrames = 0;
 
-  Future<void> start(void Function(PoseCameraFrame frame) onFrame) async {
+  /// Errores del modelo de pose (antes se perdían en silencio).
+  int errors = 0;
+  String? lastError;
+
+  /// Fotogramas analizados por segundo (media móvil). El criterio de éxito
+  /// es ≥20 en el teléfono real.
+  double fps = 0;
+  Duration? _lastDone;
+
+  /// Cámara frontal: te ves en la pantalla mientras entrenas.
+  bool front = false;
+
+  /// Abre la cámara [front] (o la trasera) y empieza a analizar. Si la
+  /// pedida no existe, usa la otra.
+  Future<void> start(void Function(PoseCameraFrame frame) onFrame, {bool front = true}) async {
     final cameras = await availableCameras();
     if (cameras.isEmpty) throw StateError('No hay cámaras disponibles');
-    _camera = cameras.firstWhere(
-      (c) => c.lensDirection == CameraLensDirection.back,
-      orElse: () => cameras.first,
-    );
+    final wanted = front ? CameraLensDirection.front : CameraLensDirection.back;
+    _camera = cameras.firstWhere((c) => c.lensDirection == wanted, orElse: () => cameras.first);
+    this.front = _camera.lensDirection == CameraLensDirection.front;
     final c = CameraController(
       _camera,
       ResolutionPreset.medium,
@@ -89,6 +102,13 @@ class PoseCamera {
       }
       final poses = await _detector.processImage(input);
       if (_disposed) return;
+      final done = _clock.elapsed;
+      final last = _lastDone;
+      _lastDone = done;
+      if (last != null && done > last) {
+        final instant = 1e6 / (done - last).inMicroseconds;
+        fps = fps == 0 ? instant : fps + (instant - fps) * 0.1;
+      }
       final rotated = _camera.sensorOrientation % 180 == 90;
       final size = rotated
           ? Size(image.height.toDouble(), image.width.toDouble())
@@ -99,6 +119,10 @@ class PoseCamera {
         imageSize: size,
         processing: _clock.elapsed - arrived,
       ));
+    } catch (e) {
+      // Un fotograma malo no debe parar el análisis, pero sí verse.
+      errors++;
+      lastError = '$e';
     } finally {
       _busy = false;
     }
@@ -124,14 +148,22 @@ class PoseCamera {
   PoseFrame _toFrame(Pose? pose, Duration timestamp) => PoseFrame(timestamp, {
         if (pose != null)
           for (final MapEntry(key: key, value: type) in _landmarks.entries)
-            if (pose.landmarks[type] case final l?) key: Keypoint(l.x, l.y, l.likelihood),
+            if (pose.landmarks[type] case final l?) key: Keypoint(l.x, l.y, l.likelihood, z: l.z),
       });
+
+  /// Cierra la cámara sin cerrar el modelo (para cambiar de cámara).
+  Future<void> stop() async {
+    final c = controller;
+    controller = null;
+    if (c != null && c.value.isStreamingImages) await c.stopImageStream();
+    await c?.dispose();
+    _lastDone = null;
+    fps = 0;
+  }
 
   Future<void> dispose() async {
     _disposed = true;
-    final c = controller;
-    if (c != null && c.value.isStreamingImages) await c.stopImageStream();
-    await c?.dispose();
+    await stop();
     await _detector.close();
   }
 }
