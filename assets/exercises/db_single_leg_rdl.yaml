@@ -1,0 +1,43 @@
+id: db_single_leg_rdl
+name: Peso muerto rumano a una pierna
+aliases: [Single-leg Romanian deadlift]
+equipment: [dumbbells]
+loading: single
+pattern: hinge
+compound: true
+unilateral: true
+muscles:
+  primary: [hamstrings, glutes]
+biomechanics:
+  joint_actions:
+    - {joint: cadera, action: extensión con la rodilla casi fija}
+  resistance_profile: Más difícil abajo, con el isquiotibial estirado.
+prescription:
+  rep_range: [8, 12]
+  target_rir: 2
+technique:
+  setup:
+    - De pie sobre una pierna, mancuerna en la mano contraria; la otra mano puede tocar una pared.
+  execution:
+    - Inclina el tronco llevando la pierna libre hacia atrás, con la espalda neutra.
+    - Baja hasta sentir estiramiento y vuelve empujando la cadera.
+  cues: [Cadera cuadrada al suelo, Espalda larga, Pierna de atrás en línea con el tronco]
+  common_faults:
+    - id: hip_rotation
+      description: La cadera se abre hacia un lado.
+      risk: Menos estímulo y pérdida de equilibrio.
+      correction: Apunta los dedos del pie de atrás al suelo.
+    - id: partial_rom
+      description: Bajar poco.
+      risk: Se pierde el estiramiento.
+      correction: Baja hasta el estiramiento con la espalda neutra.
+vision:
+  camera_view: lateral
+  rep: {angle: hip, rest_deg: 170, turn_deg: 100, concentric: toRest}
+  faults:
+    - {id: partial_rom, phase: turn, angle: hip, when: above, deg: 120, message: Inclina más el tronco.}
+  thresholds_provisional: true
+easier: [db_romanian_deadlift]
+evidence_note: >-
+  Al trabajar una pierna, 20 kg en una mano equivalen a mucha más carga relativa;
+  la solución para los isquiotibiales cuando el rumano normal se queda corto.

@@ -1,0 +1,40 @@
+id: full_body_3
+name: Cuerpo completo · 3 días
+summary: Todo el cuerpo en cada sesión, alternando A y B (por ejemplo lunes, miércoles y viernes).
+sessions_per_week: {min: 3, max: 4}
+session_minutes: 60–75
+best_for: Novatos e intermedios; también si vuelves a entrenar después de un tiempo.
+pros:
+  - Cada músculo 3 veces por semana con poco volumen por sesión, así cada serie es de calidad.
+  - Si faltas un día no pierdes un grupo muscular entero.
+  - Mucha práctica de los ejercicios básicos, ideal para aprender la técnica.
+cons:
+  - Sesiones largas si quieres mucho volumen.
+  - Piernas y espalda baja trabajan en casi todas las sesiones.
+  - Menos espacio para ejercicios de aislamiento.
+days:
+  - name: Cuerpo completo A
+    slots:
+      - {exercise: db_flat_press, sets: 3}
+      - {exercise: db_one_arm_row, sets: 3}
+      - {exercise: db_bulgarian_split_squat, sets: 3}
+      - {exercise: db_romanian_deadlift, sets: 3}
+      - {exercise: db_lateral_raise, sets: 3}
+      - {exercise: db_incline_curl, sets: 2}
+      - {exercise: db_overhead_triceps_extension, sets: 2}
+  - name: Cuerpo completo B
+    slots:
+      - {exercise: db_incline_press, sets: 3}
+      - {exercise: db_chest_supported_row, sets: 3}
+      - {exercise: db_step_up, sets: 3}
+      - {exercise: db_hip_thrust, sets: 3}
+      - {exercise: db_seated_shoulder_press, sets: 2}
+      - {exercise: db_hammer_curl, sets: 2}
+      - {exercise: db_skull_crusher, sets: 2}
+evidence_note: >-
+  Repartir el volumen en más sesiones evita concentrar muchas series por músculo en un día, donde
+  cada serie extra rinde menos (evidencia preliminar). Con volumen igualado, la frecuencia
+  importa poco: elige la división que puedas cumplir.
+sources:
+  - {citation: "Schoenfeld BJ, Grgic J, Krieger J. (2019). How many times per week should a muscle be trained to maximize muscle hypertrophy? J Sports Sci 37(11):1286-1295.", verified: false}
+  - {citation: "Pelland JC, et al. (2024). The resistance training dose-response: meta-regressions exploring the effects of weekly volume and frequency on muscle hypertrophy and strength gains. SportRxiv (preprint).", verified: false}

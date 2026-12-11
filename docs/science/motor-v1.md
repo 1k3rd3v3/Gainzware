@@ -94,6 +94,7 @@ Fundamento:
 
 ## Pendiente para v2
 
-- **Descargas y días de descanso:** necesitan tendencia de e1RM, sueño (Galaxy Fit 3) y adherencia. La evidencia sobre cuándo hacer una descarga es débil (sobre todo consenso de expertos), así que la regla debe ser conservadora y explicable.
+- **Descargas:** hechas en `planificacion.md` (bloques por nivel + descarga anticipada por caída del e1RM). Pendiente: usar el sueño medido (Galaxy Fit 3 → Health Connect) y la adherencia.
+- **Días de descanso adaptativos** (más allá de los días que eliges en el plan).
 - **Calibración personal de RIR.**
 - **Récords por repeticiones** en ejercicios de aislamiento.

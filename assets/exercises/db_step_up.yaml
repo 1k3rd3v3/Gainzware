@@ -1,0 +1,46 @@
+id: db_step_up
+name: Subida al banco
+aliases: [Dumbbell step-up]
+equipment: [dumbbells, flatBench]
+loading: pair
+pattern: lunge
+compound: true
+unilateral: true
+muscles:
+  primary: [quads, glutes]
+biomechanics:
+  joint_actions:
+    - {joint: rodilla, action: extensión}
+    - {joint: cadera, action: extensión}
+  resistance_profile: Más difícil al inicio, con la rodilla flexionada sobre el banco.
+prescription:
+  rep_range: [8, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Pie completo sobre el banco, una mancuerna en cada mano.
+    - Coloca la pierna que trabaja del lado de la cámara.
+  execution:
+    - Sube empujando con la pierna de arriba, sin impulsarte con la de abajo.
+    - Baja controlando.
+  cues: [Empuja con el talón de arriba, Pierna de abajo pasiva, Tronco erguido]
+  common_faults:
+    - id: push_off
+      description: Impulsarse con la pierna de abajo.
+      risk: La pierna que trabaja hace menos.
+      correction: Levanta los dedos del pie de abajo antes de subir.
+    - id: partial_rom
+      description: No extender completamente arriba.
+      risk: Menos estímulo de glúteo.
+      correction: Termina de pie, con la cadera extendida.
+vision:
+  camera_view: lateral
+  rep: {angle: knee, rest_deg: 95, turn_deg: 170, concentric: toTurn}
+  faults:
+    - {id: partial_rom, phase: turn, angle: knee, when: below, deg: 160, message: Termina de extender arriba.}
+  thresholds_provisional: true
+harder: [db_bulgarian_split_squat]
+easier: [db_reverse_lunge]
+evidence_note: >-
+  Ejercicio a una pierna con poca carga externa necesaria. La visión mide la
+  pierna del lado de la cámara: colócate con la pierna que trabaja hacia ella.

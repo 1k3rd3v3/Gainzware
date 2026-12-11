@@ -83,10 +83,98 @@ class IntakeEntries extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Sessions, SetEvents, WeightEntries, IntakeEntries])
+/// Perfil del usuario y su equipo. Una sola fila (id = 1). Son datos
+/// personales: viven aquí, cifrados, y nunca en el código.
+@DataClassName('ProfileRow')
+class UserProfile extends Table {
+  IntColumn get id => integer().check(id.equals(1))();
+  TextColumn get sex => text()(); // 'male' | 'female' (Sex del motor)
+  IntColumn get birthYear => integer().check(birthYear.isBetweenValues(1900, 2100))();
+  RealColumn get heightCm => real().check(heightCm.isBetweenValues(100, 250))();
+
+  /// Ritmo de ganancia objetivo, % del peso por semana.
+  RealColumn get targetGainPct =>
+      real().check(targetGainPct.isBetweenValues(-1, 1))();
+
+  /// Equipo disponible: nombres de `Equipment` separados por coma.
+  TextColumn get equipment => text()();
+  RealColumn get handleKg => real().check(handleKg.isBiggerThanValue(0))();
+
+  /// Discos como JSON: {"2.0": 4, "1.0": 8}.
+  TextColumn get platesJson => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Plan de entrenamiento. Una sola fila (id = 1). Las rutinas no se
+/// guardan: se generan de la división, tu equipo y tu nivel (deterministas),
+/// así que cambiar de equipo regenera el plan sin datos huérfanos.
+@DataClassName('PlanRow')
+class TrainingPlan extends Table {
+  IntColumn get id => integer().check(id.equals(1))();
+
+  /// Id de la división (`assets/splits/<id>.yaml`).
+  TextColumn get splitId => text()();
+
+  /// Nombre de `TrainingLevel` del motor.
+  TextColumn get level => text()();
+
+  /// Días de entrenamiento: 1 = lunes … 7 = domingo, separados por coma.
+  TextColumn get weekdays => text()();
+
+  /// Inicio del bloque actual (las semanas del bloque cuentan desde aquí).
+  DateTimeColumn get blockStart => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Cómo llegas a entrenar cada día (1–5). Una fila por día.
+@DataClassName('CheckinRow')
+class Checkins extends Table {
+  /// Día local en formato AAAA-MM-DD (un día del calendario, no un instante).
+  TextColumn get day => text().withLength(min: 10, max: 10)();
+  IntColumn get sleep => integer().check(sleep.isBetweenValues(1, 5))();
+  IntColumn get energy => integer().check(energy.isBetweenValues(1, 5))();
+  IntColumn get soreness => integer().check(soreness.isBetweenValues(1, 5))();
+  IntColumn get joints => integer().check(joints.isBetweenValues(1, 5))();
+  DateTimeColumn get recordedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {day};
+}
+
+@DriftDatabase(tables: [
+  Sessions,
+  SetEvents,
+  WeightEntries,
+  IntakeEntries,
+  UserProfile,
+  TrainingPlan,
+  Checkins,
+])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
+  /// Historial de versiones del esquema:
+  /// 1. Sesiones, series, peso y comida.
+  /// 2. Perfil y equipo (`user_profile`).
+  /// 3. Plan (`training_plan`) y disposición diaria (`checkins`).
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 3;
+
+  /// Una migración transforma una base vieja (del teléfono) en la nueva
+  /// SIN perder datos. Nunca se borra y se recrea una tabla con datos.
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) await m.createTable(userProfile);
+          if (from < 3) {
+            await m.createTable(trainingPlan);
+            await m.createTable(checkins);
+          }
+        },
+      );
 }

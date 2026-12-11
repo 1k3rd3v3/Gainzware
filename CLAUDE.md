@@ -4,38 +4,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del proyecto
 
-Gainzware: app Android **personal** (un solo usuario) para entrenamiento de hipertrofia, con un motor de decisiones y visión artificial on-device. Proyecto recién creado con `flutter create` (Flutter 3.50 / Dart 3.14, solo plataforma Android, org `dev.gainzware`). El **motor v1** ya existe en `lib/engine/`:
-- e1RM, progresión, volumen, tendencia de peso, TDEE adaptativo y calorías;
-- tests en `test/engine/`;
-- fundamento de cada regla en `docs/science/motor-v1.md`.
+Gainzware: app Android **personal** (un solo usuario) para entrenamiento de hipertrofia, con un motor de decisiones y visión artificial on-device. Flutter 3.50 / Dart 3.14, solo plataforma Android, org `dev.gainzware`.
 
-La **capa de datos** ya existe en `lib/data/`:
-- base cifrada con Drift;
-- series como eventos append-only, peso y comida;
-- repositorios que entregan los modelos del motor;
-- tests en `test/data/` y un test de integración que corre dentro de Android (`integration_test/`).
+| Módulo | Dónde | Estado |
+|---|---|---|
+| Motor | `lib/engine/`, fundamento en `docs/science/motor-v1.md` y `planificacion.md` | e1RM, progresión, volumen, peso, TDEE adaptativo, calorías. Planificación (ADR 0006): nivel, bloques con descarga (por calendario y por caída del e1RM), disposición diaria, calentamiento, rotación |
+| Datos | `lib/data/` (ADR 0002, 0003) | Base cifrada (esquema 3: + `training_plan`, `checkins`), series append-only, perfil, plan, exportación cifrada con código de recuperación |
+| Biblioteca | `assets/exercises/*.yaml`, `lib/library/`, `docs/biblioteca-ejercicios.md` | 31 ejercicios, 19 con visión. Umbrales provisionales y citas sin verificar |
+| Visión | `lib/vision/` (puro), `lib/camera/` (ML Kit) (ADR 0004, 0005) | Contador, fallos, tempo, guía de encuadre y grabaciones. La precisión real se mide con `test/fixtures/vision/` (aún vacío) |
+| Divisiones | `assets/splits/*.yaml`, `lib/library/split.dart` y `planner.dart`, `docs/planificacion.md` | 6 divisiones (2–6 días). El generador las adapta a tu equipo y nivel |
+| Pantallas | `lib/app/` (arranque, tema `Gz`, `Services`), `lib/features/` | Entrenar (con "Hoy"), Plan, Cuerpo, Biblioteca, Datos y Laboratorio de visión. Diseño monocromo (ADR 0006) |
 
-La **exportación cifrada** también existe en `lib/data/backup.dart` (ADR 0003):
-- código de recuperación de 120 bits;
-- AES-256-GCM;
-- restaurar = fusionar sin duplicados, reportando conflictos.
-
-Falta su parte de UI: mostrar y obligar a anotar el código, guardar o compartir el archivo fuera del teléfono, y recordar exportar.
-
-La **biblioteca de ejercicios** existe en `assets/exercises/*.yaml`; su lector y validador está en `lib/library/` y el formato en `docs/biblioteca-ejercicios.md`.
-- 21 ejercicios, 7 de ellos con configuración de visión.
-- Todos los umbrales son provisionales y todas las citas están sin verificar.
-- Los tests garantizan que con el equipo de casa se cubren todos los músculos.
-
-El **prototipo de visión** existe (ADR 0004):
-- núcleo puro en `lib/vision/` (ángulos, filtro 1€, contador de reps con histéresis, fallos, tempo y pérdida de velocidad), probado con poses sintéticas en `test/vision/`;
-- adaptador de ML Kit en `lib/camera/`;
-- `main.dart` abre el laboratorio de visión (`lib/features/vision_lab/`), una herramienta de prueba y no la UI final.
-
-Falta validar la precisión con datos reales. Las descargas y la gestión del descanso quedan para el motor v2.
-
+Notas técnicas:
 - **Material:** en Flutter 3.50 se importa desde `package:material_ui/material_ui.dart`; `package:flutter/material.dart` está deprecado.
-- **Webcam en el emulador:** macOS debe dar permiso de cámara al proceso que lanza el emulador. Arráncalo desde Android Studio (Device Manager), no desde la terminal de Claude: así el permiso queda en Android Studio y no en Claude.
+- **Estado de la UI:** `Services.of(context)` da acceso a repositorios y biblioteca. Tras guardar datos, llama a `services.changed()` para que las pantallas recarguen. No hay librería de manejo de estado (ADR 0005).
+- **Webcam en el emulador:** macOS debe dar permiso de cámara al proceso que lanza el emulador. Arráncalo desde Android Studio (Device Manager), no desde la terminal de Claude: así el permiso queda en Android Studio y no en Claude. No tomes ni guardes capturas de la cámara: muestran al usuario.
 
 ## Cómo trabajar con el usuario (obligatorio)
 
@@ -52,7 +35,7 @@ El usuario es novato en programación. Le interesa más aprender a decidir, gest
 1. **Motor de decisiones.** Progresión de carga y volumen, días de descanso, semanas de descarga y calorías, a partir de entrenamiento, peso corporal, nutrición y salud (sueño, frecuencia cardiaca).
 2. **Visión artificial precisa.** Durante la serie, on-device: conteo de repeticiones, ROM, ángulos, tempo y fallos de técnica. Alimenta al motor.
 3. **Biblioteca de ejercicios basada en ciencia:** biomecánica, vista de cámara, técnica y fallos.
-4. **Interfaz:** oscura, con animaciones suaves, densa en datos y explicativa para principiantes. Ni un minimalismo que oculte datos ni un glassmorphism recargado.
+4. **Interfaz:** oscura y monocroma, con animaciones suaves, densa en datos y explicativa para principiantes. Minimalista en lo visual (sin color decorativo: blanco para la acción principal, rojo solo para avisos), nunca en los datos. Ni glassmorphism. Colores siempre desde los tokens `Gz` de `lib/app/theme.dart`.
 
 Contexto que condiciona el alcance:
 - Equipo actual: banco y un par de mancuernas ajustables. Maneral de 2 kg; discos 4×2 kg, 8×1 kg y 4×0.5 kg.

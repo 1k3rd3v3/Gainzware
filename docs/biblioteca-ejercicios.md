@@ -48,7 +48,8 @@ vision:
 
 ## Estado
 
-- 21 ejercicios: mancuernas, banco plano, banco inclinado y escalón.
-- 7 con visión: press plano, remo a una mano, elevaciones laterales, curl, sentadilla goblet, sentadilla búlgara y peso muerto rumano.
+- 31 ejercicios: mancuernas, banco plano, banco inclinado, escalón y peso corporal.
+- 19 con visión. Los que no la tienen es porque su movimiento no cambia un ángulo medible (encogimientos, pantorrillas) o porque todavía no se ha configurado.
 - Todas las citas están sin verificar.
 - Los ejercicios con banco inclinado no están disponibles con el equipo actual de casa.
+- La precisión real se mide con grabaciones propias en `test/fixtures/vision/` (`flutter test test/vision/fixtures_test.dart`).

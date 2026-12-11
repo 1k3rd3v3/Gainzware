@@ -29,4 +29,14 @@ technique:
       description: Arquear la espalda baja arriba en vez de extender la cadera.
       risk: Estrés lumbar y menos glúteo.
       correction: Mete las costillas y mira al frente, no al techo.
+    - id: partial_rom
+      description: No llegar a extender la cadera arriba.
+      risk: Se pierde la parte donde el glúteo trabaja más.
+      correction: Sube hasta alinear tronco y muslos y aprieta un segundo.
+vision:
+  camera_view: lateral
+  rep: {angle: hip, rest_deg: 100, turn_deg: 170, concentric: toTurn}
+  faults:
+    - {id: partial_rom, phase: turn, angle: hip, when: below, deg: 160, message: Sube la cadera hasta alinear tronco y muslos.}
+  thresholds_provisional: true
 evidence_note: Útil en casa porque el glúteo trabaja con una sola mancuerna pesada.

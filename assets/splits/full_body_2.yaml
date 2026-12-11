@@ -1,0 +1,38 @@
+id: full_body_2
+name: Cuerpo completo · 2 días
+summary: Lo mínimo eficaz. Dos sesiones de todo el cuerpo, alternando A y B.
+sessions_per_week: {min: 2, max: 2}
+session_minutes: 60–70
+best_for: Semanas con muy poco tiempo, épocas de exámenes o para empezar con constancia.
+pros:
+  - Solo 2 días por semana; muy fácil de cumplir.
+  - Cada músculo se entrena 2 veces por semana.
+  - Ideal para crear el hábito antes de subir a 3 días.
+cons:
+  - Volumen semanal moderado (unas 6–9 series por músculo).
+  - Sesiones densas.
+  - Si buscas el máximo músculo, progresa más lento que 3–4 días.
+days:
+  - name: Cuerpo completo A
+    slots:
+      - {exercise: db_flat_press, sets: 3}
+      - {exercise: db_one_arm_row, sets: 3}
+      - {exercise: db_bulgarian_split_squat, sets: 3}
+      - {exercise: db_romanian_deadlift, sets: 3}
+      - {exercise: db_lateral_raise, sets: 3}
+      - {exercise: db_incline_curl, sets: 2}
+      - {exercise: db_overhead_triceps_extension, sets: 2}
+  - name: Cuerpo completo B
+    slots:
+      - {exercise: db_incline_press, sets: 3}
+      - {exercise: db_chest_supported_row, sets: 3}
+      - {exercise: db_step_up, sets: 3}
+      - {exercise: db_hip_thrust, sets: 3}
+      - {exercise: db_seated_shoulder_press, sets: 2}
+      - {exercise: db_hammer_curl, sets: 2}
+      - {exercise: db_skull_crusher, sets: 2}
+evidence_note: >-
+  Con el mismo volumen semanal, la frecuencia apenas cambia la hipertrofia; con 2 sesiones el
+  volumen posible es menor, suficiente para progresar al principio o para mantener.
+sources:
+  - {citation: "Schoenfeld BJ, Grgic J, Krieger J. (2019). How many times per week should a muscle be trained to maximize muscle hypertrophy? J Sports Sci 37(11):1286-1295.", verified: false}

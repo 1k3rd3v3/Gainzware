@@ -1,0 +1,32 @@
+id: db_shrug
+name: Encogimientos con mancuernas
+aliases: [Dumbbell shrug]
+equipment: [dumbbells]
+loading: pair
+pattern: scapularElevation
+compound: false
+unilateral: false
+muscles:
+  primary: [upperBack]
+biomechanics:
+  joint_actions:
+    - {joint: escápula, action: elevación}
+  resistance_profile: Más difícil arriba, con los hombros elevados.
+prescription:
+  rep_range: [10, 20]
+  target_rir: 1
+technique:
+  setup:
+    - De pie, mancuernas a los lados, brazos rectos.
+  execution:
+    - Sube los hombros hacia las orejas en línea recta y haz una pausa de 1 s.
+    - Baja hasta estirar el trapecio.
+  cues: [Hombros a las orejas, Pausa arriba, Sin girar]
+  common_faults:
+    - id: rolling
+      description: Girar los hombros en círculo.
+      risk: No agrega estímulo y puede molestar el hombro.
+      correction: Sube y baja en línea recta.
+evidence_note: >-
+  Aislamiento del trapecio superior. La visión no lo mide: la elevación de la
+  escápula no cambia ningún ángulo articular que el modelo detecte bien.

@@ -34,4 +34,10 @@ technique:
       description: No bajar de la altura de la frente.
       risk: Menos estímulo.
       correction: Baja al menos hasta las orejas.
+vision:
+  camera_view: frontal
+  rep: {angle: elbow, rest_deg: 80, turn_deg: 165, concentric: toTurn}
+  faults:
+    - {id: partial_rom, phase: rest, angle: elbow, when: above, deg: 100, message: Baja las mancuernas hasta la altura de las orejas.}
+  thresholds_provisional: true
 evidence_note: Empuje vertical básico; el deltoide anterior es el motor principal.

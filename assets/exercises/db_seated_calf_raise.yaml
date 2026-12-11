@@ -1,0 +1,33 @@
+id: db_seated_calf_raise
+name: Elevación de talones sentado
+aliases: [Seated calf raise]
+equipment: [dumbbells, flatBench, step]
+loading: single
+pattern: plantarFlexion
+compound: false
+unilateral: false
+muscles:
+  primary: [calves]
+biomechanics:
+  joint_actions:
+    - {joint: tobillo, action: flexión plantar con la rodilla flexionada}
+  resistance_profile: Más difícil abajo, con la pantorrilla estirada.
+prescription:
+  rep_range: [12, 20]
+  target_rir: 1
+technique:
+  setup:
+    - Sentado en el banco, puntas de los pies sobre el escalón, mancuerna sobre los muslos cerca de las rodillas.
+  execution:
+    - Baja los talones hasta el estiramiento y haz una pausa.
+    - Sube hasta la punta.
+  cues: [Pausa abajo, Sube completo]
+  common_faults:
+    - id: bouncing
+      description: Rebotar en el fondo.
+      risk: El tendón hace el trabajo.
+      correction: Pausa de 1–2 s abajo.
+easier: [db_single_leg_calf_raise]
+evidence_note: >-
+  Con la rodilla flexionada el gastrocnemio se acorta y trabaja más el sóleo;
+  complementa a la elevación de pie. La visión no lo mide (no seguimos los pies).

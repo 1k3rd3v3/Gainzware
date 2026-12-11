@@ -115,6 +115,35 @@ abstract final class Sources {
     '(método popularizado por J. Walker, "The Hacker\'s Diet").',
     EvidenceLevel.coachingPractice,
   );
+  static const bell2023Deload = Evidence(
+    'Bell L, Strafford BW, Coleman M, Androulakis Korakakis P, Nolan D. '
+    '(2023). Integrating deloading into strength and physique sports training '
+    'programmes: an international Delphi consensus approach. '
+    'Sports Med Open 9:87.',
+    EvidenceLevel.expertConsensus,
+    verified: false,
+  );
+  static const schoenfeld2019Frequency = Evidence(
+    'Schoenfeld BJ, Grgic J, Krieger J. (2019). How many times per week '
+    'should a muscle be trained to maximize muscle hypertrophy? A systematic '
+    'review and meta-analysis of studies examining the effects of resistance '
+    'training frequency. J Sports Sci 37(11):1286-1295.',
+    EvidenceLevel.metaAnalysis,
+    verified: false,
+  );
+  static const moesgaard2022 = Evidence(
+    'Moesgaard L, Beck MM, Christiansen L, Aagaard P, Lundbye-Jensen J. '
+    '(2022). Effects of periodization on strength and muscle hypertrophy in '
+    'volume-equated resistance training programs: a systematic review and '
+    'meta-analysis. Sports Med 52(7):1647-1666.',
+    EvidenceLevel.metaAnalysis,
+    verified: false,
+  );
+  static const warmupPractice = Evidence(
+    'Series de aproximación ascendentes (más peso, menos repeticiones) antes '
+    'de las series de trabajo en ejercicios multiarticulares.',
+    EvidenceLevel.coachingPractice,
+  );
   static const engine = Evidence(
     'Regla propia del motor de Gainzware.',
     EvidenceLevel.engineAssumption,

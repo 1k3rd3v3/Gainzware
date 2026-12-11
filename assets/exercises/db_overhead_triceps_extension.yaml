@@ -31,6 +31,16 @@ technique:
       description: Arquear la espalda baja.
       risk: Estrés lumbar.
       correction: Aprieta el abdomen; hazlo sentado con respaldo.
+    - id: partial_rom
+      description: No bajar la mancuerna detrás de la cabeza.
+      risk: Se pierde la posición estirada que hace valioso al ejercicio.
+      correction: Baja hasta sentir el estiramiento del tríceps.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 60, concentric: toRest}
+  faults:
+    - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 80, message: Baja más la mancuerna detrás de la cabeza.}
+  thresholds_provisional: true
 sources:
   - {citation: "Maeo S, et al. (2023). Triceps brachii hypertrophy is substantially greater after elbow extension training performed in the overhead versus neutral arm position. Eur J Sport Sci 23(7):1240-1250.", verified: false}
 evidence_note: >-

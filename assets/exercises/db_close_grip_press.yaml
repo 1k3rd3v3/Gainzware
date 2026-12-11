@@ -1,0 +1,39 @@
+id: db_close_grip_press
+name: Press cerrado con mancuernas
+aliases: [Close-grip dumbbell press, Dumbbell squeeze press]
+equipment: [dumbbells, flatBench]
+loading: pair
+pattern: horizontalPush
+compound: true
+unilateral: false
+muscles:
+  primary: [triceps, chest]
+  secondary: [frontDelts]
+biomechanics:
+  joint_actions:
+    - {joint: codo, action: extensión}
+    - {joint: hombro, action: flexión}
+  resistance_profile: Más difícil abajo.
+prescription:
+  rep_range: [8, 12]
+  target_rir: 2
+technique:
+  setup:
+    - Recostado, mancuernas juntas sobre el pecho con palmas enfrentadas.
+  execution:
+    - Baja con los codos pegados al cuerpo hasta tocar el pecho.
+    - Empuja manteniendo las mancuernas juntas.
+  cues: [Codos pegados, Mancuernas juntas, Baja al pecho]
+  common_faults:
+    - id: partial_rom
+      description: Recorrido corto.
+      risk: Menos estímulo.
+      correction: Baja hasta tocar el pecho.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 160, turn_deg: 75, concentric: toRest}
+  faults:
+    - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 95, message: Baja hasta el pecho.}
+  thresholds_provisional: true
+easier: [db_flat_press]
+evidence_note: El agarre neutro y cerrado desplaza trabajo del pecho al tríceps.

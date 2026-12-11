@@ -186,6 +186,14 @@ class BackupService {
             for (final r in await _db.select(_db.intakeEntries).get())
               r.toJson(serializer: _serializer),
           ],
+          'profile': (await _db.select(_db.userProfile).getSingleOrNull())
+              ?.toJson(serializer: _serializer),
+          'plan': (await _db.select(_db.trainingPlan).getSingleOrNull())
+              ?.toJson(serializer: _serializer),
+          'checkins': [
+            for (final r in await _db.select(_db.checkins).get())
+              r.toJson(serializer: _serializer),
+          ],
         });
 
     // Comprimir ANTES de cifrar: lo cifrado parece ruido y no se comprime.
@@ -217,8 +225,10 @@ class BackupService {
       );
     }
 
+    // Una exportación de una versión anterior puede no tener todas las
+    // tablas (p. ej. `checkins` llegó en el esquema 3): falta = vacía.
     List<Map<String, dynamic>> rows(String name) =>
-        (payload[name] as List).cast<Map<String, dynamic>>();
+        ((payload[name] as List?) ?? const []).cast<Map<String, dynamic>>();
 
     return _db.transaction(() async {
       var inserted = 0;
@@ -298,6 +308,44 @@ class BackupService {
           present++;
         } else {
           await _db.into(_db.intakeEntries).insert(row);
+          inserted++;
+        }
+      }
+
+      // Perfil (desde el esquema 2). Si ya hay uno local, se conserva el local.
+      final profileJson = payload['profile'];
+      if (profileJson is Map<String, dynamic>) {
+        if (await _db.select(_db.userProfile).getSingleOrNull() == null) {
+          await _db.into(_db.userProfile).insert(
+                ProfileRow.fromJson(profileJson, serializer: _serializer),
+              );
+          inserted++;
+        } else {
+          present++;
+        }
+      }
+
+      // Plan (desde el esquema 3). Si ya hay uno local, se conserva el local.
+      final planJson = payload['plan'];
+      if (planJson is Map<String, dynamic>) {
+        if (await _db.select(_db.trainingPlan).getSingleOrNull() == null) {
+          await _db.into(_db.trainingPlan).insert(
+                PlanRow.fromJson(planJson, serializer: _serializer),
+              );
+          inserted++;
+        } else {
+          present++;
+        }
+      }
+
+      // Disposición diaria: un registro por día; gana el local si ya existe.
+      final checkinDays = {for (final r in await _db.select(_db.checkins).get()) r.day};
+      for (final json in rows('checkins')) {
+        final row = CheckinRow.fromJson(json, serializer: _serializer);
+        if (checkinDays.contains(row.day)) {
+          present++;
+        } else {
+          await _db.into(_db.checkins).insert(row);
           inserted++;
         }
       }

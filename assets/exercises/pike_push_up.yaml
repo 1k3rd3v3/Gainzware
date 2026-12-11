@@ -1,0 +1,42 @@
+id: pike_push_up
+name: Flexiones pica
+aliases: [Pike push-up]
+loading: bodyweight
+pattern: verticalPush
+compound: true
+unilateral: false
+muscles:
+  primary: [frontDelts]
+  secondary: [triceps, sideDelts]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: flexión}
+    - {joint: codo, action: extensión}
+  resistance_profile: Más difícil abajo, con la cabeza cerca del suelo.
+prescription:
+  rep_range: [6, 15]
+  target_rir: 2
+technique:
+  setup:
+    - Manos en el suelo y cadera alta formando una V invertida; piernas lo más rectas posible.
+  execution:
+    - Baja la cabeza hacia el suelo entre las manos doblando los codos.
+    - Empuja de vuelta manteniendo la cadera alta.
+  cues: [Cadera al techo, Cabeza entre las manos, Codos al frente]
+  common_faults:
+    - id: hips_drop
+      description: La cadera baja y se convierte en una flexión normal.
+      risk: Deja de trabajar el hombro.
+      correction: Camina con los pies más cerca de las manos.
+    - id: partial_rom
+      description: Recorrido corto.
+      risk: Menos estímulo.
+      correction: Baja hasta que la cabeza casi toque el suelo.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 90, concentric: toRest}
+  faults:
+    - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 110, message: Baja más la cabeza.}
+  thresholds_provisional: true
+harder: [db_seated_shoulder_press]
+evidence_note: Empuje vertical sin equipo; complementa al press de hombro con mancuernas ligeras.

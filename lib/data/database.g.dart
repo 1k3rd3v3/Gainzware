@@ -1624,6 +1624,1295 @@ class IntakeEntriesCompanion extends UpdateCompanion<IntakeRow> {
   }
 }
 
+class $UserProfileTable extends UserProfile
+    with TableInfo<$UserProfileTable, ProfileRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserProfileTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    check: () => id.equals(1),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sexMeta = const VerificationMeta('sex');
+  @override
+  late final GeneratedColumn<String> sex = GeneratedColumn<String>(
+    'sex',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _birthYearMeta = const VerificationMeta(
+    'birthYear',
+  );
+  @override
+  late final GeneratedColumn<int> birthYear = GeneratedColumn<int>(
+    'birth_year',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(birthYear).isBetweenValues(1900, 2100),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _heightCmMeta = const VerificationMeta(
+    'heightCm',
+  );
+  @override
+  late final GeneratedColumn<double> heightCm = GeneratedColumn<double>(
+    'height_cm',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(heightCm).isBetweenValues(100, 250),
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetGainPctMeta = const VerificationMeta(
+    'targetGainPct',
+  );
+  @override
+  late final GeneratedColumn<double> targetGainPct = GeneratedColumn<double>(
+    'target_gain_pct',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(targetGainPct).isBetweenValues(-1, 1),
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _equipmentMeta = const VerificationMeta(
+    'equipment',
+  );
+  @override
+  late final GeneratedColumn<String> equipment = GeneratedColumn<String>(
+    'equipment',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _handleKgMeta = const VerificationMeta(
+    'handleKg',
+  );
+  @override
+  late final GeneratedColumn<double> handleKg = GeneratedColumn<double>(
+    'handle_kg',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(handleKg).isBiggerThanValue(0),
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _platesJsonMeta = const VerificationMeta(
+    'platesJson',
+  );
+  @override
+  late final GeneratedColumn<String> platesJson = GeneratedColumn<String>(
+    'plates_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sex,
+    birthYear,
+    heightCm,
+    targetGainPct,
+    equipment,
+    handleKg,
+    platesJson,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_profile';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProfileRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('sex')) {
+      context.handle(
+        _sexMeta,
+        sex.isAcceptableOrUnknown(data['sex']!, _sexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sexMeta);
+    }
+    if (data.containsKey('birth_year')) {
+      context.handle(
+        _birthYearMeta,
+        birthYear.isAcceptableOrUnknown(data['birth_year']!, _birthYearMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_birthYearMeta);
+    }
+    if (data.containsKey('height_cm')) {
+      context.handle(
+        _heightCmMeta,
+        heightCm.isAcceptableOrUnknown(data['height_cm']!, _heightCmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_heightCmMeta);
+    }
+    if (data.containsKey('target_gain_pct')) {
+      context.handle(
+        _targetGainPctMeta,
+        targetGainPct.isAcceptableOrUnknown(
+          data['target_gain_pct']!,
+          _targetGainPctMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_targetGainPctMeta);
+    }
+    if (data.containsKey('equipment')) {
+      context.handle(
+        _equipmentMeta,
+        equipment.isAcceptableOrUnknown(data['equipment']!, _equipmentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_equipmentMeta);
+    }
+    if (data.containsKey('handle_kg')) {
+      context.handle(
+        _handleKgMeta,
+        handleKg.isAcceptableOrUnknown(data['handle_kg']!, _handleKgMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_handleKgMeta);
+    }
+    if (data.containsKey('plates_json')) {
+      context.handle(
+        _platesJsonMeta,
+        platesJson.isAcceptableOrUnknown(data['plates_json']!, _platesJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_platesJsonMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ProfileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProfileRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      sex: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sex'],
+      )!,
+      birthYear: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}birth_year'],
+      )!,
+      heightCm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}height_cm'],
+      )!,
+      targetGainPct: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}target_gain_pct'],
+      )!,
+      equipment: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}equipment'],
+      )!,
+      handleKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}handle_kg'],
+      )!,
+      platesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plates_json'],
+      )!,
+    );
+  }
+
+  @override
+  $UserProfileTable createAlias(String alias) {
+    return $UserProfileTable(attachedDatabase, alias);
+  }
+}
+
+class ProfileRow extends DataClass implements Insertable<ProfileRow> {
+  final int id;
+  final String sex;
+  final int birthYear;
+  final double heightCm;
+
+  /// Ritmo de ganancia objetivo, % del peso por semana.
+  final double targetGainPct;
+
+  /// Equipo disponible: nombres de `Equipment` separados por coma.
+  final String equipment;
+  final double handleKg;
+
+  /// Discos como JSON: {"2.0": 4, "1.0": 8}.
+  final String platesJson;
+  const ProfileRow({
+    required this.id,
+    required this.sex,
+    required this.birthYear,
+    required this.heightCm,
+    required this.targetGainPct,
+    required this.equipment,
+    required this.handleKg,
+    required this.platesJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['sex'] = Variable<String>(sex);
+    map['birth_year'] = Variable<int>(birthYear);
+    map['height_cm'] = Variable<double>(heightCm);
+    map['target_gain_pct'] = Variable<double>(targetGainPct);
+    map['equipment'] = Variable<String>(equipment);
+    map['handle_kg'] = Variable<double>(handleKg);
+    map['plates_json'] = Variable<String>(platesJson);
+    return map;
+  }
+
+  UserProfileCompanion toCompanion(bool nullToAbsent) {
+    return UserProfileCompanion(
+      id: Value(id),
+      sex: Value(sex),
+      birthYear: Value(birthYear),
+      heightCm: Value(heightCm),
+      targetGainPct: Value(targetGainPct),
+      equipment: Value(equipment),
+      handleKg: Value(handleKg),
+      platesJson: Value(platesJson),
+    );
+  }
+
+  factory ProfileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProfileRow(
+      id: serializer.fromJson<int>(json['id']),
+      sex: serializer.fromJson<String>(json['sex']),
+      birthYear: serializer.fromJson<int>(json['birthYear']),
+      heightCm: serializer.fromJson<double>(json['heightCm']),
+      targetGainPct: serializer.fromJson<double>(json['targetGainPct']),
+      equipment: serializer.fromJson<String>(json['equipment']),
+      handleKg: serializer.fromJson<double>(json['handleKg']),
+      platesJson: serializer.fromJson<String>(json['platesJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'sex': serializer.toJson<String>(sex),
+      'birthYear': serializer.toJson<int>(birthYear),
+      'heightCm': serializer.toJson<double>(heightCm),
+      'targetGainPct': serializer.toJson<double>(targetGainPct),
+      'equipment': serializer.toJson<String>(equipment),
+      'handleKg': serializer.toJson<double>(handleKg),
+      'platesJson': serializer.toJson<String>(platesJson),
+    };
+  }
+
+  ProfileRow copyWith({
+    int? id,
+    String? sex,
+    int? birthYear,
+    double? heightCm,
+    double? targetGainPct,
+    String? equipment,
+    double? handleKg,
+    String? platesJson,
+  }) => ProfileRow(
+    id: id ?? this.id,
+    sex: sex ?? this.sex,
+    birthYear: birthYear ?? this.birthYear,
+    heightCm: heightCm ?? this.heightCm,
+    targetGainPct: targetGainPct ?? this.targetGainPct,
+    equipment: equipment ?? this.equipment,
+    handleKg: handleKg ?? this.handleKg,
+    platesJson: platesJson ?? this.platesJson,
+  );
+  ProfileRow copyWithCompanion(UserProfileCompanion data) {
+    return ProfileRow(
+      id: data.id.present ? data.id.value : this.id,
+      sex: data.sex.present ? data.sex.value : this.sex,
+      birthYear: data.birthYear.present ? data.birthYear.value : this.birthYear,
+      heightCm: data.heightCm.present ? data.heightCm.value : this.heightCm,
+      targetGainPct: data.targetGainPct.present
+          ? data.targetGainPct.value
+          : this.targetGainPct,
+      equipment: data.equipment.present ? data.equipment.value : this.equipment,
+      handleKg: data.handleKg.present ? data.handleKg.value : this.handleKg,
+      platesJson: data.platesJson.present
+          ? data.platesJson.value
+          : this.platesJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProfileRow(')
+          ..write('id: $id, ')
+          ..write('sex: $sex, ')
+          ..write('birthYear: $birthYear, ')
+          ..write('heightCm: $heightCm, ')
+          ..write('targetGainPct: $targetGainPct, ')
+          ..write('equipment: $equipment, ')
+          ..write('handleKg: $handleKg, ')
+          ..write('platesJson: $platesJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    sex,
+    birthYear,
+    heightCm,
+    targetGainPct,
+    equipment,
+    handleKg,
+    platesJson,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProfileRow &&
+          other.id == this.id &&
+          other.sex == this.sex &&
+          other.birthYear == this.birthYear &&
+          other.heightCm == this.heightCm &&
+          other.targetGainPct == this.targetGainPct &&
+          other.equipment == this.equipment &&
+          other.handleKg == this.handleKg &&
+          other.platesJson == this.platesJson);
+}
+
+class UserProfileCompanion extends UpdateCompanion<ProfileRow> {
+  final Value<int> id;
+  final Value<String> sex;
+  final Value<int> birthYear;
+  final Value<double> heightCm;
+  final Value<double> targetGainPct;
+  final Value<String> equipment;
+  final Value<double> handleKg;
+  final Value<String> platesJson;
+  const UserProfileCompanion({
+    this.id = const Value.absent(),
+    this.sex = const Value.absent(),
+    this.birthYear = const Value.absent(),
+    this.heightCm = const Value.absent(),
+    this.targetGainPct = const Value.absent(),
+    this.equipment = const Value.absent(),
+    this.handleKg = const Value.absent(),
+    this.platesJson = const Value.absent(),
+  });
+  UserProfileCompanion.insert({
+    this.id = const Value.absent(),
+    required String sex,
+    required int birthYear,
+    required double heightCm,
+    required double targetGainPct,
+    required String equipment,
+    required double handleKg,
+    required String platesJson,
+  }) : sex = Value(sex),
+       birthYear = Value(birthYear),
+       heightCm = Value(heightCm),
+       targetGainPct = Value(targetGainPct),
+       equipment = Value(equipment),
+       handleKg = Value(handleKg),
+       platesJson = Value(platesJson);
+  static Insertable<ProfileRow> custom({
+    Expression<int>? id,
+    Expression<String>? sex,
+    Expression<int>? birthYear,
+    Expression<double>? heightCm,
+    Expression<double>? targetGainPct,
+    Expression<String>? equipment,
+    Expression<double>? handleKg,
+    Expression<String>? platesJson,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sex != null) 'sex': sex,
+      if (birthYear != null) 'birth_year': birthYear,
+      if (heightCm != null) 'height_cm': heightCm,
+      if (targetGainPct != null) 'target_gain_pct': targetGainPct,
+      if (equipment != null) 'equipment': equipment,
+      if (handleKg != null) 'handle_kg': handleKg,
+      if (platesJson != null) 'plates_json': platesJson,
+    });
+  }
+
+  UserProfileCompanion copyWith({
+    Value<int>? id,
+    Value<String>? sex,
+    Value<int>? birthYear,
+    Value<double>? heightCm,
+    Value<double>? targetGainPct,
+    Value<String>? equipment,
+    Value<double>? handleKg,
+    Value<String>? platesJson,
+  }) {
+    return UserProfileCompanion(
+      id: id ?? this.id,
+      sex: sex ?? this.sex,
+      birthYear: birthYear ?? this.birthYear,
+      heightCm: heightCm ?? this.heightCm,
+      targetGainPct: targetGainPct ?? this.targetGainPct,
+      equipment: equipment ?? this.equipment,
+      handleKg: handleKg ?? this.handleKg,
+      platesJson: platesJson ?? this.platesJson,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (sex.present) {
+      map['sex'] = Variable<String>(sex.value);
+    }
+    if (birthYear.present) {
+      map['birth_year'] = Variable<int>(birthYear.value);
+    }
+    if (heightCm.present) {
+      map['height_cm'] = Variable<double>(heightCm.value);
+    }
+    if (targetGainPct.present) {
+      map['target_gain_pct'] = Variable<double>(targetGainPct.value);
+    }
+    if (equipment.present) {
+      map['equipment'] = Variable<String>(equipment.value);
+    }
+    if (handleKg.present) {
+      map['handle_kg'] = Variable<double>(handleKg.value);
+    }
+    if (platesJson.present) {
+      map['plates_json'] = Variable<String>(platesJson.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserProfileCompanion(')
+          ..write('id: $id, ')
+          ..write('sex: $sex, ')
+          ..write('birthYear: $birthYear, ')
+          ..write('heightCm: $heightCm, ')
+          ..write('targetGainPct: $targetGainPct, ')
+          ..write('equipment: $equipment, ')
+          ..write('handleKg: $handleKg, ')
+          ..write('platesJson: $platesJson')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TrainingPlanTable extends TrainingPlan
+    with TableInfo<$TrainingPlanTable, PlanRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TrainingPlanTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    check: () => id.equals(1),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _splitIdMeta = const VerificationMeta(
+    'splitId',
+  );
+  @override
+  late final GeneratedColumn<String> splitId = GeneratedColumn<String>(
+    'split_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _levelMeta = const VerificationMeta('level');
+  @override
+  late final GeneratedColumn<String> level = GeneratedColumn<String>(
+    'level',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _weekdaysMeta = const VerificationMeta(
+    'weekdays',
+  );
+  @override
+  late final GeneratedColumn<String> weekdays = GeneratedColumn<String>(
+    'weekdays',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _blockStartMeta = const VerificationMeta(
+    'blockStart',
+  );
+  @override
+  late final GeneratedColumn<DateTime> blockStart = GeneratedColumn<DateTime>(
+    'block_start',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    splitId,
+    level,
+    weekdays,
+    blockStart,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'training_plan';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlanRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('split_id')) {
+      context.handle(
+        _splitIdMeta,
+        splitId.isAcceptableOrUnknown(data['split_id']!, _splitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_splitIdMeta);
+    }
+    if (data.containsKey('level')) {
+      context.handle(
+        _levelMeta,
+        level.isAcceptableOrUnknown(data['level']!, _levelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_levelMeta);
+    }
+    if (data.containsKey('weekdays')) {
+      context.handle(
+        _weekdaysMeta,
+        weekdays.isAcceptableOrUnknown(data['weekdays']!, _weekdaysMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_weekdaysMeta);
+    }
+    if (data.containsKey('block_start')) {
+      context.handle(
+        _blockStartMeta,
+        blockStart.isAcceptableOrUnknown(data['block_start']!, _blockStartMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_blockStartMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlanRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlanRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      splitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}split_id'],
+      )!,
+      level: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}level'],
+      )!,
+      weekdays: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}weekdays'],
+      )!,
+      blockStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}block_start'],
+      )!,
+    );
+  }
+
+  @override
+  $TrainingPlanTable createAlias(String alias) {
+    return $TrainingPlanTable(attachedDatabase, alias);
+  }
+}
+
+class PlanRow extends DataClass implements Insertable<PlanRow> {
+  final int id;
+
+  /// Id de la división (`assets/splits/<id>.yaml`).
+  final String splitId;
+
+  /// Nombre de `TrainingLevel` del motor.
+  final String level;
+
+  /// Días de entrenamiento: 1 = lunes … 7 = domingo, separados por coma.
+  final String weekdays;
+
+  /// Inicio del bloque actual (las semanas del bloque cuentan desde aquí).
+  final DateTime blockStart;
+  const PlanRow({
+    required this.id,
+    required this.splitId,
+    required this.level,
+    required this.weekdays,
+    required this.blockStart,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['split_id'] = Variable<String>(splitId);
+    map['level'] = Variable<String>(level);
+    map['weekdays'] = Variable<String>(weekdays);
+    map['block_start'] = Variable<DateTime>(blockStart);
+    return map;
+  }
+
+  TrainingPlanCompanion toCompanion(bool nullToAbsent) {
+    return TrainingPlanCompanion(
+      id: Value(id),
+      splitId: Value(splitId),
+      level: Value(level),
+      weekdays: Value(weekdays),
+      blockStart: Value(blockStart),
+    );
+  }
+
+  factory PlanRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlanRow(
+      id: serializer.fromJson<int>(json['id']),
+      splitId: serializer.fromJson<String>(json['splitId']),
+      level: serializer.fromJson<String>(json['level']),
+      weekdays: serializer.fromJson<String>(json['weekdays']),
+      blockStart: serializer.fromJson<DateTime>(json['blockStart']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'splitId': serializer.toJson<String>(splitId),
+      'level': serializer.toJson<String>(level),
+      'weekdays': serializer.toJson<String>(weekdays),
+      'blockStart': serializer.toJson<DateTime>(blockStart),
+    };
+  }
+
+  PlanRow copyWith({
+    int? id,
+    String? splitId,
+    String? level,
+    String? weekdays,
+    DateTime? blockStart,
+  }) => PlanRow(
+    id: id ?? this.id,
+    splitId: splitId ?? this.splitId,
+    level: level ?? this.level,
+    weekdays: weekdays ?? this.weekdays,
+    blockStart: blockStart ?? this.blockStart,
+  );
+  PlanRow copyWithCompanion(TrainingPlanCompanion data) {
+    return PlanRow(
+      id: data.id.present ? data.id.value : this.id,
+      splitId: data.splitId.present ? data.splitId.value : this.splitId,
+      level: data.level.present ? data.level.value : this.level,
+      weekdays: data.weekdays.present ? data.weekdays.value : this.weekdays,
+      blockStart: data.blockStart.present
+          ? data.blockStart.value
+          : this.blockStart,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanRow(')
+          ..write('id: $id, ')
+          ..write('splitId: $splitId, ')
+          ..write('level: $level, ')
+          ..write('weekdays: $weekdays, ')
+          ..write('blockStart: $blockStart')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, splitId, level, weekdays, blockStart);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlanRow &&
+          other.id == this.id &&
+          other.splitId == this.splitId &&
+          other.level == this.level &&
+          other.weekdays == this.weekdays &&
+          other.blockStart == this.blockStart);
+}
+
+class TrainingPlanCompanion extends UpdateCompanion<PlanRow> {
+  final Value<int> id;
+  final Value<String> splitId;
+  final Value<String> level;
+  final Value<String> weekdays;
+  final Value<DateTime> blockStart;
+  const TrainingPlanCompanion({
+    this.id = const Value.absent(),
+    this.splitId = const Value.absent(),
+    this.level = const Value.absent(),
+    this.weekdays = const Value.absent(),
+    this.blockStart = const Value.absent(),
+  });
+  TrainingPlanCompanion.insert({
+    this.id = const Value.absent(),
+    required String splitId,
+    required String level,
+    required String weekdays,
+    required DateTime blockStart,
+  }) : splitId = Value(splitId),
+       level = Value(level),
+       weekdays = Value(weekdays),
+       blockStart = Value(blockStart);
+  static Insertable<PlanRow> custom({
+    Expression<int>? id,
+    Expression<String>? splitId,
+    Expression<String>? level,
+    Expression<String>? weekdays,
+    Expression<DateTime>? blockStart,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (splitId != null) 'split_id': splitId,
+      if (level != null) 'level': level,
+      if (weekdays != null) 'weekdays': weekdays,
+      if (blockStart != null) 'block_start': blockStart,
+    });
+  }
+
+  TrainingPlanCompanion copyWith({
+    Value<int>? id,
+    Value<String>? splitId,
+    Value<String>? level,
+    Value<String>? weekdays,
+    Value<DateTime>? blockStart,
+  }) {
+    return TrainingPlanCompanion(
+      id: id ?? this.id,
+      splitId: splitId ?? this.splitId,
+      level: level ?? this.level,
+      weekdays: weekdays ?? this.weekdays,
+      blockStart: blockStart ?? this.blockStart,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (splitId.present) {
+      map['split_id'] = Variable<String>(splitId.value);
+    }
+    if (level.present) {
+      map['level'] = Variable<String>(level.value);
+    }
+    if (weekdays.present) {
+      map['weekdays'] = Variable<String>(weekdays.value);
+    }
+    if (blockStart.present) {
+      map['block_start'] = Variable<DateTime>(blockStart.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrainingPlanCompanion(')
+          ..write('id: $id, ')
+          ..write('splitId: $splitId, ')
+          ..write('level: $level, ')
+          ..write('weekdays: $weekdays, ')
+          ..write('blockStart: $blockStart')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CheckinsTable extends Checkins
+    with TableInfo<$CheckinsTable, CheckinRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CheckinsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 10,
+      maxTextLength: 10,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sleepMeta = const VerificationMeta('sleep');
+  @override
+  late final GeneratedColumn<int> sleep = GeneratedColumn<int>(
+    'sleep',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(sleep).isBetweenValues(1, 5),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _energyMeta = const VerificationMeta('energy');
+  @override
+  late final GeneratedColumn<int> energy = GeneratedColumn<int>(
+    'energy',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(energy).isBetweenValues(1, 5),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sorenessMeta = const VerificationMeta(
+    'soreness',
+  );
+  @override
+  late final GeneratedColumn<int> soreness = GeneratedColumn<int>(
+    'soreness',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(soreness).isBetweenValues(1, 5),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jointsMeta = const VerificationMeta('joints');
+  @override
+  late final GeneratedColumn<int> joints = GeneratedColumn<int>(
+    'joints',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(joints).isBetweenValues(1, 5),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordedAtMeta = const VerificationMeta(
+    'recordedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> recordedAt = GeneratedColumn<DateTime>(
+    'recorded_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    day,
+    sleep,
+    energy,
+    soreness,
+    joints,
+    recordedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'checkins';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CheckinRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('sleep')) {
+      context.handle(
+        _sleepMeta,
+        sleep.isAcceptableOrUnknown(data['sleep']!, _sleepMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sleepMeta);
+    }
+    if (data.containsKey('energy')) {
+      context.handle(
+        _energyMeta,
+        energy.isAcceptableOrUnknown(data['energy']!, _energyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_energyMeta);
+    }
+    if (data.containsKey('soreness')) {
+      context.handle(
+        _sorenessMeta,
+        soreness.isAcceptableOrUnknown(data['soreness']!, _sorenessMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sorenessMeta);
+    }
+    if (data.containsKey('joints')) {
+      context.handle(
+        _jointsMeta,
+        joints.isAcceptableOrUnknown(data['joints']!, _jointsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jointsMeta);
+    }
+    if (data.containsKey('recorded_at')) {
+      context.handle(
+        _recordedAtMeta,
+        recordedAt.isAcceptableOrUnknown(data['recorded_at']!, _recordedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {day};
+  @override
+  CheckinRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CheckinRow(
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      sleep: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sleep'],
+      )!,
+      energy: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}energy'],
+      )!,
+      soreness: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}soreness'],
+      )!,
+      joints: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}joints'],
+      )!,
+      recordedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}recorded_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CheckinsTable createAlias(String alias) {
+    return $CheckinsTable(attachedDatabase, alias);
+  }
+}
+
+class CheckinRow extends DataClass implements Insertable<CheckinRow> {
+  /// Día local en formato AAAA-MM-DD (un día del calendario, no un instante).
+  final String day;
+  final int sleep;
+  final int energy;
+  final int soreness;
+  final int joints;
+  final DateTime recordedAt;
+  const CheckinRow({
+    required this.day,
+    required this.sleep,
+    required this.energy,
+    required this.soreness,
+    required this.joints,
+    required this.recordedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['day'] = Variable<String>(day);
+    map['sleep'] = Variable<int>(sleep);
+    map['energy'] = Variable<int>(energy);
+    map['soreness'] = Variable<int>(soreness);
+    map['joints'] = Variable<int>(joints);
+    map['recorded_at'] = Variable<DateTime>(recordedAt);
+    return map;
+  }
+
+  CheckinsCompanion toCompanion(bool nullToAbsent) {
+    return CheckinsCompanion(
+      day: Value(day),
+      sleep: Value(sleep),
+      energy: Value(energy),
+      soreness: Value(soreness),
+      joints: Value(joints),
+      recordedAt: Value(recordedAt),
+    );
+  }
+
+  factory CheckinRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CheckinRow(
+      day: serializer.fromJson<String>(json['day']),
+      sleep: serializer.fromJson<int>(json['sleep']),
+      energy: serializer.fromJson<int>(json['energy']),
+      soreness: serializer.fromJson<int>(json['soreness']),
+      joints: serializer.fromJson<int>(json['joints']),
+      recordedAt: serializer.fromJson<DateTime>(json['recordedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'day': serializer.toJson<String>(day),
+      'sleep': serializer.toJson<int>(sleep),
+      'energy': serializer.toJson<int>(energy),
+      'soreness': serializer.toJson<int>(soreness),
+      'joints': serializer.toJson<int>(joints),
+      'recordedAt': serializer.toJson<DateTime>(recordedAt),
+    };
+  }
+
+  CheckinRow copyWith({
+    String? day,
+    int? sleep,
+    int? energy,
+    int? soreness,
+    int? joints,
+    DateTime? recordedAt,
+  }) => CheckinRow(
+    day: day ?? this.day,
+    sleep: sleep ?? this.sleep,
+    energy: energy ?? this.energy,
+    soreness: soreness ?? this.soreness,
+    joints: joints ?? this.joints,
+    recordedAt: recordedAt ?? this.recordedAt,
+  );
+  CheckinRow copyWithCompanion(CheckinsCompanion data) {
+    return CheckinRow(
+      day: data.day.present ? data.day.value : this.day,
+      sleep: data.sleep.present ? data.sleep.value : this.sleep,
+      energy: data.energy.present ? data.energy.value : this.energy,
+      soreness: data.soreness.present ? data.soreness.value : this.soreness,
+      joints: data.joints.present ? data.joints.value : this.joints,
+      recordedAt: data.recordedAt.present
+          ? data.recordedAt.value
+          : this.recordedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CheckinRow(')
+          ..write('day: $day, ')
+          ..write('sleep: $sleep, ')
+          ..write('energy: $energy, ')
+          ..write('soreness: $soreness, ')
+          ..write('joints: $joints, ')
+          ..write('recordedAt: $recordedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(day, sleep, energy, soreness, joints, recordedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CheckinRow &&
+          other.day == this.day &&
+          other.sleep == this.sleep &&
+          other.energy == this.energy &&
+          other.soreness == this.soreness &&
+          other.joints == this.joints &&
+          other.recordedAt == this.recordedAt);
+}
+
+class CheckinsCompanion extends UpdateCompanion<CheckinRow> {
+  final Value<String> day;
+  final Value<int> sleep;
+  final Value<int> energy;
+  final Value<int> soreness;
+  final Value<int> joints;
+  final Value<DateTime> recordedAt;
+  final Value<int> rowid;
+  const CheckinsCompanion({
+    this.day = const Value.absent(),
+    this.sleep = const Value.absent(),
+    this.energy = const Value.absent(),
+    this.soreness = const Value.absent(),
+    this.joints = const Value.absent(),
+    this.recordedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CheckinsCompanion.insert({
+    required String day,
+    required int sleep,
+    required int energy,
+    required int soreness,
+    required int joints,
+    required DateTime recordedAt,
+    this.rowid = const Value.absent(),
+  }) : day = Value(day),
+       sleep = Value(sleep),
+       energy = Value(energy),
+       soreness = Value(soreness),
+       joints = Value(joints),
+       recordedAt = Value(recordedAt);
+  static Insertable<CheckinRow> custom({
+    Expression<String>? day,
+    Expression<int>? sleep,
+    Expression<int>? energy,
+    Expression<int>? soreness,
+    Expression<int>? joints,
+    Expression<DateTime>? recordedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (day != null) 'day': day,
+      if (sleep != null) 'sleep': sleep,
+      if (energy != null) 'energy': energy,
+      if (soreness != null) 'soreness': soreness,
+      if (joints != null) 'joints': joints,
+      if (recordedAt != null) 'recorded_at': recordedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CheckinsCompanion copyWith({
+    Value<String>? day,
+    Value<int>? sleep,
+    Value<int>? energy,
+    Value<int>? soreness,
+    Value<int>? joints,
+    Value<DateTime>? recordedAt,
+    Value<int>? rowid,
+  }) {
+    return CheckinsCompanion(
+      day: day ?? this.day,
+      sleep: sleep ?? this.sleep,
+      energy: energy ?? this.energy,
+      soreness: soreness ?? this.soreness,
+      joints: joints ?? this.joints,
+      recordedAt: recordedAt ?? this.recordedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (sleep.present) {
+      map['sleep'] = Variable<int>(sleep.value);
+    }
+    if (energy.present) {
+      map['energy'] = Variable<int>(energy.value);
+    }
+    if (soreness.present) {
+      map['soreness'] = Variable<int>(soreness.value);
+    }
+    if (joints.present) {
+      map['joints'] = Variable<int>(joints.value);
+    }
+    if (recordedAt.present) {
+      map['recorded_at'] = Variable<DateTime>(recordedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CheckinsCompanion(')
+          ..write('day: $day, ')
+          ..write('sleep: $sleep, ')
+          ..write('energy: $energy, ')
+          ..write('soreness: $soreness, ')
+          ..write('joints: $joints, ')
+          ..write('recordedAt: $recordedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1631,6 +2920,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SetEventsTable setEvents = $SetEventsTable(this);
   late final $WeightEntriesTable weightEntries = $WeightEntriesTable(this);
   late final $IntakeEntriesTable intakeEntries = $IntakeEntriesTable(this);
+  late final $UserProfileTable userProfile = $UserProfileTable(this);
+  late final $TrainingPlanTable trainingPlan = $TrainingPlanTable(this);
+  late final $CheckinsTable checkins = $CheckinsTable(this);
   late final Index setEventsExerciseTime = Index(
     'set_events_exercise_time',
     'CREATE INDEX set_events_exercise_time ON set_events (exercise_id, performed_at)',
@@ -1644,6 +2936,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     setEvents,
     weightEntries,
     intakeEntries,
+    userProfile,
+    trainingPlan,
+    checkins,
     setEventsExerciseTime,
   ];
   @override
@@ -2830,6 +4125,694 @@ typedef $$IntakeEntriesTableProcessedTableManager =
       IntakeRow,
       PrefetchHooks Function()
     >;
+typedef $$UserProfileTableCreateCompanionBuilder =
+    UserProfileCompanion Function({
+      Value<int> id,
+      required String sex,
+      required int birthYear,
+      required double heightCm,
+      required double targetGainPct,
+      required String equipment,
+      required double handleKg,
+      required String platesJson,
+    });
+typedef $$UserProfileTableUpdateCompanionBuilder =
+    UserProfileCompanion Function({
+      Value<int> id,
+      Value<String> sex,
+      Value<int> birthYear,
+      Value<double> heightCm,
+      Value<double> targetGainPct,
+      Value<String> equipment,
+      Value<double> handleKg,
+      Value<String> platesJson,
+    });
+
+class $$UserProfileTableFilterComposer
+    extends Composer<_$AppDatabase, $UserProfileTable> {
+  $$UserProfileTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sex => $composableBuilder(
+    column: $table.sex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get birthYear => $composableBuilder(
+    column: $table.birthYear,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get heightCm => $composableBuilder(
+    column: $table.heightCm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get targetGainPct => $composableBuilder(
+    column: $table.targetGainPct,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get equipment => $composableBuilder(
+    column: $table.equipment,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get handleKg => $composableBuilder(
+    column: $table.handleKg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get platesJson => $composableBuilder(
+    column: $table.platesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UserProfileTableOrderingComposer
+    extends Composer<_$AppDatabase, $UserProfileTable> {
+  $$UserProfileTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sex => $composableBuilder(
+    column: $table.sex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get birthYear => $composableBuilder(
+    column: $table.birthYear,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get heightCm => $composableBuilder(
+    column: $table.heightCm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get targetGainPct => $composableBuilder(
+    column: $table.targetGainPct,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get equipment => $composableBuilder(
+    column: $table.equipment,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get handleKg => $composableBuilder(
+    column: $table.handleKg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get platesJson => $composableBuilder(
+    column: $table.platesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UserProfileTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UserProfileTable> {
+  $$UserProfileTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get sex =>
+      $composableBuilder(column: $table.sex, builder: (column) => column);
+
+  GeneratedColumn<int> get birthYear =>
+      $composableBuilder(column: $table.birthYear, builder: (column) => column);
+
+  GeneratedColumn<double> get heightCm =>
+      $composableBuilder(column: $table.heightCm, builder: (column) => column);
+
+  GeneratedColumn<double> get targetGainPct => $composableBuilder(
+    column: $table.targetGainPct,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get equipment =>
+      $composableBuilder(column: $table.equipment, builder: (column) => column);
+
+  GeneratedColumn<double> get handleKg =>
+      $composableBuilder(column: $table.handleKg, builder: (column) => column);
+
+  GeneratedColumn<String> get platesJson => $composableBuilder(
+    column: $table.platesJson,
+    builder: (column) => column,
+  );
+}
+
+class $$UserProfileTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UserProfileTable,
+          ProfileRow,
+          $$UserProfileTableFilterComposer,
+          $$UserProfileTableOrderingComposer,
+          $$UserProfileTableAnnotationComposer,
+          $$UserProfileTableCreateCompanionBuilder,
+          $$UserProfileTableUpdateCompanionBuilder,
+          (
+            ProfileRow,
+            BaseReferences<_$AppDatabase, $UserProfileTable, ProfileRow>,
+          ),
+          ProfileRow,
+          PrefetchHooks Function()
+        > {
+  $$UserProfileTableTableManager(_$AppDatabase db, $UserProfileTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserProfileTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserProfileTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UserProfileTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> sex = const Value.absent(),
+                Value<int> birthYear = const Value.absent(),
+                Value<double> heightCm = const Value.absent(),
+                Value<double> targetGainPct = const Value.absent(),
+                Value<String> equipment = const Value.absent(),
+                Value<double> handleKg = const Value.absent(),
+                Value<String> platesJson = const Value.absent(),
+              }) => UserProfileCompanion(
+                id: id,
+                sex: sex,
+                birthYear: birthYear,
+                heightCm: heightCm,
+                targetGainPct: targetGainPct,
+                equipment: equipment,
+                handleKg: handleKg,
+                platesJson: platesJson,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String sex,
+                required int birthYear,
+                required double heightCm,
+                required double targetGainPct,
+                required String equipment,
+                required double handleKg,
+                required String platesJson,
+              }) => UserProfileCompanion.insert(
+                id: id,
+                sex: sex,
+                birthYear: birthYear,
+                heightCm: heightCm,
+                targetGainPct: targetGainPct,
+                equipment: equipment,
+                handleKg: handleKg,
+                platesJson: platesJson,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UserProfileTable, ProfileRow>(table),
+                  BaseReferences<_$AppDatabase, $UserProfileTable, ProfileRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UserProfileTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UserProfileTable,
+      ProfileRow,
+      $$UserProfileTableFilterComposer,
+      $$UserProfileTableOrderingComposer,
+      $$UserProfileTableAnnotationComposer,
+      $$UserProfileTableCreateCompanionBuilder,
+      $$UserProfileTableUpdateCompanionBuilder,
+      (
+        ProfileRow,
+        BaseReferences<_$AppDatabase, $UserProfileTable, ProfileRow>,
+      ),
+      ProfileRow,
+      PrefetchHooks Function()
+    >;
+typedef $$TrainingPlanTableCreateCompanionBuilder =
+    TrainingPlanCompanion Function({
+      Value<int> id,
+      required String splitId,
+      required String level,
+      required String weekdays,
+      required DateTime blockStart,
+    });
+typedef $$TrainingPlanTableUpdateCompanionBuilder =
+    TrainingPlanCompanion Function({
+      Value<int> id,
+      Value<String> splitId,
+      Value<String> level,
+      Value<String> weekdays,
+      Value<DateTime> blockStart,
+    });
+
+class $$TrainingPlanTableFilterComposer
+    extends Composer<_$AppDatabase, $TrainingPlanTable> {
+  $$TrainingPlanTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get splitId => $composableBuilder(
+    column: $table.splitId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get weekdays => $composableBuilder(
+    column: $table.weekdays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get blockStart => $composableBuilder(
+    column: $table.blockStart,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TrainingPlanTableOrderingComposer
+    extends Composer<_$AppDatabase, $TrainingPlanTable> {
+  $$TrainingPlanTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get splitId => $composableBuilder(
+    column: $table.splitId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get weekdays => $composableBuilder(
+    column: $table.weekdays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get blockStart => $composableBuilder(
+    column: $table.blockStart,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TrainingPlanTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TrainingPlanTable> {
+  $$TrainingPlanTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get splitId =>
+      $composableBuilder(column: $table.splitId, builder: (column) => column);
+
+  GeneratedColumn<String> get level =>
+      $composableBuilder(column: $table.level, builder: (column) => column);
+
+  GeneratedColumn<String> get weekdays =>
+      $composableBuilder(column: $table.weekdays, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get blockStart => $composableBuilder(
+    column: $table.blockStart,
+    builder: (column) => column,
+  );
+}
+
+class $$TrainingPlanTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TrainingPlanTable,
+          PlanRow,
+          $$TrainingPlanTableFilterComposer,
+          $$TrainingPlanTableOrderingComposer,
+          $$TrainingPlanTableAnnotationComposer,
+          $$TrainingPlanTableCreateCompanionBuilder,
+          $$TrainingPlanTableUpdateCompanionBuilder,
+          (PlanRow, BaseReferences<_$AppDatabase, $TrainingPlanTable, PlanRow>),
+          PlanRow,
+          PrefetchHooks Function()
+        > {
+  $$TrainingPlanTableTableManager(_$AppDatabase db, $TrainingPlanTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TrainingPlanTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TrainingPlanTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TrainingPlanTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> splitId = const Value.absent(),
+                Value<String> level = const Value.absent(),
+                Value<String> weekdays = const Value.absent(),
+                Value<DateTime> blockStart = const Value.absent(),
+              }) => TrainingPlanCompanion(
+                id: id,
+                splitId: splitId,
+                level: level,
+                weekdays: weekdays,
+                blockStart: blockStart,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String splitId,
+                required String level,
+                required String weekdays,
+                required DateTime blockStart,
+              }) => TrainingPlanCompanion.insert(
+                id: id,
+                splitId: splitId,
+                level: level,
+                weekdays: weekdays,
+                blockStart: blockStart,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TrainingPlanTable, PlanRow>(table),
+                  BaseReferences<_$AppDatabase, $TrainingPlanTable, PlanRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TrainingPlanTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TrainingPlanTable,
+      PlanRow,
+      $$TrainingPlanTableFilterComposer,
+      $$TrainingPlanTableOrderingComposer,
+      $$TrainingPlanTableAnnotationComposer,
+      $$TrainingPlanTableCreateCompanionBuilder,
+      $$TrainingPlanTableUpdateCompanionBuilder,
+      (PlanRow, BaseReferences<_$AppDatabase, $TrainingPlanTable, PlanRow>),
+      PlanRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CheckinsTableCreateCompanionBuilder = CheckinsCompanion Function({
+  required String day,
+  required int sleep,
+  required int energy,
+  required int soreness,
+  required int joints,
+  required DateTime recordedAt,
+  Value<int> rowid,
+});
+typedef $$CheckinsTableUpdateCompanionBuilder = CheckinsCompanion Function({
+  Value<String> day,
+  Value<int> sleep,
+  Value<int> energy,
+  Value<int> soreness,
+  Value<int> joints,
+  Value<DateTime> recordedAt,
+  Value<int> rowid,
+});
+
+class $$CheckinsTableFilterComposer
+    extends Composer<_$AppDatabase, $CheckinsTable> {
+  $$CheckinsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sleep => $composableBuilder(
+    column: $table.sleep,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get energy => $composableBuilder(
+    column: $table.energy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get soreness => $composableBuilder(
+    column: $table.soreness,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get joints => $composableBuilder(
+    column: $table.joints,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CheckinsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CheckinsTable> {
+  $$CheckinsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sleep => $composableBuilder(
+    column: $table.sleep,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get energy => $composableBuilder(
+    column: $table.energy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get soreness => $composableBuilder(
+    column: $table.soreness,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get joints => $composableBuilder(
+    column: $table.joints,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CheckinsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CheckinsTable> {
+  $$CheckinsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get sleep =>
+      $composableBuilder(column: $table.sleep, builder: (column) => column);
+
+  GeneratedColumn<int> get energy =>
+      $composableBuilder(column: $table.energy, builder: (column) => column);
+
+  GeneratedColumn<int> get soreness =>
+      $composableBuilder(column: $table.soreness, builder: (column) => column);
+
+  GeneratedColumn<int> get joints =>
+      $composableBuilder(column: $table.joints, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$CheckinsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CheckinsTable,
+          CheckinRow,
+          $$CheckinsTableFilterComposer,
+          $$CheckinsTableOrderingComposer,
+          $$CheckinsTableAnnotationComposer,
+          $$CheckinsTableCreateCompanionBuilder,
+          $$CheckinsTableUpdateCompanionBuilder,
+          (
+            CheckinRow,
+            BaseReferences<_$AppDatabase, $CheckinsTable, CheckinRow>,
+          ),
+          CheckinRow,
+          PrefetchHooks Function()
+        > {
+  $$CheckinsTableTableManager(_$AppDatabase db, $CheckinsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CheckinsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CheckinsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CheckinsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> day = const Value.absent(),
+                Value<int> sleep = const Value.absent(),
+                Value<int> energy = const Value.absent(),
+                Value<int> soreness = const Value.absent(),
+                Value<int> joints = const Value.absent(),
+                Value<DateTime> recordedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CheckinsCompanion(
+                day: day,
+                sleep: sleep,
+                energy: energy,
+                soreness: soreness,
+                joints: joints,
+                recordedAt: recordedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String day,
+                required int sleep,
+                required int energy,
+                required int soreness,
+                required int joints,
+                required DateTime recordedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CheckinsCompanion.insert(
+                day: day,
+                sleep: sleep,
+                energy: energy,
+                soreness: soreness,
+                joints: joints,
+                recordedAt: recordedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CheckinsTable, CheckinRow>(table),
+                  BaseReferences<_$AppDatabase, $CheckinsTable, CheckinRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CheckinsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CheckinsTable,
+      CheckinRow,
+      $$CheckinsTableFilterComposer,
+      $$CheckinsTableOrderingComposer,
+      $$CheckinsTableAnnotationComposer,
+      $$CheckinsTableCreateCompanionBuilder,
+      $$CheckinsTableUpdateCompanionBuilder,
+      (CheckinRow, BaseReferences<_$AppDatabase, $CheckinsTable, CheckinRow>),
+      CheckinRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2842,4 +4825,10 @@ class $AppDatabaseManager {
       $$WeightEntriesTableTableManager(_db, _db.weightEntries);
   $$IntakeEntriesTableTableManager get intakeEntries =>
       $$IntakeEntriesTableTableManager(_db, _db.intakeEntries);
+  $$UserProfileTableTableManager get userProfile =>
+      $$UserProfileTableTableManager(_db, _db.userProfile);
+  $$TrainingPlanTableTableManager get trainingPlan =>
+      $$TrainingPlanTableTableManager(_db, _db.trainingPlan);
+  $$CheckinsTableTableManager get checkins =>
+      $$CheckinsTableTableManager(_db, _db.checkins);
 }

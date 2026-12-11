@@ -6,15 +6,9 @@
 library;
 
 import '../engine/engine.dart' as engine;
+import 'yaml_fields.dart';
 
-class LibraryFormatException implements Exception {
-  const LibraryFormatException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => 'LibraryFormatException: $message';
-}
+export 'yaml_fields.dart' show LibraryFormatException;
 
 enum Equipment { dumbbells, flatBench, inclineBench, step }
 
@@ -46,6 +40,7 @@ enum MovementPattern {
   shoulderExtension,
   plantarFlexion,
   spinalFlexion,
+  scapularElevation,
 }
 
 enum CameraView { lateral, frontal }
@@ -268,7 +263,7 @@ class Exercise {
   /// inválido, referencia rota) lanza [LibraryFormatException] indicando
   /// exactamente dónde está.
   factory Exercise.fromMap(Object? data, {required String source}) {
-    final f = _Fields(data, source);
+    final f = YamlFields(data, source);
     final id = f.string('id');
     if (!RegExp(r'^[a-z0-9_]+$').hasMatch(id)) {
       throw LibraryFormatException('$source.id: "$id" debe ser snake_case');
@@ -290,7 +285,7 @@ class Exercise {
     final jointActions = [
       for (final (i, item) in bio.list('joint_actions').indexed)
         () {
-          final j = _Fields(item, '$source.biomechanics.joint_actions[$i]');
+          final j = YamlFields(item, '$source.biomechanics.joint_actions[$i]');
           final action = JointAction(j.string('joint'), j.string('action'));
           j.done();
           return action;
@@ -319,7 +314,7 @@ class Exercise {
     final faults = [
       for (final (i, item) in tech.list('common_faults').indexed)
         () {
-          final t = _Fields(item, '$source.technique.common_faults[$i]');
+          final t = YamlFields(item, '$source.technique.common_faults[$i]');
           final fault = TechniqueFault(
             id: t.string('id'),
             description: t.string('description'),
@@ -361,7 +356,7 @@ class Exercise {
       final visionFaults = [
         for (final (i, item) in v.list('faults', optional: true).indexed)
           () {
-            final vf = _Fields(item, '${v.path}.faults[$i]');
+            final vf = YamlFields(item, '${v.path}.faults[$i]');
             final fault = VisionFault(
               id: vf.string('id'),
               phase: vf.enumValue('phase', FaultPhase.values),
@@ -390,7 +385,7 @@ class Exercise {
     final sources = [
       for (final (i, item) in f.list('sources', optional: true).indexed)
         () {
-          final s = _Fields(item, '$source.sources[$i]');
+          final s = YamlFields(item, '$source.sources[$i]');
           final citation = Citation(s.string('citation'), verified: s.boolean('verified'));
           s.done();
           return citation;
@@ -428,99 +423,3 @@ class Exercise {
 /// Lector estricto: además de validar tipos, al final ([done]) rechaza
 /// claves que nadie leyó. Así un error de escritura como `rep_rnage` no se
 /// ignora en silencio.
-class _Fields {
-  _Fields(Object? value, this.path) : _map = _asMap(value, path);
-
-  final Map<String, Object?> _map;
-  final String path;
-  final _read = <String>{};
-
-  static Map<String, Object?> _asMap(Object? value, String path) {
-    if (value is Map) return value.map((k, v) => MapEntry(k.toString(), v));
-    throw LibraryFormatException('$path: se esperaba un objeto');
-  }
-
-  Object? _get(String key) {
-    _read.add(key);
-    return _map[key];
-  }
-
-  Never _fail(String key, String expected) =>
-      throw LibraryFormatException('$path.$key: $expected');
-
-  String string(String key) {
-    final v = _get(key);
-    if (v is String && v.trim().isNotEmpty) return v.trim();
-    _fail(key, 'se esperaba texto no vacío');
-  }
-
-  int integer(String key) {
-    final v = _get(key);
-    if (v is int) return v;
-    _fail(key, 'se esperaba un número entero');
-  }
-
-  int degrees(String key) {
-    final v = integer(key);
-    if (v < 0 || v > 180) _fail(key, 'los grados deben estar entre 0 y 180');
-    return v;
-  }
-
-  bool boolean(String key) {
-    final v = _get(key);
-    if (v is bool) return v;
-    _fail(key, 'se esperaba true o false');
-  }
-
-  List<Object?> list(String key, {bool optional = false}) {
-    final v = _get(key);
-    if (v == null && optional) return const [];
-    if (v is List) return v;
-    _fail(key, 'se esperaba una lista');
-  }
-
-  List<String> strings(String key, {bool optional = false}) {
-    final items = list(key, optional: optional);
-    if (!optional && items.isEmpty) _fail(key, 'la lista no puede estar vacía');
-    return [
-      for (final item in items)
-        if (item is String && item.trim().isNotEmpty)
-          item.trim()
-        else
-          _fail(key, 'cada elemento debe ser texto no vacío'),
-    ];
-  }
-
-  T enumValue<T extends Enum>(String key, List<T> values) =>
-      _byName(values, string(key), '$path.$key');
-
-  Set<T> enumSet<T extends Enum>(String key, List<T> values, {bool optional = false}) {
-    final names = strings(key, optional: optional);
-    final set = {for (final n in names) _byName(values, n, '$path.$key')};
-    if (set.length != names.length) _fail(key, 'valores repetidos');
-    return set;
-  }
-
-  _Fields child(String key) => _Fields(_get(key), '$path.$key');
-
-  _Fields? optChild(String key) {
-    final v = _get(key);
-    return v == null ? null : _Fields(v, '$path.$key');
-  }
-
-  void done() {
-    final unknown = _map.keys.toSet().difference(_read);
-    if (unknown.isNotEmpty) {
-      throw LibraryFormatException(
-          '$path: claves desconocidas $unknown (¿error de escritura?)');
-    }
-  }
-}
-
-T _byName<T extends Enum>(List<T> values, String name, String path) {
-  for (final v in values) {
-    if (v.name == name) return v;
-  }
-  throw LibraryFormatException(
-      '$path: "$name" no es válido; opciones: ${values.map((v) => v.name).join(', ')}');
-}

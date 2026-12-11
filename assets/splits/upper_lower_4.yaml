@@ -1,0 +1,50 @@
+id: upper_lower_4
+name: Torso / Pierna · 4 días
+summary: Torso A, Pierna A, Torso B, Pierna B.
+sessions_per_week: {min: 4, max: 4}
+session_minutes: 55–70
+best_for: Intermedios. Es el equilibrio más usado entre estímulo, recuperación y tiempo.
+pros:
+  - Cada músculo 2 veces por semana con sesiones manejables.
+  - Fácil de progresar y de acomodar en la semana.
+  - Más espacio para aislamientos que el cuerpo completo.
+cons:
+  - 4 días de entrenamiento.
+  - Los días de torso son largos (pecho, espalda, hombro y brazos).
+  - Con tus mancuernas, el día de pierna se queda corto de carga; por eso usa ejercicios a una pierna.
+days:
+  - name: Torso A
+    slots:
+      - {exercise: db_flat_press, sets: 4}
+      - {exercise: db_one_arm_row, sets: 3}
+      - {exercise: db_incline_press, sets: 3}
+      - {exercise: db_pullover, sets: 2}
+      - {exercise: db_lateral_raise, sets: 3}
+      - {exercise: db_overhead_triceps_extension, sets: 3}
+  - name: Pierna A
+    slots:
+      - {exercise: db_romanian_deadlift, sets: 4}
+      - {exercise: db_goblet_squat, sets: 3}
+      - {exercise: db_hip_thrust, sets: 3}
+      - {exercise: db_single_leg_calf_raise, sets: 3}
+      - {exercise: db_weighted_crunch, sets: 2}
+  - name: Torso B
+    slots:
+      - {exercise: db_incline_press, sets: 3}
+      - {exercise: db_chest_supported_row, sets: 4}
+      - {exercise: db_seated_shoulder_press, sets: 3}
+      - {exercise: db_fly, sets: 2}
+      - {exercise: db_rear_delt_fly, sets: 3}
+      - {exercise: db_incline_curl, sets: 3}
+      - {exercise: db_skull_crusher, sets: 2}
+  - name: Pierna B
+    slots:
+      - {exercise: db_bulgarian_split_squat, sets: 3}
+      - {exercise: db_single_leg_rdl, sets: 3}
+      - {exercise: db_reverse_lunge, sets: 3}
+      - {exercise: db_seated_calf_raise, sets: 3}
+evidence_note: >-
+  Frecuencia 2 por músculo con volumen moderado por sesión. No es superior a otras divisiones con
+  el mismo volumen, pero es fácil de cumplir y de progresar.
+sources:
+  - {citation: "Schoenfeld BJ, Grgic J, Krieger J. (2019). How many times per week should a muscle be trained to maximize muscle hypertrophy? J Sports Sci 37(11):1286-1295.", verified: false}

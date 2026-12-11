@@ -1,0 +1,49 @@
+id: feet_elevated_push_up
+name: Flexiones con pies elevados
+aliases: [Decline push-up]
+equipment: [flatBench]
+loading: bodyweight
+pattern: horizontalPush
+compound: true
+unilateral: false
+muscles:
+  primary: [chest]
+  secondary: [triceps, frontDelts, abs]
+biomechanics:
+  joint_actions:
+    - {joint: hombro, action: flexión y aducción horizontal}
+    - {joint: codo, action: extensión}
+  resistance_profile: >-
+    Más difícil abajo. Elevar los pies desplaza más peso corporal a los brazos
+    y orienta el trabajo hacia la parte alta del pecho y el hombro.
+prescription:
+  rep_range: [6, 20]
+  target_rir: 2
+technique:
+  setup:
+    - Pies sobre el banco, manos en el suelo algo más abiertas que los hombros.
+    - Cuerpo recto de la cabeza a los talones.
+  execution:
+    - Baja el pecho hasta casi tocar el suelo con los codos a unos 45°.
+    - Empuja sin dejar que la cadera se hunda.
+  cues: [Cuerpo de tabla, Pecho al suelo, Codos en flecha]
+  common_faults:
+    - id: hips_sag
+      description: La cadera se hunde.
+      risk: Estrés lumbar.
+      correction: Aprieta glúteos y abdomen; si no puedes, vuelve a las flexiones normales.
+    - id: partial_rom
+      description: No bajar lo suficiente.
+      risk: Menos estímulo.
+      correction: Baja hasta casi tocar el suelo.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 85, concentric: toRest}
+  faults:
+    - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 105, message: Baja más el pecho.}
+    - {id: hips_sag, phase: whole, angle: hip, when: below, deg: 155, message: Cadera fuera de línea; cuerpo recto.}
+  thresholds_provisional: true
+easier: [push_up]
+evidence_note: >-
+  Progresión de las flexiones cuando 25+ repeticiones dejan de ser un reto;
+  útil mientras las mancuernas de casa se quedan cortas para el pecho.

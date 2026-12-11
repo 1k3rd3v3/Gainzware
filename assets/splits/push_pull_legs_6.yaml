@@ -1,0 +1,60 @@
+id: push_pull_legs_6
+name: Empuje / Tirón / Pierna · 6 días
+summary: Empuje, Tirón y Pierna, dos veces por semana.
+sessions_per_week: {min: 6, max: 6}
+session_minutes: 50–65
+best_for: Avanzados con mucho tiempo y buena recuperación.
+pros:
+  - El mayor volumen semanal de calidad.
+  - Frecuencia 2 con sesiones enfocadas.
+  - Permite especializar músculos rezagados.
+cons:
+  - 6 días; exige tiempo, sueño y comida.
+  - Riesgo de fatiga acumulada y molestias.
+  - Poco margen si un día no puedes.
+days:
+  - name: Empuje A
+    slots:
+      - {exercise: db_flat_press, sets: 4}
+      - {exercise: db_seated_shoulder_press, sets: 3}
+      - {exercise: db_fly, sets: 3}
+      - {exercise: db_lateral_raise, sets: 4}
+      - {exercise: db_overhead_triceps_extension, sets: 3}
+  - name: Tirón A
+    slots:
+      - {exercise: db_one_arm_row, sets: 4}
+      - {exercise: db_pullover, sets: 3}
+      - {exercise: db_rear_delt_fly, sets: 3}
+      - {exercise: db_incline_curl, sets: 3}
+      - {exercise: db_shrug, sets: 2}
+  - name: Pierna A
+    slots:
+      - {exercise: db_romanian_deadlift, sets: 4}
+      - {exercise: db_goblet_squat, sets: 3}
+      - {exercise: db_hip_thrust, sets: 3}
+      - {exercise: db_single_leg_calf_raise, sets: 3}
+  - name: Empuje B
+    slots:
+      - {exercise: db_incline_press, sets: 4}
+      - {exercise: db_close_grip_press, sets: 3}
+      - {exercise: pike_push_up, sets: 3}
+      - {exercise: db_lateral_raise, sets: 3}
+      - {exercise: db_skull_crusher, sets: 3}
+  - name: Tirón B
+    slots:
+      - {exercise: db_chest_supported_row, sets: 4}
+      - {exercise: db_rear_delt_fly, sets: 3}
+      - {exercise: db_hammer_curl, sets: 3}
+      - {exercise: db_concentration_curl, sets: 2}
+  - name: Pierna B
+    slots:
+      - {exercise: db_bulgarian_split_squat, sets: 4}
+      - {exercise: db_single_leg_rdl, sets: 3}
+      - {exercise: db_step_up, sets: 3}
+      - {exercise: db_seated_calf_raise, sets: 3}
+      - {exercise: db_weighted_crunch, sets: 2}
+evidence_note: >-
+  Mucho volumen semanal repartido en frecuencia 2. Más volumen da más hipertrofia con
+  rendimientos decrecientes y más coste de recuperación; no es para empezar.
+sources:
+  - {citation: "Schoenfeld BJ, Ogborn D, Krieger JW. (2017). Dose-response relationship between weekly resistance training volume and increases in muscle mass. J Sports Sci 35(11):1073-1082.", verified: true}

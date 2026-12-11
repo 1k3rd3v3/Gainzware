@@ -1,0 +1,43 @@
+id: db_skull_crusher
+name: Press francés con mancuernas
+aliases: [Dumbbell skull crusher, Lying triceps extension]
+equipment: [dumbbells, flatBench]
+loading: pair
+pattern: elbowExtension
+compound: false
+unilateral: false
+muscles:
+  primary: [triceps]
+biomechanics:
+  joint_actions:
+    - {joint: codo, action: extensión con el hombro flexionado}
+  resistance_profile: Más difícil abajo, con el codo flexionado.
+prescription:
+  rep_range: [10, 15]
+  target_rir: 2
+technique:
+  setup:
+    - Recostado en el banco, mancuernas arriba con palmas enfrentadas.
+    - Brazos ligeramente inclinados hacia atrás (no verticales) para mantener tensión.
+  execution:
+    - Baja las mancuernas a los lados de la cabeza doblando solo los codos.
+    - Extiende sin mover los brazos.
+  cues: [Brazos quietos, Codos al techo, Baja controlado]
+  common_faults:
+    - id: elbows_move
+      description: Mover los brazos (convertirlo en un press).
+      risk: El tríceps trabaja menos.
+      correction: Fija los brazos; solo se mueven los antebrazos.
+    - id: partial_rom
+      description: Recorrido corto.
+      risk: Menos estímulo.
+      correction: Baja hasta que las mancuernas queden junto a la cabeza.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 65, concentric: toRest}
+  faults:
+    - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 85, message: Baja más las mancuernas.}
+  thresholds_provisional: true
+evidence_note: >-
+  Aislamiento de tríceps con el hombro flexionado: la porción larga trabaja más
+  estirada que en extensiones con el brazo junto al cuerpo.

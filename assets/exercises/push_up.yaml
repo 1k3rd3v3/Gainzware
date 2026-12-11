@@ -33,7 +33,14 @@ technique:
       description: No bajar lo suficiente.
       risk: Menos estímulo.
       correction: Pon un objeto bajo el pecho como referencia de profundidad.
-harder: [db_flat_press]
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 165, turn_deg: 85, concentric: toRest}
+  faults:
+    - {id: partial_rom, phase: turn, angle: elbow, when: above, deg: 105, message: Baja más el pecho.}
+    - {id: hips_sag, phase: whole, angle: hip, when: below, deg: 155, message: Cadera fuera de línea; cuerpo recto como tabla.}
+  thresholds_provisional: true
+harder: [db_flat_press, feet_elevated_push_up]
 evidence_note: >-
   Con suficiente proximidad al fallo, las flexiones producen hipertrofia del pecho comparable
   al press en principiantes. Útil cuando las mancuernas se quedan cortas.

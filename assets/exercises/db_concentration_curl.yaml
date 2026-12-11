@@ -1,0 +1,39 @@
+id: db_concentration_curl
+name: Curl concentrado
+aliases: [Concentration curl]
+equipment: [dumbbells, flatBench]
+loading: single
+pattern: elbowFlexion
+compound: false
+unilateral: true
+muscles:
+  primary: [biceps]
+biomechanics:
+  joint_actions:
+    - {joint: codo, action: flexión con el brazo apoyado}
+  resistance_profile: Más difícil a mitad del recorrido.
+prescription:
+  rep_range: [8, 15]
+  target_rir: 1
+technique:
+  setup:
+    - Sentado en el banco, el codo apoyado en la cara interna del muslo.
+  execution:
+    - Sube la mancuerna hacia el hombro sin mover el brazo.
+    - Baja hasta extender casi por completo.
+  cues: [Brazo pegado al muslo, Estira abajo, Sin impulso]
+  common_faults:
+    - id: partial_rom
+      description: No extender abajo.
+      risk: Menos estímulo en la posición estirada.
+      correction: Baja hasta casi extender el codo.
+vision:
+  camera_view: lateral
+  rep: {angle: elbow, rest_deg: 155, turn_deg: 50, concentric: toTurn}
+  faults:
+    - {id: partial_rom, phase: rest, angle: elbow, when: below, deg: 135, message: Estira más el brazo abajo.}
+  thresholds_provisional: true
+easier: [db_curl]
+evidence_note: >-
+  El apoyo elimina el balanceo; útil para progresar el bíceps a una mano
+  con la mancuerna de hasta 20 kg.

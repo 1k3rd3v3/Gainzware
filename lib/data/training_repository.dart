@@ -28,6 +28,19 @@ class TrainingRepository {
     return id;
   }
 
+  /// La sesión más reciente, si empezó hace menos de [within]: así, cerrar y
+  /// abrir la app a mitad del entrenamiento continúa la misma sesión.
+  Future<String?> recentSessionId({
+    Duration within = const Duration(hours: 4),
+  }) async {
+    final row = await (_db.select(_db.sessions)
+          ..orderBy([(s) => OrderingTerm.desc(s.startedAt)])
+          ..limit(1))
+        .getSingleOrNull();
+    if (row == null) return null;
+    return _clock().toUtc().difference(row.startedAt) <= within ? row.id : null;
+  }
+
   /// Guarda una serie. Cuando este Future termina, la serie ya está en disco:
   /// la UI solo debe mostrarla como guardada después de eso.
   Future<String> logSet({

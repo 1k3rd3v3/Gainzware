@@ -4,17 +4,30 @@
 library;
 
 import 'dart:collection';
+import 'dart:io';
 
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../camera/pose_camera.dart';
-import '../../library/asset_loader.dart';
 import '../../library/exercise.dart';
+import '../../library/exercise_library.dart';
 import '../../vision/vision.dart';
 
 class VisionLabScreen extends StatefulWidget {
-  const VisionLabScreen({super.key});
+  const VisionLabScreen({
+    super.key,
+    required this.library,
+    this.initialExerciseId,
+    this.returnsReps = false,
+  });
+
+  final ExerciseLibrary library;
+  final String? initialExerciseId;
+
+  /// Si es `true`, muestra "Usar N reps" y devuelve el conteo al cerrar.
+  final bool returnsReps;
 
   @override
   State<VisionLabScreen> createState() => _VisionLabScreenState();
@@ -27,6 +40,10 @@ class _VisionLabScreenState extends State<VisionLabScreen> {
   PoseCameraFrame? _frame;
   final _frameTimes = Queue<Duration>();
   String? _error;
+  List<String> _framing = const [];
+
+  /// Fotogramas de la grabación en curso (solo puntos del cuerpo).
+  List<PoseFrame>? _recording;
 
   @override
   void initState() {
@@ -36,10 +53,10 @@ class _VisionLabScreenState extends State<VisionLabScreen> {
 
   Future<void> _init() async {
     try {
-      final library = await loadExerciseLibrary();
-      _exercises = [for (final e in library.all) if (e.vision != null) e]
+      _exercises = [for (final e in widget.library.all) if (e.vision != null) e]
         ..sort((a, b) => a.name.compareTo(b.name));
-      final initial = _exercises.firstWhere((e) => e.id == 'db_curl',
+      final initial = _exercises.firstWhere(
+          (e) => e.id == (widget.initialExerciseId ?? 'db_curl'),
           orElse: () => _exercises.first);
       setState(() => _analyzer = RepAnalyzer(initial));
       await _camera.start(_onFrame);
@@ -58,6 +75,8 @@ class _VisionLabScreenState extends State<VisionLabScreen> {
     setState(() {
       _frame = frame;
       _analyzer?.addFrame(frame.pose);
+      _recording?.add(frame.pose);
+      if (_analyzer case final a?) _framing = adviseFraming(frame.pose, a.spec);
       _frameTimes.add(frame.pose.timestamp);
       while (_frameTimes.isNotEmpty &&
           frame.pose.timestamp - _frameTimes.first > const Duration(seconds: 1)) {
@@ -66,7 +85,63 @@ class _VisionLabScreenState extends State<VisionLabScreen> {
     });
   }
 
-  void _select(Exercise e) => setState(() => _analyzer = RepAnalyzer(e));
+  void _select(Exercise e) => setState(() {
+        _analyzer = RepAnalyzer(e);
+        _recording = null;
+      });
+
+  void _startRecording() => setState(() {
+        _analyzer?.reset();
+        _recording = [];
+      });
+
+  /// Detiene la grabación, pregunta el conteo real y la guarda en el
+  /// almacenamiento privado de la app (solo puntos, nunca imagen).
+  Future<void> _stopRecording() async {
+    final frames = _recording;
+    final analyzer = _analyzer;
+    setState(() => _recording = null);
+    if (frames == null || analyzer == null || frames.isEmpty) return;
+    final ctrl = TextEditingController(text: '${analyzer.reps.length}');
+    final truth = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Cuántas repeticiones hiciste?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('La app contó ${analyzer.reps.length}. Escribe las que contaste TÚ: '
+                'es la referencia para medir la precisión.'),
+            const SizedBox(height: 8),
+            TextField(controller: ctrl, keyboardType: TextInputType.number, autofocus: true),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Descartar')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, int.tryParse(ctrl.text.trim())),
+            child: const Text('Guardar'),
+          ),
+        ],
+      ),
+    );
+    if (truth == null) return;
+    final recording = PoseRecording(
+      exerciseId: analyzer.exercise.id,
+      recordedAt: DateTime.now(),
+      frames: frames,
+      trueReps: truth,
+    );
+    final dir = Directory('${(await getApplicationSupportDirectory()).path}/recordings');
+    await dir.create(recursive: true);
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    await File('${dir.path}/${analyzer.exercise.id}-$stamp.json').writeAsString(recording.toJson());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('Grabación guardada: ${frames.length} fotogramas, $truth reps reales.'),
+    ));
+  }
 
   @override
   void dispose() {
@@ -81,6 +156,19 @@ class _VisionLabScreenState extends State<VisionLabScreen> {
       appBar: AppBar(
         title: const Text('Laboratorio de visión'),
         actions: [
+          if (widget.returnsReps && analyzer != null)
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(analyzer.reps.length),
+              child: Text('Usar ${analyzer.reps.length} reps'),
+            ),
+          IconButton(
+            tooltip: _recording == null ? 'Grabar serie (solo puntos)' : 'Detener grabación',
+            icon: Icon(_recording == null ? Icons.fiber_manual_record_outlined : Icons.stop_circle,
+                color: _recording == null ? null : Colors.redAccent),
+            onPressed: analyzer == null
+                ? null
+                : (_recording == null ? _startRecording : _stopRecording),
+          ),
           IconButton(
             tooltip: 'Nueva serie',
             icon: const Icon(Icons.restart_alt),
@@ -136,6 +224,29 @@ class _VisionLabScreenState extends State<VisionLabScreen> {
             if (_frame case final f?)
               CustomPaint(
                 painter: _SkeletonPainter(f, highlighted: analyzer.lockedSide),
+              ),
+            if (_framing.isNotEmpty)
+              Align(
+                alignment: Alignment.topCenter,
+                child: Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    _framing.join('\n'),
+                    style: const TextStyle(color: Colors.amberAccent),
+                  ),
+                ),
+              ),
+            if (_recording != null)
+              const Positioned(
+                left: 12,
+                bottom: 12,
+                child: Text('● GRABANDO PUNTOS', style: TextStyle(color: Colors.redAccent)),
               ),
           ],
         ),

@@ -1,0 +1,43 @@
+id: push_pull_legs_3
+name: Empuje / Tirón / Pierna · 3 días
+summary: Un día para cada patrón de movimiento.
+sessions_per_week: {min: 3, max: 3}
+session_minutes: 55–70
+best_for: Quien prefiere sesiones enfocadas y solo tiene 3 días.
+pros:
+  - Sesiones fáciles de entender.
+  - Mucha conexión con cada grupo muscular.
+  - Solo 3 días.
+cons:
+  - Cada músculo solo una vez por semana.
+  - Mucho volumen por sesión si buscas volumen alto, y ahí cada serie rinde menos.
+  - Faltar un día deja un grupo sin entrenar toda la semana.
+days:
+  - name: Empuje
+    slots:
+      - {exercise: db_flat_press, sets: 4}
+      - {exercise: db_incline_press, sets: 3}
+      - {exercise: db_seated_shoulder_press, sets: 3}
+      - {exercise: db_lateral_raise, sets: 4}
+      - {exercise: db_overhead_triceps_extension, sets: 3}
+  - name: Tirón
+    slots:
+      - {exercise: db_chest_supported_row, sets: 4}
+      - {exercise: db_one_arm_row, sets: 3}
+      - {exercise: db_pullover, sets: 3}
+      - {exercise: db_rear_delt_fly, sets: 3}
+      - {exercise: db_incline_curl, sets: 3}
+      - {exercise: db_hammer_curl, sets: 2}
+  - name: Pierna
+    slots:
+      - {exercise: db_bulgarian_split_squat, sets: 3}
+      - {exercise: db_romanian_deadlift, sets: 4}
+      - {exercise: db_goblet_squat, sets: 3}
+      - {exercise: db_hip_thrust, sets: 3}
+      - {exercise: db_single_leg_calf_raise, sets: 3}
+evidence_note: >-
+  Con frecuencia 1, todo el volumen semanal de un músculo cae en una sesión. Funciona con
+  volúmenes moderados; por encima de ~8–10 series por músculo en un día, cada serie aporta menos
+  (evidencia preliminar).
+sources:
+  - {citation: "Pelland JC, et al. (2024). The resistance training dose-response: meta-regressions exploring the effects of weekly volume and frequency on muscle hypertrophy and strength gains. SportRxiv (preprint).", verified: false}

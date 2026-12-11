@@ -8,6 +8,7 @@ export 'evidence.dart';
 export 'explanation.dart';
 export 'models.dart';
 export 'nutrition.dart';
+export 'planning.dart';
 export 'progression.dart';
 export 'stats.dart';
 export 'volume.dart';
