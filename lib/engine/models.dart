@@ -3,20 +3,22 @@
 library;
 
 enum Muscle {
-  chest('pecho'),
-  lats('dorsales'),
-  upperBack('espalda alta'),
-  frontDelts('deltoide anterior'),
-  sideDelts('deltoide lateral'),
-  rearDelts('deltoide posterior'),
-  biceps('bíceps'),
-  triceps('tríceps'),
-  quads('cuádriceps'),
-  hamstrings('isquiotibiales'),
-  glutes('glúteos'),
-  calves('pantorrillas'),
-  abs('abdomen');
+  chest('Pecho'),
+  lats('Dorsales'),
+  upperBack('Espalda alta'),
+  frontDelts('Deltoide anterior'),
+  sideDelts('Deltoide lateral'),
+  rearDelts('Deltoide posterior'),
+  biceps('Bíceps'),
+  triceps('Tríceps'),
+  quads('Cuádriceps'),
+  hamstrings('Isquiotibiales'),
+  glutes('Glúteos'),
+  calves('Pantorrillas'),
+  abs('Abdomen');
 
+  /// Nombre para mostrar, con mayúscula inicial (norma del español: solo la
+  /// primera palabra, "Deltoide lateral").
   const Muscle(this.label);
   final String label;
 }

@@ -62,11 +62,12 @@ class AthleteProfile {
   /// adaptan a este.
   Set<Equipment> get activeEquipment => atGym ? gymEquipment : equipment;
 
-  AthleteProfile copyWith({TrainingLocation? location, Set<Equipment>? gymEquipment}) => AthleteProfile(
+  AthleteProfile copyWith({TrainingLocation? location, Set<Equipment>? gymEquipment, double? targetGainPct}) =>
+      AthleteProfile(
         sex: sex,
         birthYear: birthYear,
         heightCm: heightCm,
-        targetGainPct: targetGainPct,
+        targetGainPct: targetGainPct ?? this.targetGainPct,
         equipment: equipment,
         handleKg: handleKg,
         plates: plates,

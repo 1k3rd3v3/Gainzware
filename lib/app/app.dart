@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/connection.dart';
@@ -5,9 +6,10 @@ import '../features/data/data_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/plan/plan_screen.dart';
 import '../features/progress/progress_screen.dart';
-import '../features/quick_log/quick_log_sheet.dart';
+import '../features/session/session_screen.dart';
 import '../features/today/today_screen.dart';
 import '../library/asset_loader.dart';
+import 'accent.dart';
 import 'services.dart';
 import 'theme.dart';
 import 'ui/ui.dart';
@@ -31,7 +33,11 @@ class GainzwareApp extends StatefulWidget {
 }
 
 class _GainzwareAppState extends State<GainzwareApp> {
-  late final Future<AppServices> _services = widget.open();
+  // El acento guardado se aplica antes de dibujar la primera pantalla.
+  late final Future<AppServices> _services = widget.open().then((s) async {
+    await AccentPrefs(s.secrets).load();
+    return s;
+  });
 
   // `Services` va en el `builder`, que envuelve al Navigator: así lo ven la
   // pantalla principal Y todas las que se abran con Navigator.push (fichas,
@@ -95,9 +101,9 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
   int _tab = 0;
 
   static const _items = [
-    NavItem('Hoy', Icons.bolt_outlined, Icons.bolt),
-    NavItem('Plan', Icons.calendar_today_outlined, Icons.calendar_today),
-    NavItem('Progreso', Icons.insights_outlined, Icons.insights),
+    NavItem('Hoy', CupertinoIcons.bolt, CupertinoIcons.bolt_fill),
+    NavItem('Plan', CupertinoIcons.calendar, CupertinoIcons.calendar_today),
+    NavItem('Progreso', CupertinoIcons.graph_square, CupertinoIcons.chart_bar_alt_fill),
     NavItem('Ejercicios', Icons.fitness_center_outlined, Icons.fitness_center),
   ];
 
@@ -158,6 +164,11 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     _activeScroll.value = y;
     return false;
   }
+
+  static const _ctaSize = 76.0;
+
+  /// Entrena ahora: la sesión del plan (o libre si aún no hay plan).
+  void _train() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SessionScreen()));
 
   void _openSettings() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DataScreen()));
 
@@ -253,17 +264,15 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
             left: Gz.gutter,
             right: Gz.gutter,
             bottom: 16 + pad.bottom,
-            child: Row(
-              children: [
-                Expanded(child: GlassNavBar(items: _items, index: _tab, onSelect: _go)),
-                const SizedBox(width: Gz.gap),
-                GlassIconButton(
-                  icon: Icons.add,
-                  tooltip: 'Registro rápido: peso, comida o entrenar',
-                  onPressed: () => showQuickLog(context),
-                ),
-              ],
-            ),
+            child: GlassNavBar(items: _items, index: _tab, onSelect: _go, centerGap: _ctaSize + 8),
+          ),
+          // Acción principal: grande, en el centro y de alto contraste, fácil
+          // de pulsar con el pulgar (y con la mano sudada).
+          Positioned(
+            bottom: 16 + pad.bottom + 32 - _ctaSize / 2 + 10,
+            left: 0,
+            right: 0,
+            child: Center(child: TrainButton(size: _ctaSize, onPressed: _train)),
           ),
         ],
       ),

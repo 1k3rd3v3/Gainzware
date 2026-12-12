@@ -357,10 +357,30 @@ class _LightPainter extends CustomPainter {
       );
     }
 
-    // Oscuro luminoso: el acento y un violeta frío se cruzan detrás del
-    // contenido; dan profundidad y algo vivo que el vidrio pueda refractar.
-    orb(lights.warm, 1.05, Gz.accent, 0.20);
-    orb(lights.soft, 0.95, Gz.recovery, 0.14);
+    // Laboratorio (ADR 0017): el acento y un azul frío se cruzan detrás del
+    // contenido, más tenues que en la 1.x; dan profundidad y algo vivo que
+    // el vidrio pueda refractar.
+    orb(lights.warm, 1.05, Gz.accent, 0.16);
+    orb(lights.soft, 0.95, const Color(0xFF9CA3AF), 0.05);
+
+    // Rejilla de papel milimetrado: cada 24 px y una mayor cada 4 celdas.
+    // Se desplaza con la luz (paralaje), no con el contenido.
+    const cell = 24.0;
+    final minor = Paint()
+      ..color = Gz.gridMinor
+      ..strokeWidth = 1;
+    final major = Paint()
+      ..color = Gz.gridMajor
+      ..strokeWidth = 1;
+    final offsetY = -(lift % (cell * 4));
+    for (var i = 0; i * cell <= size.width; i++) {
+      final x = i * cell + 0.5;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), i % 4 == 0 ? major : minor);
+    }
+    for (var i = 0; offsetY + i * cell <= size.height; i++) {
+      final y = offsetY + i * cell + 0.5;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), i % 4 == 0 ? major : minor);
+    }
   }
 
   @override

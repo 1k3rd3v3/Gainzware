@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../library/exercise.dart';
@@ -43,7 +44,7 @@ class _PickerState extends State<_Picker> {
             child: TextField(
               autofocus: true,
               decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(CupertinoIcons.search),
                 hintText: 'Buscar por nombre o músculo',
               ),
               onChanged: (v) => setState(() => _query = v),
@@ -57,7 +58,7 @@ class _PickerState extends State<_Picker> {
                   ListTile(
                     title: Text(e.name),
                     subtitle: Text(e.primary.map((m) => m.label).join(', ')),
-                    trailing: e.vision != null ? const Icon(Icons.videocam_outlined) : null,
+                    trailing: e.vision != null ? const Icon(CupertinoIcons.videocam) : null,
                     onTap: () => Navigator.of(context).pop(e),
                   ),
               ],

@@ -7,6 +7,7 @@ import 'dart:collection';
 import 'dart:io';
 
 import 'package:camera/camera.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -163,7 +164,7 @@ class _VisionLabScreenState extends State<VisionLabScreen> {
             ),
           IconButton(
             tooltip: _recording == null ? 'Grabar serie (solo puntos)' : 'Detener grabación',
-            icon: Icon(_recording == null ? Icons.fiber_manual_record_outlined : Icons.stop_circle,
+            icon: Icon(_recording == null ? CupertinoIcons.circle : CupertinoIcons.stop_circle,
                 color: _recording == null ? null : Colors.redAccent),
             onPressed: analyzer == null
                 ? null
@@ -171,7 +172,7 @@ class _VisionLabScreenState extends State<VisionLabScreen> {
           ),
           IconButton(
             tooltip: 'Nueva serie',
-            icon: const Icon(Icons.restart_alt),
+            icon: const Icon(CupertinoIcons.arrow_counterclockwise),
             onPressed: analyzer == null ? null : () => setState(analyzer.reset),
           ),
         ],

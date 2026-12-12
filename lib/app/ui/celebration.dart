@@ -9,14 +9,14 @@ import '../theme.dart';
 ///
 /// Es una capa encima de todo que se borra sola al terminar. No intercepta
 /// toques. Con "reducir movimiento" no se muestra.
-void celebrate(BuildContext context, Offset origin, {bool big = false, Color color = Gz.accent}) {
+void celebrate(BuildContext context, Offset origin, {bool big = false, Color? color}) {
   if (MediaQuery.disableAnimationsOf(context)) return;
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
   late final OverlayEntry entry;
   entry = OverlayEntry(
     builder: (_) => IgnorePointer(
-      child: _Burst(origin: origin, big: big, color: color, onDone: () => entry.remove()),
+      child: _Burst(origin: origin, big: big, color: color ?? Gz.accent, onDone: () => entry.remove()),
     ),
   );
   overlay.insert(entry);
@@ -55,7 +55,7 @@ class _BurstState extends State<_Burst> with SingleTickerProviderStateMixin {
     final rnd = math.Random();
     final n = widget.big ? 42 : 20;
     final palette = widget.big
-        ? const [Gz.accent, Gz.kcal, Gz.weight, Gz.strength, Gz.recovery, Gz.text]
+        ? [Gz.accent, Gz.kcal, Gz.weight, Gz.strength, Gz.recovery, Gz.text]
         : [widget.color, Gz.text];
     return [
       for (var i = 0; i < n; i++)

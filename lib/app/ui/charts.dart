@@ -11,7 +11,7 @@ class ProgressRing extends StatelessWidget {
     required this.value,
     this.size = 84,
     this.stroke = 8,
-    this.color = Gz.accent,
+    this.color,
     this.center,
     this.semanticLabel,
   });
@@ -19,7 +19,7 @@ class ProgressRing extends StatelessWidget {
   final double value;
   final double size;
   final double stroke;
-  final Color color;
+  final Color? color;
   final Widget? center;
   final String? semanticLabel;
 
@@ -33,7 +33,7 @@ class ProgressRing extends StatelessWidget {
             duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Gz.slow,
             curve: Curves.easeOutCubic,
             builder: (context, v, child) => CustomPaint(
-              painter: _RingPainter(v, stroke, color),
+              painter: _RingPainter(v, stroke, color ?? Gz.accent),
               child: Center(child: child),
             ),
             child: center,
@@ -83,11 +83,11 @@ class _RingPainter extends CustomPainter {
 
 /// Línea de tendencia con relleno suave. Los valores se escalan a su rango.
 class Sparkline extends StatelessWidget {
-  const Sparkline({super.key, required this.values, this.height = 40, this.color = Gz.accent});
+  const Sparkline({super.key, required this.values, this.height = 40, this.color});
 
   final List<double> values;
   final double height;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -99,7 +99,7 @@ class Sparkline extends StatelessWidget {
                 tween: Tween(begin: 0, end: 1),
                 duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Gz.slow,
                 curve: Curves.easeOutCubic,
-                builder: (context, v, _) => CustomPaint(painter: _SparkPainter(values, color, v)),
+                builder: (context, v, _) => CustomPaint(painter: _SparkPainter(values, color ?? Gz.accent, v)),
               ),
       );
 }
@@ -162,10 +162,10 @@ class _SparkPainter extends CustomPainter {
 
 /// Barra horizontal 0–1 que se llena al aparecer.
 class MeterBar extends StatelessWidget {
-  const MeterBar({super.key, required this.value, this.color = Gz.accent, this.height = 8});
+  const MeterBar({super.key, required this.value, this.color, this.height = 8});
 
   final double value;
-  final Color color;
+  final Color? color;
   final double height;
 
   @override
@@ -174,7 +174,7 @@ class MeterBar extends StatelessWidget {
         child: SizedBox(
           height: height,
           child: Stack(children: [
-            Positioned.fill(child: ColoredBox(color: color.withValues(alpha: 0.16))),
+            Positioned.fill(child: ColoredBox(color: (color ?? Gz.accent).withValues(alpha: 0.16))),
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: value.clamp(0, 1)),
               duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Gz.slow,
@@ -184,7 +184,7 @@ class MeterBar extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(height / 2),
-                    gradient: LinearGradient(colors: [Color.lerp(color, const Color(0xFF000000), 0.2)!, color]),
+                    gradient: LinearGradient(colors: [Color.lerp(color ?? Gz.accent, const Color(0xFF000000), 0.2)!, color ?? Gz.accent]),
                   ),
                   child: const SizedBox.expand(),
                 ),
@@ -198,12 +198,12 @@ class MeterBar extends StatelessWidget {
 /// Columnas pequeñas (series por músculo). Cada valor 0–1; `strong` decide
 /// cuáles van con el acento.
 class MiniBars extends StatelessWidget {
-  const MiniBars({super.key, required this.values, required this.strong, this.height = 40, this.color = Gz.accent});
+  const MiniBars({super.key, required this.values, required this.strong, this.height = 40, this.color});
 
   final List<double> values;
   final List<bool> strong;
   final double height;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -221,7 +221,7 @@ class MiniBars extends StatelessWidget {
                   builder: (context, h, _) => Container(
                     height: height * h,
                     decoration: BoxDecoration(
-                      color: strong[i] ? color : color.withValues(alpha: 0.22),
+                      color: strong[i] ? (color ?? Gz.accent) : (color ?? Gz.accent).withValues(alpha: 0.22),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),

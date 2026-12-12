@@ -48,9 +48,16 @@ Map<Muscle, double> hardSetsPerMuscle({
 
 enum VolumeStatus { belowRange, inRange, aboveRange }
 
-Recommendation<VolumeStatus> assessWeeklyVolume(Muscle muscle, double hardSets) {
+/// Compara las series de [muscle] con su rango: por defecto el general
+/// (10–20); con prioridades, el de su prioridad ([min]–[max]).
+Recommendation<VolumeStatus> assessWeeklyVolume(
+  Muscle muscle,
+  double hardSets, {
+  double min = weeklySetsMin,
+  double max = weeklySetsMax,
+}) {
   final sets = hardSets.toStringAsFixed(hardSets % 1 == 0 ? 0 : 1);
-  final range = '${weeklySetsMin.toInt()}–${weeklySetsMax.toInt()}';
+  final range = max.isInfinite ? '≥${min.toInt()}' : '${min.toInt()}–${max.toInt()}';
   final inputs = <String, Object>{'series_duras': hardSets, 'rango': range};
   const evidence = [
     Sources.schoenfeld2017Volume,
@@ -58,7 +65,7 @@ Recommendation<VolumeStatus> assessWeeklyVolume(Muscle muscle, double hardSets) 
     Sources.pelland2024,
   ];
 
-  if (hardSets < weeklySetsMin) {
+  if (hardSets < min) {
     return Recommendation(
       VolumeStatus.belowRange,
       Explanation(
@@ -70,7 +77,7 @@ Recommendation<VolumeStatus> assessWeeklyVolume(Muscle muscle, double hardSets) 
       ),
     );
   }
-  if (hardSets > weeklySetsMax) {
+  if (hardSets > max) {
     return Recommendation(
       VolumeStatus.aboveRange,
       Explanation(

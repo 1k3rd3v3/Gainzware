@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
@@ -180,7 +181,7 @@ class _QuickLogState extends State<_QuickLog> {
               const Text('Registro rápido', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                icon: const Icon(Icons.play_arrow_rounded),
+                icon: const Icon(CupertinoIcons.play_fill),
                 label: const Text('Entrenar ahora'),
                 onPressed: () {
                   final nav = Navigator.of(context)..pop();
@@ -191,7 +192,7 @@ class _QuickLogState extends State<_QuickLog> {
               SegmentedButton<_Mode>(
                 showSelectedIcon: false,
                 segments: const [
-                  ButtonSegment(value: _Mode.weight, label: Text('Peso'), icon: Icon(Icons.monitor_weight_outlined)),
+                  ButtonSegment(value: _Mode.weight, label: Text('Peso'), icon: Icon(CupertinoIcons.gauge)),
                   ButtonSegment(value: _Mode.food, label: Text('Comida'), icon: Icon(Icons.restaurant_outlined)),
                 ],
                 selected: {_mode},
@@ -216,7 +217,7 @@ class _QuickLogState extends State<_QuickLog> {
                               onPressed: _searching ? null : _scan,
                               icon: _searching
                                   ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                                  : const Icon(Icons.qr_code_scanner),
+                                  : const Icon(CupertinoIcons.qrcode_viewfinder),
                               label: const Text('Escanear'),
                             ),
                           ),
@@ -225,7 +226,7 @@ class _QuickLogState extends State<_QuickLog> {
                             Expanded(
                               child: OutlinedButton.icon(
                                 onPressed: _repeatYesterday,
-                                icon: const Icon(Icons.replay),
+                                icon: const Icon(CupertinoIcons.arrow_counterclockwise),
                                 label: const Text('Lo de ayer'),
                               ),
                             ),

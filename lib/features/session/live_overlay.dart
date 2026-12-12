@@ -43,6 +43,7 @@ class LimbOverlay extends CustomPainter {
     required this.phase,
     required this.mirror,
     required this.depth,
+    this.trail = const [],
   });
 
   final PoseFrame pose;
@@ -55,6 +56,10 @@ class LimbOverlay extends CustomPainter {
   /// Cámara frontal: la vista previa sale en espejo, el dibujo también.
   final bool mirror;
   final bool depth;
+
+  /// Estela del punto que se mueve (px de la imagen), de la más vieja a la
+  /// más nueva: dibuja la trayectoria en vivo (ADR 0016).
+  final List<(double, double)> trail;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -71,6 +76,22 @@ class LimbOverlay extends CustomPainter {
       for (final (a, b) in _bones) {
         final ka = pose.point(s, a), kb = pose.point(s, b);
         if (ok(ka) && ok(kb)) canvas.drawLine(at(ka!), at(kb!), faint);
+      }
+    }
+
+    // Estela: se desvanece hacia atrás en el tiempo.
+    if (trail.length >= 2) {
+      Offset atXY((double, double) p) => Offset(mirror ? size.width - p.$1 * sx : p.$1 * sx, p.$2 * sy);
+      for (var i = 1; i < trail.length; i++) {
+        final k = i / trail.length;
+        canvas.drawLine(
+          atXY(trail[i - 1]),
+          atXY(trail[i]),
+          Paint()
+            ..color = Gz.strength.withValues(alpha: 0.85 * k)
+            ..strokeWidth = 2 + 4 * k
+            ..strokeCap = StrokeCap.round,
+        );
       }
     }
 
@@ -98,7 +119,7 @@ class LimbOverlay extends CustomPainter {
       final text = TextPainter(
         text: TextSpan(
           text: '${value.round()}°',
-          style: const TextStyle(fontFamily: Gz.display, fontSize: 22, fontWeight: FontWeight.w700, color: Gz.bg),
+          style: const TextStyle(fontFamily: Gz.display, fontSize: 24, fontWeight: FontWeight.w700, color: Gz.bg),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -113,7 +134,8 @@ class LimbOverlay extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(LimbOverlay old) => old.pose != pose || old.phase != phase || old.mirror != mirror;
+  bool shouldRepaint(LimbOverlay old) =>
+      old.pose != pose || old.phase != phase || old.mirror != mirror || old.trail.length != trail.length;
 }
 
 /// Medidor vertical: en qué fase estás y cuánto del recorrido llevas.
@@ -164,4 +186,55 @@ class PhaseMeter extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// Marco del HUD de la cámara (ADR 0018): escuadras en las esquinas, una
+/// retícula central fina y marcas de escala en el borde izquierdo. Con
+/// [alert], más grueso y en rojo.
+class HudFrame extends CustomPainter {
+  HudFrame(this.color, {this.alert = false});
+
+  final Color color;
+  final bool alert;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color.withValues(alpha: alert ? 0.95 : 0.8)
+      ..strokeWidth = alert ? 3 : 1.6
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.square;
+    const inset = 10.0, len = 22.0;
+    final r = Rect.fromLTWH(inset, inset, size.width - 2 * inset, size.height - 2 * inset);
+    for (final (c, dx, dy) in [
+      (r.topLeft, 1.0, 1.0),
+      (r.topRight, -1.0, 1.0),
+      (r.bottomLeft, 1.0, -1.0),
+      (r.bottomRight, -1.0, -1.0),
+    ]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(c.dx, c.dy + dy * len)
+          ..lineTo(c.dx, c.dy)
+          ..lineTo(c.dx + dx * len, c.dy),
+        p,
+      );
+    }
+    // Retícula central.
+    final faint = Paint()
+      ..color = color.withValues(alpha: 0.35)
+      ..strokeWidth = 1;
+    final c = size.center(Offset.zero);
+    canvas.drawLine(c - const Offset(8, 0), c + const Offset(8, 0), faint);
+    canvas.drawLine(c - const Offset(0, 8), c + const Offset(0, 8), faint);
+    // Escala en el borde derecho: cada 10 % de la altura.
+    for (var i = 1; i < 10; i++) {
+      final y = r.top + r.height * i / 10;
+      canvas.drawLine(Offset(r.right, y), Offset(r.right - (i == 5 ? 10 : 5), y), faint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(HudFrame old) => old.color != color || old.alert != alert;
 }

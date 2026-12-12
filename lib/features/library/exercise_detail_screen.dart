@@ -1,9 +1,12 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/services.dart';
 import '../../app/theme.dart';
 import '../../app/ui/ui.dart';
 import '../../library/exercise.dart';
+import '../../library/figure.dart' show FigurePhase;
+import '../../library/technique_guide.dart';
 import '../progress/exercise_history_screen.dart';
 import '../vision_lab/vision_lab_screen.dart';
 
@@ -50,7 +53,7 @@ class ExerciseDetailScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(e.name,
-                  style: const TextStyle(fontFamily: Gz.display, fontSize: 30, height: 1.12, fontWeight: FontWeight.w700, letterSpacing: -0.8)),
+                  style: const TextStyle(fontFamily: Gz.display, fontSize: 32, height: 1.12, fontWeight: FontWeight.w700, letterSpacing: 0)),
               if (e.aliases.isNotEmpty) Text(e.aliases.join(' · '), style: Gz.noteStyle.copyWith(fontSize: 13)),
               const SizedBox(height: 12),
               Wrap(spacing: 8, runSpacing: 8, children: [
@@ -60,7 +63,7 @@ class ExerciseDetailScreen extends StatelessWidget {
               const SizedBox(height: Gz.gap),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                icon: const Icon(Icons.history, color: Gz.strength),
+                icon: Icon(CupertinoIcons.clock, color: Gz.strength),
                 label: const Text('Tu historial y récords'),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => ExerciseHistoryScreen(exercise: e),
@@ -94,7 +97,11 @@ class ExerciseDetailScreen extends StatelessWidget {
                 'Perfil de resistencia: ${e.resistanceProfile}',
               ]),
               _Section('Preparación', e.technique.setup, numbered: true),
-              _Section('Ejecución', e.technique.execution, numbered: true),
+              const SizedBox(height: 20),
+              const Text('PASO A PASO · UNA REPETICIÓN', style: Gz.kickerStyle),
+              const SizedBox(height: 8),
+              _PhaseTimeline(steps: phaseGuide(e)),
+              _Section('Detalles de la ejecución', e.technique.execution, numbered: true),
               const SizedBox(height: Gz.gap),
               const Text('SEÑALES CORTAS', style: Gz.kickerStyle),
               const SizedBox(height: 8),
@@ -108,7 +115,7 @@ class ExerciseDetailScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
-                        const Icon(Icons.error_outline, size: 18, color: Gz.warn),
+                        const Icon(CupertinoIcons.exclamationmark_circle, size: 18, color: Gz.warn),
                         const SizedBox(width: 8),
                         Expanded(child: Text(f.description, style: const TextStyle(fontWeight: FontWeight.w700))),
                       ]),
@@ -141,7 +148,7 @@ class ExerciseDetailScreen extends StatelessWidget {
                         contentPadding: EdgeInsets.zero,
                         title: Text(v.name),
                         subtitle: Text(label),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: const Icon(CupertinoIcons.chevron_right),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(
                           builder: (_) => ExerciseDetailScreen(exercise: v),
                         )),
@@ -158,7 +165,7 @@ class ExerciseDetailScreen extends StatelessWidget {
             left: Gz.gutter,
             top: MediaQuery.paddingOf(context).top + 8,
             child: CircleIconButton(
-              icon: Icons.arrow_back,
+              icon: CupertinoIcons.chevron_back,
               tooltip: 'Volver',
               onPressed: () => Navigator.of(context).pop(),
             ),
@@ -169,11 +176,11 @@ class ExerciseDetailScreen extends StatelessWidget {
               right: Gz.gutter,
               bottom: 20 + bottom,
               child: Glass(
-                radius: 36,
+                radius: 20,
                 padding: const EdgeInsets.all(8),
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                  icon: const Icon(Icons.videocam_outlined),
+                  icon: const Icon(CupertinoIcons.videocam),
                   label: const Text('Probar con cámara'),
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => VisionLabScreen(library: library, initialExerciseId: e.id),
@@ -246,7 +253,7 @@ class _Section extends StatelessWidget {
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(color: Gz.training.withValues(alpha: 0.16), shape: BoxShape.circle),
                                 child: Text('${i + 1}',
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Gz.training)),
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Gz.training)),
                               ),
                               Expanded(child: Text(line, style: const TextStyle(height: 1.4))),
                             ])
@@ -258,4 +265,56 @@ class _Section extends StatelessWidget {
           ],
         ),
       );
+}
+
+
+/// Las fases de una repetición como línea de tiempo: color de la fase,
+/// duración en la animación y qué hacer.
+class _PhaseTimeline extends StatelessWidget {
+  const _PhaseTimeline({required this.steps});
+
+  final List<PhaseStep> steps;
+
+  @override
+  Widget build(BuildContext context) => GzCard(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+        child: Column(children: [
+          for (final (i, st) in steps.indexed)
+            IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Column(children: [
+                  Container(
+                    width: 12,
+                    height: 12,
+                    margin: const EdgeInsets.only(top: 3),
+                    decoration: BoxDecoration(color: _color(st.phase), borderRadius: BorderRadius.circular(2)),
+                  ),
+                  if (i < steps.length - 1)
+                    Expanded(child: Container(width: 1, margin: const EdgeInsets.symmetric(vertical: 4), color: Gz.edge)),
+                ]),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(
+                        '${st.phase.label} · ${st.seconds.toStringAsFixed(1).replaceAll('.', ',')} s',
+                        style: Gz.kickerStyle.copyWith(color: _color(st.phase)),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(st.text, style: const TextStyle(height: 1.4)),
+                    ]),
+                  ),
+                ),
+              ]),
+            ),
+        ]),
+      );
+
+  static Color _color(FigurePhase p) => switch (p) {
+        FigurePhase.concentric => Gz.accent,
+        FigurePhase.eccentric => Gz.recovery,
+        FigurePhase.turn => Gz.kcal,
+        FigurePhase.start => Gz.muted,
+      };
 }

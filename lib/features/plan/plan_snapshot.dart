@@ -35,6 +35,8 @@ class PlanSnapshot {
     required this.volume,
     required this.plannedSoFar,
     required this.doneSoFar,
+    required this.build,
+    required this.feedback,
   });
 
   final PlanSettings settings;
@@ -56,6 +58,14 @@ class PlanSnapshot {
   /// cuántos de ellos entrenaste. Criterio de éxito: ≥85 % (CLAUDE.md).
   final int plannedSoFar;
   final int doneSoFar;
+
+  /// El plan equilibrado hacia tus prioridades (objetivos y avisos).
+  final PlanBuild build;
+
+  /// Tu feedback por músculo de las últimas semanas.
+  final List<MuscleFeedback> feedback;
+
+  Map<Muscle, MuscleTarget> get targets => build.targets;
 
   double? get adherence => plannedSoFar == 0 ? null : doneSoFar / plannedSoFar;
 
@@ -92,12 +102,29 @@ Future<PlanSnapshot?> loadPlanSnapshot(AppServices s, {DateTime? at}) async {
   final history = await s.training.activeSets();
   final checkin = await s.plans.checkinFor(now);
 
-  final routines = generateRoutines(
+  final block = blockWeek(blockStart: settings.blockStart, now: now, level: settings.level);
+  final feedback = await s.plans.feedback(since: DateTime(now.year, now.month, now.day - 7 * 8));
+  final prefs = settings.preferences;
+  final build = buildPlan(
     split: split,
     library: s.library,
     owned: profile?.activeEquipment ?? AthleteProfile.homeEquipment,
     level: settings.level,
+    preferences: prefs,
+    targets: weeklyTargets(
+      priorities: prefs.priorities,
+      level: settings.level,
+      week: block.value,
+      now: now,
+      feedback: feedback,
+      growRange: switch (prefs.recovery) {
+        final r? => personalGrowRange(level: settings.level, profile: r, age: profile?.ageOn(now)).value,
+        null => null,
+      },
+    ),
+    sessionsPerWeek: settings.weekdays.length,
   );
+  final routines = build.routines;
   final today = startOfDay(now);
   final blockStart = startOfDay(settings.blockStart);
   final before = sessionsDone(
@@ -156,7 +183,7 @@ Future<PlanSnapshot?> loadPlanSnapshot(AppServices s, {DateTime? at}) async {
     settings: settings,
     split: split,
     routines: routines,
-    block: blockWeek(blockStart: settings.blockStart, now: now, level: settings.level),
+    block: block,
     deload: deloadSignal(history: history, exercises: s.library.profiles, now: now),
     sessionsBeforeToday: before,
     trainedToday: trainedToday,
@@ -164,12 +191,10 @@ Future<PlanSnapshot?> loadPlanSnapshot(AppServices s, {DateTime? at}) async {
     checkin: checkin,
     readiness: readiness(checkin),
     week: week,
-    volume: plannedVolume(
-      routines: routines,
-      sessionsPerWeek: settings.weekdays.length,
-      library: s.library,
-    ),
+    volume: build.volume,
     plannedSoFar: planned,
     doneSoFar: done,
+    build: build,
+    feedback: feedback,
   );
 }

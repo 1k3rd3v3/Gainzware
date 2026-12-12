@@ -2298,6 +2298,75 @@ class $TrainingPlanTable extends TrainingPlan
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _prioritiesMeta = const VerificationMeta(
+    'priorities',
+  );
+  @override
+  late final GeneratedColumn<String> priorities = GeneratedColumn<String>(
+    'priorities',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _sessionMinutesMeta = const VerificationMeta(
+    'sessionMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> sessionMinutes = GeneratedColumn<int>(
+    'session_minutes',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(sessionMinutes).isBetweenValues(20, 180),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(defaultSessionMinutes),
+  );
+  static const VerificationMeta _jointsMeta = const VerificationMeta('joints');
+  @override
+  late final GeneratedColumn<String> joints = GeneratedColumn<String>(
+    'joints',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _favoritesMeta = const VerificationMeta(
+    'favorites',
+  );
+  @override
+  late final GeneratedColumn<String> favorites = GeneratedColumn<String>(
+    'favorites',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _bannedMeta = const VerificationMeta('banned');
+  @override
+  late final GeneratedColumn<String> banned = GeneratedColumn<String>(
+    'banned',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _recoveryProfileMeta = const VerificationMeta(
+    'recoveryProfile',
+  );
+  @override
+  late final GeneratedColumn<String> recoveryProfile = GeneratedColumn<String>(
+    'recovery_profile',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2305,6 +2374,12 @@ class $TrainingPlanTable extends TrainingPlan
     level,
     weekdays,
     blockStart,
+    priorities,
+    sessionMinutes,
+    joints,
+    favorites,
+    banned,
+    recoveryProfile,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2353,6 +2428,48 @@ class $TrainingPlanTable extends TrainingPlan
     } else if (isInserting) {
       context.missing(_blockStartMeta);
     }
+    if (data.containsKey('priorities')) {
+      context.handle(
+        _prioritiesMeta,
+        priorities.isAcceptableOrUnknown(data['priorities']!, _prioritiesMeta),
+      );
+    }
+    if (data.containsKey('session_minutes')) {
+      context.handle(
+        _sessionMinutesMeta,
+        sessionMinutes.isAcceptableOrUnknown(
+          data['session_minutes']!,
+          _sessionMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('joints')) {
+      context.handle(
+        _jointsMeta,
+        joints.isAcceptableOrUnknown(data['joints']!, _jointsMeta),
+      );
+    }
+    if (data.containsKey('favorites')) {
+      context.handle(
+        _favoritesMeta,
+        favorites.isAcceptableOrUnknown(data['favorites']!, _favoritesMeta),
+      );
+    }
+    if (data.containsKey('banned')) {
+      context.handle(
+        _bannedMeta,
+        banned.isAcceptableOrUnknown(data['banned']!, _bannedMeta),
+      );
+    }
+    if (data.containsKey('recovery_profile')) {
+      context.handle(
+        _recoveryProfileMeta,
+        recoveryProfile.isAcceptableOrUnknown(
+          data['recovery_profile']!,
+          _recoveryProfileMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2382,6 +2499,30 @@ class $TrainingPlanTable extends TrainingPlan
         DriftSqlType.dateTime,
         data['${effectivePrefix}block_start'],
       )!,
+      priorities: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}priorities'],
+      )!,
+      sessionMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}session_minutes'],
+      ),
+      joints: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}joints'],
+      )!,
+      favorites: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}favorites'],
+      )!,
+      banned: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}banned'],
+      )!,
+      recoveryProfile: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recovery_profile'],
+      )!,
     );
   }
 
@@ -2405,12 +2546,37 @@ class PlanRow extends DataClass implements Insertable<PlanRow> {
 
   /// Inicio del bloque actual (las semanas del bloque cuentan desde aquí).
   final DateTime blockStart;
+
+  /// `músculo:prioridad` (nombres de `Muscle` y `MusclePriority`).
+  final String priorities;
+
+  /// Minutos por sesión; null = sin límite. Los planes que ya existían al
+  /// migrar reciben 60: sin límite, el plan por prioridades hace sesiones
+  /// de más de hora y media.
+  final int? sessionMinutes;
+
+  /// Nombres de `JointArea` con molestias.
+  final String joints;
+
+  /// Ids de ejercicios favoritos y vetados.
+  final String favorites;
+  final String banned;
+
+  /// Perfil de recuperación para el volumen óptimo personal (ADR 0018):
+  /// `sueño,estrés,recuperación` (p. ej. `7.5,3,4`); vacío = sin responder.
+  final String recoveryProfile;
   const PlanRow({
     required this.id,
     required this.splitId,
     required this.level,
     required this.weekdays,
     required this.blockStart,
+    required this.priorities,
+    this.sessionMinutes,
+    required this.joints,
+    required this.favorites,
+    required this.banned,
+    required this.recoveryProfile,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2420,6 +2586,14 @@ class PlanRow extends DataClass implements Insertable<PlanRow> {
     map['level'] = Variable<String>(level);
     map['weekdays'] = Variable<String>(weekdays);
     map['block_start'] = Variable<DateTime>(blockStart);
+    map['priorities'] = Variable<String>(priorities);
+    if (!nullToAbsent || sessionMinutes != null) {
+      map['session_minutes'] = Variable<int>(sessionMinutes);
+    }
+    map['joints'] = Variable<String>(joints);
+    map['favorites'] = Variable<String>(favorites);
+    map['banned'] = Variable<String>(banned);
+    map['recovery_profile'] = Variable<String>(recoveryProfile);
     return map;
   }
 
@@ -2430,6 +2604,14 @@ class PlanRow extends DataClass implements Insertable<PlanRow> {
       level: Value(level),
       weekdays: Value(weekdays),
       blockStart: Value(blockStart),
+      priorities: Value(priorities),
+      sessionMinutes: sessionMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sessionMinutes),
+      joints: Value(joints),
+      favorites: Value(favorites),
+      banned: Value(banned),
+      recoveryProfile: Value(recoveryProfile),
     );
   }
 
@@ -2444,6 +2626,12 @@ class PlanRow extends DataClass implements Insertable<PlanRow> {
       level: serializer.fromJson<String>(json['level']),
       weekdays: serializer.fromJson<String>(json['weekdays']),
       blockStart: serializer.fromJson<DateTime>(json['blockStart']),
+      priorities: serializer.fromJson<String>(json['priorities']),
+      sessionMinutes: serializer.fromJson<int?>(json['sessionMinutes']),
+      joints: serializer.fromJson<String>(json['joints']),
+      favorites: serializer.fromJson<String>(json['favorites']),
+      banned: serializer.fromJson<String>(json['banned']),
+      recoveryProfile: serializer.fromJson<String>(json['recoveryProfile']),
     );
   }
   @override
@@ -2455,6 +2643,12 @@ class PlanRow extends DataClass implements Insertable<PlanRow> {
       'level': serializer.toJson<String>(level),
       'weekdays': serializer.toJson<String>(weekdays),
       'blockStart': serializer.toJson<DateTime>(blockStart),
+      'priorities': serializer.toJson<String>(priorities),
+      'sessionMinutes': serializer.toJson<int?>(sessionMinutes),
+      'joints': serializer.toJson<String>(joints),
+      'favorites': serializer.toJson<String>(favorites),
+      'banned': serializer.toJson<String>(banned),
+      'recoveryProfile': serializer.toJson<String>(recoveryProfile),
     };
   }
 
@@ -2464,12 +2658,26 @@ class PlanRow extends DataClass implements Insertable<PlanRow> {
     String? level,
     String? weekdays,
     DateTime? blockStart,
+    String? priorities,
+    Value<int?> sessionMinutes = const Value.absent(),
+    String? joints,
+    String? favorites,
+    String? banned,
+    String? recoveryProfile,
   }) => PlanRow(
     id: id ?? this.id,
     splitId: splitId ?? this.splitId,
     level: level ?? this.level,
     weekdays: weekdays ?? this.weekdays,
     blockStart: blockStart ?? this.blockStart,
+    priorities: priorities ?? this.priorities,
+    sessionMinutes: sessionMinutes.present
+        ? sessionMinutes.value
+        : this.sessionMinutes,
+    joints: joints ?? this.joints,
+    favorites: favorites ?? this.favorites,
+    banned: banned ?? this.banned,
+    recoveryProfile: recoveryProfile ?? this.recoveryProfile,
   );
   PlanRow copyWithCompanion(TrainingPlanCompanion data) {
     return PlanRow(
@@ -2480,6 +2688,18 @@ class PlanRow extends DataClass implements Insertable<PlanRow> {
       blockStart: data.blockStart.present
           ? data.blockStart.value
           : this.blockStart,
+      priorities: data.priorities.present
+          ? data.priorities.value
+          : this.priorities,
+      sessionMinutes: data.sessionMinutes.present
+          ? data.sessionMinutes.value
+          : this.sessionMinutes,
+      joints: data.joints.present ? data.joints.value : this.joints,
+      favorites: data.favorites.present ? data.favorites.value : this.favorites,
+      banned: data.banned.present ? data.banned.value : this.banned,
+      recoveryProfile: data.recoveryProfile.present
+          ? data.recoveryProfile.value
+          : this.recoveryProfile,
     );
   }
 
@@ -2490,13 +2710,31 @@ class PlanRow extends DataClass implements Insertable<PlanRow> {
           ..write('splitId: $splitId, ')
           ..write('level: $level, ')
           ..write('weekdays: $weekdays, ')
-          ..write('blockStart: $blockStart')
+          ..write('blockStart: $blockStart, ')
+          ..write('priorities: $priorities, ')
+          ..write('sessionMinutes: $sessionMinutes, ')
+          ..write('joints: $joints, ')
+          ..write('favorites: $favorites, ')
+          ..write('banned: $banned, ')
+          ..write('recoveryProfile: $recoveryProfile')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, splitId, level, weekdays, blockStart);
+  int get hashCode => Object.hash(
+    id,
+    splitId,
+    level,
+    weekdays,
+    blockStart,
+    priorities,
+    sessionMinutes,
+    joints,
+    favorites,
+    banned,
+    recoveryProfile,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2505,7 +2743,13 @@ class PlanRow extends DataClass implements Insertable<PlanRow> {
           other.splitId == this.splitId &&
           other.level == this.level &&
           other.weekdays == this.weekdays &&
-          other.blockStart == this.blockStart);
+          other.blockStart == this.blockStart &&
+          other.priorities == this.priorities &&
+          other.sessionMinutes == this.sessionMinutes &&
+          other.joints == this.joints &&
+          other.favorites == this.favorites &&
+          other.banned == this.banned &&
+          other.recoveryProfile == this.recoveryProfile);
 }
 
 class TrainingPlanCompanion extends UpdateCompanion<PlanRow> {
@@ -2514,12 +2758,24 @@ class TrainingPlanCompanion extends UpdateCompanion<PlanRow> {
   final Value<String> level;
   final Value<String> weekdays;
   final Value<DateTime> blockStart;
+  final Value<String> priorities;
+  final Value<int?> sessionMinutes;
+  final Value<String> joints;
+  final Value<String> favorites;
+  final Value<String> banned;
+  final Value<String> recoveryProfile;
   const TrainingPlanCompanion({
     this.id = const Value.absent(),
     this.splitId = const Value.absent(),
     this.level = const Value.absent(),
     this.weekdays = const Value.absent(),
     this.blockStart = const Value.absent(),
+    this.priorities = const Value.absent(),
+    this.sessionMinutes = const Value.absent(),
+    this.joints = const Value.absent(),
+    this.favorites = const Value.absent(),
+    this.banned = const Value.absent(),
+    this.recoveryProfile = const Value.absent(),
   });
   TrainingPlanCompanion.insert({
     this.id = const Value.absent(),
@@ -2527,6 +2783,12 @@ class TrainingPlanCompanion extends UpdateCompanion<PlanRow> {
     required String level,
     required String weekdays,
     required DateTime blockStart,
+    this.priorities = const Value.absent(),
+    this.sessionMinutes = const Value.absent(),
+    this.joints = const Value.absent(),
+    this.favorites = const Value.absent(),
+    this.banned = const Value.absent(),
+    this.recoveryProfile = const Value.absent(),
   }) : splitId = Value(splitId),
        level = Value(level),
        weekdays = Value(weekdays),
@@ -2537,6 +2799,12 @@ class TrainingPlanCompanion extends UpdateCompanion<PlanRow> {
     Expression<String>? level,
     Expression<String>? weekdays,
     Expression<DateTime>? blockStart,
+    Expression<String>? priorities,
+    Expression<int>? sessionMinutes,
+    Expression<String>? joints,
+    Expression<String>? favorites,
+    Expression<String>? banned,
+    Expression<String>? recoveryProfile,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2544,6 +2812,12 @@ class TrainingPlanCompanion extends UpdateCompanion<PlanRow> {
       if (level != null) 'level': level,
       if (weekdays != null) 'weekdays': weekdays,
       if (blockStart != null) 'block_start': blockStart,
+      if (priorities != null) 'priorities': priorities,
+      if (sessionMinutes != null) 'session_minutes': sessionMinutes,
+      if (joints != null) 'joints': joints,
+      if (favorites != null) 'favorites': favorites,
+      if (banned != null) 'banned': banned,
+      if (recoveryProfile != null) 'recovery_profile': recoveryProfile,
     });
   }
 
@@ -2553,6 +2827,12 @@ class TrainingPlanCompanion extends UpdateCompanion<PlanRow> {
     Value<String>? level,
     Value<String>? weekdays,
     Value<DateTime>? blockStart,
+    Value<String>? priorities,
+    Value<int?>? sessionMinutes,
+    Value<String>? joints,
+    Value<String>? favorites,
+    Value<String>? banned,
+    Value<String>? recoveryProfile,
   }) {
     return TrainingPlanCompanion(
       id: id ?? this.id,
@@ -2560,6 +2840,12 @@ class TrainingPlanCompanion extends UpdateCompanion<PlanRow> {
       level: level ?? this.level,
       weekdays: weekdays ?? this.weekdays,
       blockStart: blockStart ?? this.blockStart,
+      priorities: priorities ?? this.priorities,
+      sessionMinutes: sessionMinutes ?? this.sessionMinutes,
+      joints: joints ?? this.joints,
+      favorites: favorites ?? this.favorites,
+      banned: banned ?? this.banned,
+      recoveryProfile: recoveryProfile ?? this.recoveryProfile,
     );
   }
 
@@ -2581,6 +2867,24 @@ class TrainingPlanCompanion extends UpdateCompanion<PlanRow> {
     if (blockStart.present) {
       map['block_start'] = Variable<DateTime>(blockStart.value);
     }
+    if (priorities.present) {
+      map['priorities'] = Variable<String>(priorities.value);
+    }
+    if (sessionMinutes.present) {
+      map['session_minutes'] = Variable<int>(sessionMinutes.value);
+    }
+    if (joints.present) {
+      map['joints'] = Variable<String>(joints.value);
+    }
+    if (favorites.present) {
+      map['favorites'] = Variable<String>(favorites.value);
+    }
+    if (banned.present) {
+      map['banned'] = Variable<String>(banned.value);
+    }
+    if (recoveryProfile.present) {
+      map['recovery_profile'] = Variable<String>(recoveryProfile.value);
+    }
     return map;
   }
 
@@ -2591,7 +2895,13 @@ class TrainingPlanCompanion extends UpdateCompanion<PlanRow> {
           ..write('splitId: $splitId, ')
           ..write('level: $level, ')
           ..write('weekdays: $weekdays, ')
-          ..write('blockStart: $blockStart')
+          ..write('blockStart: $blockStart, ')
+          ..write('priorities: $priorities, ')
+          ..write('sessionMinutes: $sessionMinutes, ')
+          ..write('joints: $joints, ')
+          ..write('favorites: $favorites, ')
+          ..write('banned: $banned, ')
+          ..write('recoveryProfile: $recoveryProfile')
           ..write(')'))
         .toString();
   }
@@ -3741,6 +4051,430 @@ class ProgressPhotosCompanion extends UpdateCompanion<PhotoRow> {
   }
 }
 
+class $MuscleFeedbackEntriesTable extends MuscleFeedbackEntries
+    with TableInfo<$MuscleFeedbackEntriesTable, FeedbackRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MuscleFeedbackEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES sessions (id)',
+    ),
+  );
+  static const VerificationMeta _muscleMeta = const VerificationMeta('muscle');
+  @override
+  late final GeneratedColumn<String> muscle = GeneratedColumn<String>(
+    'muscle',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pumpMeta = const VerificationMeta('pump');
+  @override
+  late final GeneratedColumn<int> pump = GeneratedColumn<int>(
+    'pump',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(pump).isBetweenValues(0, 2),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recoveryMeta = const VerificationMeta(
+    'recovery',
+  );
+  @override
+  late final GeneratedColumn<int> recovery = GeneratedColumn<int>(
+    'recovery',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(recovery).isBetweenValues(0, 2),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _performanceMeta = const VerificationMeta(
+    'performance',
+  );
+  @override
+  late final GeneratedColumn<int> performance = GeneratedColumn<int>(
+    'performance',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(performance).isBetweenValues(0, 2),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordedAtMeta = const VerificationMeta(
+    'recordedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> recordedAt = GeneratedColumn<DateTime>(
+    'recorded_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    sessionId,
+    muscle,
+    pump,
+    recovery,
+    performance,
+    recordedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'muscle_feedback_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FeedbackRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('muscle')) {
+      context.handle(
+        _muscleMeta,
+        muscle.isAcceptableOrUnknown(data['muscle']!, _muscleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_muscleMeta);
+    }
+    if (data.containsKey('pump')) {
+      context.handle(
+        _pumpMeta,
+        pump.isAcceptableOrUnknown(data['pump']!, _pumpMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pumpMeta);
+    }
+    if (data.containsKey('recovery')) {
+      context.handle(
+        _recoveryMeta,
+        recovery.isAcceptableOrUnknown(data['recovery']!, _recoveryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recoveryMeta);
+    }
+    if (data.containsKey('performance')) {
+      context.handle(
+        _performanceMeta,
+        performance.isAcceptableOrUnknown(
+          data['performance']!,
+          _performanceMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_performanceMeta);
+    }
+    if (data.containsKey('recorded_at')) {
+      context.handle(
+        _recordedAtMeta,
+        recordedAt.isAcceptableOrUnknown(data['recorded_at']!, _recordedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {sessionId, muscle};
+  @override
+  FeedbackRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FeedbackRow(
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      )!,
+      muscle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}muscle'],
+      )!,
+      pump: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pump'],
+      )!,
+      recovery: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recovery'],
+      )!,
+      performance: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}performance'],
+      )!,
+      recordedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}recorded_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MuscleFeedbackEntriesTable createAlias(String alias) {
+    return $MuscleFeedbackEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class FeedbackRow extends DataClass implements Insertable<FeedbackRow> {
+  final String sessionId;
+  final String muscle;
+  final int pump;
+  final int recovery;
+  final int performance;
+  final DateTime recordedAt;
+  const FeedbackRow({
+    required this.sessionId,
+    required this.muscle,
+    required this.pump,
+    required this.recovery,
+    required this.performance,
+    required this.recordedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['session_id'] = Variable<String>(sessionId);
+    map['muscle'] = Variable<String>(muscle);
+    map['pump'] = Variable<int>(pump);
+    map['recovery'] = Variable<int>(recovery);
+    map['performance'] = Variable<int>(performance);
+    map['recorded_at'] = Variable<DateTime>(recordedAt);
+    return map;
+  }
+
+  MuscleFeedbackEntriesCompanion toCompanion(bool nullToAbsent) {
+    return MuscleFeedbackEntriesCompanion(
+      sessionId: Value(sessionId),
+      muscle: Value(muscle),
+      pump: Value(pump),
+      recovery: Value(recovery),
+      performance: Value(performance),
+      recordedAt: Value(recordedAt),
+    );
+  }
+
+  factory FeedbackRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FeedbackRow(
+      sessionId: serializer.fromJson<String>(json['sessionId']),
+      muscle: serializer.fromJson<String>(json['muscle']),
+      pump: serializer.fromJson<int>(json['pump']),
+      recovery: serializer.fromJson<int>(json['recovery']),
+      performance: serializer.fromJson<int>(json['performance']),
+      recordedAt: serializer.fromJson<DateTime>(json['recordedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'sessionId': serializer.toJson<String>(sessionId),
+      'muscle': serializer.toJson<String>(muscle),
+      'pump': serializer.toJson<int>(pump),
+      'recovery': serializer.toJson<int>(recovery),
+      'performance': serializer.toJson<int>(performance),
+      'recordedAt': serializer.toJson<DateTime>(recordedAt),
+    };
+  }
+
+  FeedbackRow copyWith({
+    String? sessionId,
+    String? muscle,
+    int? pump,
+    int? recovery,
+    int? performance,
+    DateTime? recordedAt,
+  }) => FeedbackRow(
+    sessionId: sessionId ?? this.sessionId,
+    muscle: muscle ?? this.muscle,
+    pump: pump ?? this.pump,
+    recovery: recovery ?? this.recovery,
+    performance: performance ?? this.performance,
+    recordedAt: recordedAt ?? this.recordedAt,
+  );
+  FeedbackRow copyWithCompanion(MuscleFeedbackEntriesCompanion data) {
+    return FeedbackRow(
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      muscle: data.muscle.present ? data.muscle.value : this.muscle,
+      pump: data.pump.present ? data.pump.value : this.pump,
+      recovery: data.recovery.present ? data.recovery.value : this.recovery,
+      performance: data.performance.present
+          ? data.performance.value
+          : this.performance,
+      recordedAt: data.recordedAt.present
+          ? data.recordedAt.value
+          : this.recordedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FeedbackRow(')
+          ..write('sessionId: $sessionId, ')
+          ..write('muscle: $muscle, ')
+          ..write('pump: $pump, ')
+          ..write('recovery: $recovery, ')
+          ..write('performance: $performance, ')
+          ..write('recordedAt: $recordedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(sessionId, muscle, pump, recovery, performance, recordedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FeedbackRow &&
+          other.sessionId == this.sessionId &&
+          other.muscle == this.muscle &&
+          other.pump == this.pump &&
+          other.recovery == this.recovery &&
+          other.performance == this.performance &&
+          other.recordedAt == this.recordedAt);
+}
+
+class MuscleFeedbackEntriesCompanion extends UpdateCompanion<FeedbackRow> {
+  final Value<String> sessionId;
+  final Value<String> muscle;
+  final Value<int> pump;
+  final Value<int> recovery;
+  final Value<int> performance;
+  final Value<DateTime> recordedAt;
+  final Value<int> rowid;
+  const MuscleFeedbackEntriesCompanion({
+    this.sessionId = const Value.absent(),
+    this.muscle = const Value.absent(),
+    this.pump = const Value.absent(),
+    this.recovery = const Value.absent(),
+    this.performance = const Value.absent(),
+    this.recordedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MuscleFeedbackEntriesCompanion.insert({
+    required String sessionId,
+    required String muscle,
+    required int pump,
+    required int recovery,
+    required int performance,
+    required DateTime recordedAt,
+    this.rowid = const Value.absent(),
+  }) : sessionId = Value(sessionId),
+       muscle = Value(muscle),
+       pump = Value(pump),
+       recovery = Value(recovery),
+       performance = Value(performance),
+       recordedAt = Value(recordedAt);
+  static Insertable<FeedbackRow> custom({
+    Expression<String>? sessionId,
+    Expression<String>? muscle,
+    Expression<int>? pump,
+    Expression<int>? recovery,
+    Expression<int>? performance,
+    Expression<DateTime>? recordedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (sessionId != null) 'session_id': sessionId,
+      if (muscle != null) 'muscle': muscle,
+      if (pump != null) 'pump': pump,
+      if (recovery != null) 'recovery': recovery,
+      if (performance != null) 'performance': performance,
+      if (recordedAt != null) 'recorded_at': recordedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MuscleFeedbackEntriesCompanion copyWith({
+    Value<String>? sessionId,
+    Value<String>? muscle,
+    Value<int>? pump,
+    Value<int>? recovery,
+    Value<int>? performance,
+    Value<DateTime>? recordedAt,
+    Value<int>? rowid,
+  }) {
+    return MuscleFeedbackEntriesCompanion(
+      sessionId: sessionId ?? this.sessionId,
+      muscle: muscle ?? this.muscle,
+      pump: pump ?? this.pump,
+      recovery: recovery ?? this.recovery,
+      performance: performance ?? this.performance,
+      recordedAt: recordedAt ?? this.recordedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (muscle.present) {
+      map['muscle'] = Variable<String>(muscle.value);
+    }
+    if (pump.present) {
+      map['pump'] = Variable<int>(pump.value);
+    }
+    if (recovery.present) {
+      map['recovery'] = Variable<int>(recovery.value);
+    }
+    if (performance.present) {
+      map['performance'] = Variable<int>(performance.value);
+    }
+    if (recordedAt.present) {
+      map['recorded_at'] = Variable<DateTime>(recordedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MuscleFeedbackEntriesCompanion(')
+          ..write('sessionId: $sessionId, ')
+          ..write('muscle: $muscle, ')
+          ..write('pump: $pump, ')
+          ..write('recovery: $recovery, ')
+          ..write('performance: $performance, ')
+          ..write('recordedAt: $recordedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3755,6 +4489,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $ProgressPhotosTable progressPhotos = $ProgressPhotosTable(this);
+  late final $MuscleFeedbackEntriesTable muscleFeedbackEntries =
+      $MuscleFeedbackEntriesTable(this);
   late final Index setEventsExerciseTime = Index(
     'set_events_exercise_time',
     'CREATE INDEX set_events_exercise_time ON set_events (exercise_id, performed_at)',
@@ -3773,6 +4509,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     checkins,
     bodyMeasurements,
     progressPhotos,
+    muscleFeedbackEntries,
     setEventsExerciseTime,
   ];
   @override
@@ -3808,6 +4545,28 @@ final class $$SessionsTableReferences
     ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_setEventsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$MuscleFeedbackEntriesTable, List<FeedbackRow>>
+  _muscleFeedbackEntriesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.muscleFeedbackEntries,
+        aliasName: 'sessions__id__muscle_feedback_entries__session_id',
+      );
+
+  $$MuscleFeedbackEntriesTableProcessedTableManager
+  get muscleFeedbackEntriesRefs {
+    final manager = $$MuscleFeedbackEntriesTableTableManager(
+      $_db,
+      $_db.muscleFeedbackEntries,
+    ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _muscleFeedbackEntriesRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -3855,6 +4614,32 @@ class $$SessionsTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> muscleFeedbackEntriesRefs(
+    Expression<bool> Function($$MuscleFeedbackEntriesTableFilterComposer f) f,
+  ) {
+    final $$MuscleFeedbackEntriesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.muscleFeedbackEntries,
+          getReferencedColumn: (t) => t.sessionId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MuscleFeedbackEntriesTableFilterComposer(
+                $db: $db,
+                $table: $db.muscleFeedbackEntries,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -3918,6 +4703,32 @@ class $$SessionsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> muscleFeedbackEntriesRefs<T extends Object>(
+    Expression<T> Function($$MuscleFeedbackEntriesTableAnnotationComposer a) f,
+  ) {
+    final $$MuscleFeedbackEntriesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.muscleFeedbackEntries,
+          getReferencedColumn: (t) => t.sessionId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MuscleFeedbackEntriesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.muscleFeedbackEntries,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$SessionsTableTableManager
@@ -3933,7 +4744,10 @@ class $$SessionsTableTableManager
           $$SessionsTableUpdateCompanionBuilder,
           (SessionRow, $$SessionsTableReferences),
           SessionRow,
-          PrefetchHooks Function({bool setEventsRefs})
+          PrefetchHooks Function({
+            bool setEventsRefs,
+            bool muscleFeedbackEntriesRefs,
+          })
         > {
   $$SessionsTableTableManager(_$AppDatabase db, $SessionsTable table)
     : super(
@@ -3969,36 +4783,61 @@ class $$SessionsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({setEventsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (setEventsRefs) db.setEvents],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (setEventsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      SessionRow,
-                      $SessionsTable,
-                      SetEventRow,
-                      $SetEventsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$SessionsTableReferences
-                          ._setEventsRefsTable(db),
-                      managerFromTypedResult: (p0) => $$SessionsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).setEventsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'session_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({setEventsRefs = false, muscleFeedbackEntriesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (setEventsRefs) db.setEvents,
+                    if (muscleFeedbackEntriesRefs) db.muscleFeedbackEntries,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (setEventsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SessionRow,
+                          $SessionsTable,
+                          SetEventRow,
+                          $SetEventsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SessionsTableReferences
+                              ._setEventsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SessionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).setEventsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'session_id',
+                          typedResults: items,
+                        ),
+                      if (muscleFeedbackEntriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SessionRow,
+                          $SessionsTable,
+                          FeedbackRow,
+                          $MuscleFeedbackEntriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SessionsTableReferences
+                              ._muscleFeedbackEntriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SessionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).muscleFeedbackEntriesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'session_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -4015,7 +4854,10 @@ typedef $$SessionsTableProcessedTableManager =
       $$SessionsTableUpdateCompanionBuilder,
       (SessionRow, $$SessionsTableReferences),
       SessionRow,
-      PrefetchHooks Function({bool setEventsRefs})
+      PrefetchHooks Function({
+        bool setEventsRefs,
+        bool muscleFeedbackEntriesRefs,
+      })
     >;
 typedef $$SetEventsTableCreateCompanionBuilder = SetEventsCompanion Function({
   required String id,
@@ -5270,6 +6112,12 @@ typedef $$TrainingPlanTableCreateCompanionBuilder =
       required String level,
       required String weekdays,
       required DateTime blockStart,
+      Value<String> priorities,
+      Value<int?> sessionMinutes,
+      Value<String> joints,
+      Value<String> favorites,
+      Value<String> banned,
+      Value<String> recoveryProfile,
     });
 typedef $$TrainingPlanTableUpdateCompanionBuilder =
     TrainingPlanCompanion Function({
@@ -5278,6 +6126,12 @@ typedef $$TrainingPlanTableUpdateCompanionBuilder =
       Value<String> level,
       Value<String> weekdays,
       Value<DateTime> blockStart,
+      Value<String> priorities,
+      Value<int?> sessionMinutes,
+      Value<String> joints,
+      Value<String> favorites,
+      Value<String> banned,
+      Value<String> recoveryProfile,
     });
 
 class $$TrainingPlanTableFilterComposer
@@ -5311,6 +6165,36 @@ class $$TrainingPlanTableFilterComposer
 
   ColumnFilters<DateTime> get blockStart => $composableBuilder(
     column: $table.blockStart,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get priorities => $composableBuilder(
+    column: $table.priorities,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sessionMinutes => $composableBuilder(
+    column: $table.sessionMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get joints => $composableBuilder(
+    column: $table.joints,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get favorites => $composableBuilder(
+    column: $table.favorites,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get banned => $composableBuilder(
+    column: $table.banned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recoveryProfile => $composableBuilder(
+    column: $table.recoveryProfile,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5348,6 +6232,36 @@ class $$TrainingPlanTableOrderingComposer
     column: $table.blockStart,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get priorities => $composableBuilder(
+    column: $table.priorities,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sessionMinutes => $composableBuilder(
+    column: $table.sessionMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get joints => $composableBuilder(
+    column: $table.joints,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get favorites => $composableBuilder(
+    column: $table.favorites,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get banned => $composableBuilder(
+    column: $table.banned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recoveryProfile => $composableBuilder(
+    column: $table.recoveryProfile,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TrainingPlanTableAnnotationComposer
@@ -5373,6 +6287,30 @@ class $$TrainingPlanTableAnnotationComposer
 
   GeneratedColumn<DateTime> get blockStart => $composableBuilder(
     column: $table.blockStart,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get priorities => $composableBuilder(
+    column: $table.priorities,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sessionMinutes => $composableBuilder(
+    column: $table.sessionMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get joints =>
+      $composableBuilder(column: $table.joints, builder: (column) => column);
+
+  GeneratedColumn<String> get favorites =>
+      $composableBuilder(column: $table.favorites, builder: (column) => column);
+
+  GeneratedColumn<String> get banned =>
+      $composableBuilder(column: $table.banned, builder: (column) => column);
+
+  GeneratedColumn<String> get recoveryProfile => $composableBuilder(
+    column: $table.recoveryProfile,
     builder: (column) => column,
   );
 }
@@ -5410,12 +6348,24 @@ class $$TrainingPlanTableTableManager
                 Value<String> level = const Value.absent(),
                 Value<String> weekdays = const Value.absent(),
                 Value<DateTime> blockStart = const Value.absent(),
+                Value<String> priorities = const Value.absent(),
+                Value<int?> sessionMinutes = const Value.absent(),
+                Value<String> joints = const Value.absent(),
+                Value<String> favorites = const Value.absent(),
+                Value<String> banned = const Value.absent(),
+                Value<String> recoveryProfile = const Value.absent(),
               }) => TrainingPlanCompanion(
                 id: id,
                 splitId: splitId,
                 level: level,
                 weekdays: weekdays,
                 blockStart: blockStart,
+                priorities: priorities,
+                sessionMinutes: sessionMinutes,
+                joints: joints,
+                favorites: favorites,
+                banned: banned,
+                recoveryProfile: recoveryProfile,
               ),
           createCompanionCallback:
               ({
@@ -5424,12 +6374,24 @@ class $$TrainingPlanTableTableManager
                 required String level,
                 required String weekdays,
                 required DateTime blockStart,
+                Value<String> priorities = const Value.absent(),
+                Value<int?> sessionMinutes = const Value.absent(),
+                Value<String> joints = const Value.absent(),
+                Value<String> favorites = const Value.absent(),
+                Value<String> banned = const Value.absent(),
+                Value<String> recoveryProfile = const Value.absent(),
               }) => TrainingPlanCompanion.insert(
                 id: id,
                 splitId: splitId,
                 level: level,
                 weekdays: weekdays,
                 blockStart: blockStart,
+                priorities: priorities,
+                sessionMinutes: sessionMinutes,
+                joints: joints,
+                favorites: favorites,
+                banned: banned,
+                recoveryProfile: recoveryProfile,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -6112,6 +7074,364 @@ typedef $$ProgressPhotosTableProcessedTableManager =
       PhotoRow,
       PrefetchHooks Function()
     >;
+typedef $$MuscleFeedbackEntriesTableCreateCompanionBuilder =
+    MuscleFeedbackEntriesCompanion Function({
+      required String sessionId,
+      required String muscle,
+      required int pump,
+      required int recovery,
+      required int performance,
+      required DateTime recordedAt,
+      Value<int> rowid,
+    });
+typedef $$MuscleFeedbackEntriesTableUpdateCompanionBuilder =
+    MuscleFeedbackEntriesCompanion Function({
+      Value<String> sessionId,
+      Value<String> muscle,
+      Value<int> pump,
+      Value<int> recovery,
+      Value<int> performance,
+      Value<DateTime> recordedAt,
+      Value<int> rowid,
+    });
+
+final class $$MuscleFeedbackEntriesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $MuscleFeedbackEntriesTable,
+          FeedbackRow
+        > {
+  $$MuscleFeedbackEntriesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SessionsTable _sessionIdTable(_$AppDatabase db) => db.sessions
+      .createAlias('muscle_feedback_entries__session_id__sessions__id');
+
+  $$SessionsTableProcessedTableManager get sessionId {
+    final $_column = $_itemColumn<String>('session_id')!;
+
+    final manager = $$SessionsTableTableManager(
+      $_db,
+      $_db.sessions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sessionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MuscleFeedbackEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $MuscleFeedbackEntriesTable> {
+  $$MuscleFeedbackEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get muscle => $composableBuilder(
+    column: $table.muscle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pump => $composableBuilder(
+    column: $table.pump,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recovery => $composableBuilder(
+    column: $table.recovery,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get performance => $composableBuilder(
+    column: $table.performance,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SessionsTableFilterComposer get sessionId {
+    final $$SessionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionsTableFilterComposer(
+            $db: $db,
+            $table: $db.sessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MuscleFeedbackEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $MuscleFeedbackEntriesTable> {
+  $$MuscleFeedbackEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get muscle => $composableBuilder(
+    column: $table.muscle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pump => $composableBuilder(
+    column: $table.pump,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recovery => $composableBuilder(
+    column: $table.recovery,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get performance => $composableBuilder(
+    column: $table.performance,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SessionsTableOrderingComposer get sessionId {
+    final $$SessionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.sessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MuscleFeedbackEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MuscleFeedbackEntriesTable> {
+  $$MuscleFeedbackEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get muscle =>
+      $composableBuilder(column: $table.muscle, builder: (column) => column);
+
+  GeneratedColumn<int> get pump =>
+      $composableBuilder(column: $table.pump, builder: (column) => column);
+
+  GeneratedColumn<int> get recovery =>
+      $composableBuilder(column: $table.recovery, builder: (column) => column);
+
+  GeneratedColumn<int> get performance => $composableBuilder(
+    column: $table.performance,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => column,
+  );
+
+  $$SessionsTableAnnotationComposer get sessionId {
+    final $$SessionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MuscleFeedbackEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MuscleFeedbackEntriesTable,
+          FeedbackRow,
+          $$MuscleFeedbackEntriesTableFilterComposer,
+          $$MuscleFeedbackEntriesTableOrderingComposer,
+          $$MuscleFeedbackEntriesTableAnnotationComposer,
+          $$MuscleFeedbackEntriesTableCreateCompanionBuilder,
+          $$MuscleFeedbackEntriesTableUpdateCompanionBuilder,
+          (FeedbackRow, $$MuscleFeedbackEntriesTableReferences),
+          FeedbackRow,
+          PrefetchHooks Function({bool sessionId})
+        > {
+  $$MuscleFeedbackEntriesTableTableManager(
+    _$AppDatabase db,
+    $MuscleFeedbackEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MuscleFeedbackEntriesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$MuscleFeedbackEntriesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$MuscleFeedbackEntriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> sessionId = const Value.absent(),
+                Value<String> muscle = const Value.absent(),
+                Value<int> pump = const Value.absent(),
+                Value<int> recovery = const Value.absent(),
+                Value<int> performance = const Value.absent(),
+                Value<DateTime> recordedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MuscleFeedbackEntriesCompanion(
+                sessionId: sessionId,
+                muscle: muscle,
+                pump: pump,
+                recovery: recovery,
+                performance: performance,
+                recordedAt: recordedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String sessionId,
+                required String muscle,
+                required int pump,
+                required int recovery,
+                required int performance,
+                required DateTime recordedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => MuscleFeedbackEntriesCompanion.insert(
+                sessionId: sessionId,
+                muscle: muscle,
+                pump: pump,
+                recovery: recovery,
+                performance: performance,
+                recordedAt: recordedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MuscleFeedbackEntriesTable, FeedbackRow>(table),
+                  $$MuscleFeedbackEntriesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sessionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sessionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.sessionId,
+                        referencedTable: $$MuscleFeedbackEntriesTableReferences
+                            ._sessionIdTable(db),
+                        referencedColumn: $$MuscleFeedbackEntriesTableReferences
+                            ._sessionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MuscleFeedbackEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MuscleFeedbackEntriesTable,
+      FeedbackRow,
+      $$MuscleFeedbackEntriesTableFilterComposer,
+      $$MuscleFeedbackEntriesTableOrderingComposer,
+      $$MuscleFeedbackEntriesTableAnnotationComposer,
+      $$MuscleFeedbackEntriesTableCreateCompanionBuilder,
+      $$MuscleFeedbackEntriesTableUpdateCompanionBuilder,
+      (FeedbackRow, $$MuscleFeedbackEntriesTableReferences),
+      FeedbackRow,
+      PrefetchHooks Function({bool sessionId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6134,4 +7454,6 @@ class $AppDatabaseManager {
       $$BodyMeasurementsTableTableManager(_db, _db.bodyMeasurements);
   $$ProgressPhotosTableTableManager get progressPhotos =>
       $$ProgressPhotosTableTableManager(_db, _db.progressPhotos);
+  $$MuscleFeedbackEntriesTableTableManager get muscleFeedbackEntries =>
+      $$MuscleFeedbackEntriesTableTableManager(_db, _db.muscleFeedbackEntries);
 }

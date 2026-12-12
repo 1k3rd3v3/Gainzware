@@ -209,6 +209,10 @@ class BackupService {
             for (final r in await _db.select(_db.bodyMeasurements).get())
               r.toJson(serializer: _serializer),
           ],
+          'feedback': [
+            for (final r in await _db.select(_db.muscleFeedbackEntries).get())
+              r.toJson(serializer: _serializer),
+          ],
         });
 
     // Comprimir ANTES de cifrar: lo cifrado parece ruido y no se comprime.
@@ -344,8 +348,17 @@ class BackupService {
       final planJson = payload['plan'];
       if (planJson is Map<String, dynamic>) {
         if (await _db.select(_db.trainingPlan).getSingleOrNull() == null) {
+          // Exportaciones anteriores al esquema 6 no traen la personalización.
           await _db.into(_db.trainingPlan).insert(
-                PlanRow.fromJson(planJson, serializer: _serializer),
+                PlanRow.fromJson({
+                  'priorities': '',
+                  'sessionMinutes': defaultSessionMinutes,
+                  'joints': '',
+                  'favorites': '',
+                  'banned': '',
+                  'recoveryProfile': '',
+                  ...planJson,
+                }, serializer: _serializer),
               );
           inserted++;
         } else {
@@ -373,6 +386,21 @@ class BackupService {
           present++;
         } else {
           await _db.into(_db.bodyMeasurements).insert(row);
+          inserted++;
+        }
+      }
+
+      // Feedback por músculo: una fila por sesión y músculo; gana el local.
+      final sessionsNow = {for (final r in await _db.select(_db.sessions).get()) r.id};
+      final feedbackKeys = {
+        for (final r in await _db.select(_db.muscleFeedbackEntries).get()) '${r.sessionId}/${r.muscle}',
+      };
+      for (final json in rows('feedback')) {
+        final row = FeedbackRow.fromJson(json, serializer: _serializer);
+        if (feedbackKeys.contains('${row.sessionId}/${row.muscle}') || !sessionsNow.contains(row.sessionId)) {
+          present++;
+        } else {
+          await _db.into(_db.muscleFeedbackEntries).insert(row);
           inserted++;
         }
       }

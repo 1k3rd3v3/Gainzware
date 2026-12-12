@@ -247,9 +247,13 @@ class _FigurePainter extends CustomPainter {
   final double? fixedT;
   final bool showAngle;
 
-  static const _near = Color(0xFFE6E6EA);
-  static const _far = Color(0xFF8C8C95);
-  static const _torso = Color(0xFFD6D6DC);
+  static const _near = Color(0xFFD9DCE1);
+  static const _far = Color(0xFF7C838E);
+  static const _torso = Color(0xFFC3C8CF);
+  static const _torsoLight = Color(0xFFDDE1E6);
+
+  /// Músculo en reposo (antes de mezclarlo con el acento).
+  static const _muscleRest = Color(0xFF5A616B);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -307,42 +311,123 @@ class _FigurePainter extends CustomPainter {
 
     final accent = Gz.accent;
     final primary = scene.exercise.primary;
-    bool hits(Set<Muscle> ms) => ms.any(primary.contains);
-    Color limb(Joint j, Set<Muscle> ms) {
-      if (hits(ms)) return accent;
-      final isNear = FigureScene.depth(s[j]) > FigureScene.depth(s[Joint.pelvis]) - 0.02;
-      return isNear ? _near : _far;
+    final secondary = scene.exercise.secondary;
+    final phase = scene.spec.phaseAt(clock.value * FigureTempo.cycle).phase;
+    final act = fixedT != null ? 0.85 : phase.activation;
+
+    /// Color de un músculo: el acento con la intensidad de la fase si es
+    /// principal, más tenue si es secundario; null si no trabaja.
+    Color? muscleColor(Set<Muscle> ms) {
+      if (ms.any(primary.contains)) return Color.lerp(_muscleRest, accent, 0.35 + 0.65 * act);
+      if (ms.any(secondary.contains)) return Color.lerp(_muscleRest, accent, 0.18 + 0.27 * act);
+      return null;
     }
 
-    // Tronco: pelvis–pecho y las barras de hombros y caderas.
-    bar(s[Joint.pelvis], s[Joint.neck] - s.up * 0.06, 0.12, _torso);
-    bar(s[Joint.shoulderLeft], s[Joint.shoulderRight], 0.07, _torso);
-    bar(s[Joint.hipLeft], s[Joint.hipRight], 0.085, _torso);
-    bar(s[Joint.neck], s[Joint.head], 0.04, _torso);
-    ball(s[Joint.head], 0.1, _torso);
+    bool near(Vec3 p) => FigureScene.depth(p) > FigureScene.depth(s[Joint.pelvis]) - 0.02;
 
-    // Parches musculares sobre el tronco (pecho, abdomen, espalda).
-    final u = s.up, f = s.front, l = const Vec3(1, 0, 0);
-    if (primary.contains(Muscle.chest)) {
-      for (final side in [1.0, -1.0]) {
-        bar(s[Joint.neck] - u * 0.09 + l * (0.11 * side) + f * 0.085,
-            s[Joint.neck] - u * 0.17 + l * (0.04 * side) + f * 0.09, 0.05, accent);
-      }
+    /// Segmento anatómico: grosor al inicio, en el vientre y al final, con
+    /// sombreado cilíndrico (luz arriba a la izquierda).
+    void seg(Vec3 a, Vec3 c, double r0, double r1, double r2, Color color, {double dz = 0, bool glow = false}) {
+      items.add((
+        (FigureScene.depth(a) + FigureScene.depth(c)) / 2 + dz,
+        () {
+          final pa = px(a), pc = px(c);
+          final d = pc - pa;
+          final len = d.distance;
+          if (len < 0.5) return;
+          final dir = d / len, n = Offset(-dir.dy, dir.dx);
+          final m = (pa + pc) / 2;
+          // Control de la curva para que pase por el vientre del músculo.
+          double ctrl(double r) => 2 * r - (r0 + r2) / 2;
+          final path = Path()
+            ..moveTo((pa + n * r0 * k).dx, (pa + n * r0 * k).dy)
+            ..quadraticBezierTo((m + n * ctrl(r1) * k).dx, (m + n * ctrl(r1) * k).dy, (pc + n * r2 * k).dx, (pc + n * r2 * k).dy)
+            // Extremos redondeados hacia fuera (en pantalla, antihorario).
+            ..arcToPoint(pc - n * r2 * k, radius: Radius.circular(math.max(0.5, r2 * k)), clockwise: false)
+            ..quadraticBezierTo((m - n * ctrl(r1) * k).dx, (m - n * ctrl(r1) * k).dy, (pa - n * r0 * k).dx, (pa - n * r0 * k).dy)
+            ..arcToPoint(pa + n * r0 * k, radius: Radius.circular(math.max(0.5, r0 * k)), clockwise: false)
+            ..close();
+          if (glow) {
+            canvas.drawPath(path, Paint()
+              ..color = color.withValues(alpha: 0.5 * act)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.outer, 6));
+          }
+          final w = r1 * k;
+          canvas.drawPath(
+            path,
+            Paint()
+              ..shader = LinearGradient(
+                colors: [Color.lerp(color, Colors.white, 0.18)!, color, Color.lerp(color, Colors.black, 0.35)!],
+                stops: const [0, 0.45, 1],
+              ).createShader(Rect.fromPoints(m + n * w, m - n * w)),
+          );
+        },
+      ));
     }
-    if (primary.contains(Muscle.abs)) {
-      bar(s[Joint.pelvis] + u * 0.1 + f * 0.1, s[Joint.pelvis] + u * 0.3 + f * 0.105, 0.05, accent);
+
+    /// Un músculo sobre su segmento, de [f0] a [f1] de su largo, desplazado
+    /// [off] (m) hacia delante (+) o hacia atrás (−) del cuerpo.
+    void belly(Vec3 a, Vec3 c, double f0, double f1, double r, Set<Muscle> ms, {double off = 0, Vec3? toward}) {
+      final color = muscleColor(ms);
+      if (color == null) return;
+      final shift = (toward ?? s.front) * off;
+      seg(a + (c - a) * f0 + shift, a + (c - a) * f1 + shift, r * 0.45, r, r * 0.4, color, dz: 0.004);
     }
-    if (hits({Muscle.lats, Muscle.upperBack})) {
-      for (final side in [1.0, -1.0]) {
-        bar(s[Joint.neck] - u * 0.1 + l * (0.12 * side) - f * 0.08,
-            s[Joint.pelvis] + u * 0.2 + l * (0.08 * side) - f * 0.085, 0.05, accent);
-      }
+
+    // Tronco anatómico: hombros anchos, cintura más estrecha y caderas.
+    final u = s.up;
+    final lat = (s[Joint.shoulderRight] - s[Joint.shoulderLeft]).normalized;
+    final chestTop = s[Joint.neck] - u * 0.05;
+    final waist = s[Joint.pelvis] + u * 0.2;
+    final torsoZ = (FigureScene.depth(s[Joint.pelvis]) + FigureScene.depth(s[Joint.neck])) / 2;
+    items.add((
+      torsoZ,
+      () {
+        final pts = [
+          s[Joint.shoulderLeft] - u * 0.02,
+          chestTop,
+          s[Joint.shoulderRight] - u * 0.02,
+          waist + lat * 0.13,
+          s[Joint.hipRight] + lat * 0.04,
+          s[Joint.pelvis] - u * 0.06,
+          s[Joint.hipLeft] - lat * 0.04,
+          waist - lat * 0.13,
+        ].map(px).toList();
+        final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+        for (var i = 1; i <= pts.length; i++) {
+          final a = pts[i - 1], b = pts[i % pts.length];
+          final mid = (a + b) / 2;
+          path.quadraticBezierTo(a.dx, a.dy, mid.dx, mid.dy);
+        }
+        path.close();
+        final top = px(chestTop), bottom = px(s[Joint.pelvis]);
+        canvas.drawPath(
+          path,
+          Paint()..shader = LinearGradient(colors: [_torsoLight, _torso]).createShader(Rect.fromPoints(top, bottom)),
+        );
+      },
+    ));
+    // Volumen del tronco (se ve de perfil): de la pelvis al pecho.
+    seg(s[Joint.pelvis] + u * 0.02, chestTop - u * 0.04, 0.115, 0.125, 0.13, _torso, dz: -0.001);
+    seg(s[Joint.neck] - u * 0.03, s[Joint.head] - u * 0.06, 0.045, 0.042, 0.04, _torso, dz: 0.002);
+    ball(s[Joint.head], 0.1, _torsoLight);
+
+    // Músculos del tronco.
+    for (final side in [1.0, -1.0]) {
+      // Pectoral: del esternón hacia el hombro.
+      belly(chestTop - u * 0.06 + lat * (0.02 * side), chestTop - u * 0.06 + lat * (0.15 * side), 0, 1, 0.06,
+          {Muscle.chest}, off: 0.085);
+      // Dorsal: de la axila hacia la cintura, por detrás.
+      belly(s[Joint.neck] - u * 0.1 + lat * (0.13 * side), waist + lat * (0.06 * side), 0, 1, 0.06, {Muscle.lats},
+          off: -0.08);
+      // Trapecio y espalda alta: del cuello al hombro, por detrás.
+      belly(s[Joint.neck] + lat * (0.02 * side), s[Joint.neck] - u * 0.12 + lat * (0.15 * side), 0, 1, 0.05,
+          {Muscle.upperBack}, off: -0.07);
+      // Glúteo.
+      belly(s[Joint.pelvis] + lat * (0.08 * side) - u * 0.0, s[Joint.pelvis] + lat * (0.08 * side) - u * 0.12, 0, 1,
+          0.075, {Muscle.glutes}, off: -0.08);
     }
-    if (primary.contains(Muscle.glutes)) {
-      for (final side in [1.0, -1.0]) {
-        ball(s[Joint.pelvis] + l * (0.08 * side) - f * 0.09 - u * 0.02, 0.07, accent);
-      }
-    }
+    belly(waist + u * 0.12, s[Joint.pelvis] + u * 0.04, 0, 1, 0.07, {Muscle.abs}, off: 0.1);
 
     for (final left in [true, false]) {
       Joint j(Joint a, Joint b) => left ? a : b;
@@ -353,13 +438,31 @@ class _FigurePainter extends CustomPainter {
       final knee = s[j(Joint.kneeLeft, Joint.kneeRight)];
       final ankle = s[j(Joint.ankleLeft, Joint.ankleRight)];
       final toe = s[j(Joint.toeLeft, Joint.toeRight)];
-      bar(shoulder, elbow, 0.047, limb(j(Joint.elbowLeft, Joint.elbowRight), {Muscle.biceps, Muscle.triceps}));
-      bar(elbow, hand, 0.038, limb(j(Joint.handLeft, Joint.handRight), const {}));
-      ball(hand, 0.04, limb(j(Joint.handLeft, Joint.handRight), const {}));
-      bar(hip, knee, 0.072, limb(j(Joint.kneeLeft, Joint.kneeRight), {Muscle.quads, Muscle.hamstrings}));
-      bar(knee, ankle, 0.054, limb(j(Joint.ankleLeft, Joint.ankleRight), {Muscle.calves}));
-      bar(ankle, toe, 0.035, limb(j(Joint.toeLeft, Joint.toeRight), const {}));
-      if (hits({Muscle.frontDelts, Muscle.sideDelts, Muscle.rearDelts})) ball(shoulder, 0.065, accent);
+      final skin = near(elbow) ? _near : _far;
+      final legSkin = near(knee) ? _near : _far;
+      // Segmentos con forma: el brazo ensancha en el deltoides y el bíceps,
+      // el antebrazo se afina hacia la muñeca, el muslo hacia la rodilla y
+      // la pierna tiene el gemelo arriba.
+      seg(shoulder, elbow, 0.058, 0.05, 0.036, skin);
+      seg(elbow, hand, 0.04, 0.038, 0.026, skin);
+      ball(hand, 0.034, skin);
+      seg(hip, knee, 0.085, 0.075, 0.05, legSkin);
+      seg(knee, ankle, 0.05, 0.052, 0.03, legSkin);
+      seg(ankle, toe, 0.03, 0.03, 0.022, legSkin);
+
+      // Músculos de las extremidades, delante o detrás del segmento.
+      final arm = (elbow - shoulder).normalized;
+      final armFront = (s.front - arm * s.front.dot(arm)).normalized;
+      belly(shoulder, elbow, 0.0, 0.3, 0.06, {Muscle.frontDelts, Muscle.sideDelts, Muscle.rearDelts});
+      belly(shoulder, elbow, 0.25, 0.85, 0.04, {Muscle.biceps}, off: 0.022, toward: armFront);
+      belly(shoulder, elbow, 0.2, 0.85, 0.04, {Muscle.triceps}, off: -0.022, toward: armFront);
+      final thigh = (knee - hip).normalized;
+      final thighFront = (s.front - thigh * s.front.dot(thigh)).normalized;
+      belly(hip, knee, 0.1, 0.85, 0.062, {Muscle.quads}, off: 0.03, toward: thighFront);
+      belly(hip, knee, 0.15, 0.85, 0.055, {Muscle.hamstrings}, off: -0.03, toward: thighFront);
+      final shin = (ankle - knee).normalized;
+      final shinFront = (s.front - shin * s.front.dot(shin)).normalized;
+      belly(knee, ankle, 0.08, 0.55, 0.045, {Muscle.calves}, off: -0.022, toward: shinFront);
     }
 
     _addLoad(s, bar);
@@ -369,7 +472,41 @@ class _FigurePainter extends CustomPainter {
       item.$2();
     }
 
-    if (showAngle) _paintAngle(canvas, s, px, size);
+    if (showAngle) {
+      _paintAngle(canvas, s, px, size);
+      if (fixedT == null) _paintPhase(canvas, size);
+    }
+  }
+
+  /// Rótulo de la fase en curso con su duración y una barra de avance.
+  void _paintPhase(Canvas canvas, Size size) {
+    final p = scene.spec.phaseAt(clock.value * FigureTempo.cycle);
+    final color = switch (p.phase) {
+      FigurePhase.concentric => Gz.accent,
+      FigurePhase.eccentric => Gz.recovery,
+      FigurePhase.turn => Gz.kcal,
+      FigurePhase.start => Gz.muted,
+    };
+    final label = TextPainter(
+      text: TextSpan(
+        text: '${p.phase.label} · ${p.seconds.toStringAsFixed(1).replaceAll('.', ',')} s',
+        style: TextStyle(fontFamily: Gz.mono, fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 0.6, color: color),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    const at = Offset(12, 12);
+    final box = Rect.fromLTWH(at.dx, at.dy, label.width + 16, label.height + 12);
+    canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(4)), Paint()..color = const Color(0xD90D0F12));
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(box, const Radius.circular(4)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = color.withValues(alpha: 0.4),
+    );
+    label.paint(canvas, box.topLeft + const Offset(8, 4));
+    final bar = Rect.fromLTWH(box.left + 8, box.bottom - 5, (box.width - 16) * p.progress.clamp(0.0, 1.0), 2);
+    canvas.drawRect(bar, Paint()..color = color);
   }
 
   void _addLoad(Skeleton s, void Function(Vec3, Vec3, double, Color, {double? z}) bar) {
@@ -446,6 +583,39 @@ class _FigurePainter extends CustomPainter {
     final (a, b, c, name) = joints;
     final deg = interiorAngle(s[a], s[b], s[c]).round();
     final at = px(s[b]);
+
+    // Arco del recorrido (ROM): punteado de la posición de inicio a la de
+    // giro, y sólido hasta donde va ahora. Ángulos en la pantalla, medidos
+    // desde el segmento de referencia (b→a) de cada momento.
+    double dirOf(Offset o) => math.atan2(o.dy, o.dx);
+    double rel(Skeleton sk) {
+      final r = dirOf(px(sk[c]) - px(sk[b])) - dirOf(px(sk[a]) - px(sk[b]));
+      return math.atan2(math.sin(r), math.cos(r));
+    }
+
+    final spec = scene.spec;
+    final ref = dirOf(px(s[a]) - at);
+    final r0 = rel(spec.skeletonAt(0)), r1 = rel(spec.skeletonAt(1)), rc = rel(s);
+    final rect = Rect.fromCircle(center: at, radius: 30);
+    final dashed = Paint()
+      ..color = Gz.accent.withValues(alpha: 0.4)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    const steps = 18;
+    for (var i = 0; i < steps; i += 2) {
+      canvas.drawArc(rect, ref + r0 + (r1 - r0) * i / steps, (r1 - r0) / steps, false, dashed);
+    }
+    canvas.drawArc(
+      rect,
+      ref + r0,
+      rc - r0,
+      false,
+      Paint()
+        ..color = Gz.accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round,
+    );
     canvas.drawCircle(at, 5, Paint()..color = Gz.accent);
     canvas.drawCircle(
       at,
@@ -457,14 +627,8 @@ class _FigurePainter extends CustomPainter {
     );
     final label = TextPainter(
       text: TextSpan(
-        text: '$name $deg°',
-        style: const TextStyle(
-          fontFamily: Gz.font,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: Gz.text,
-          fontFeatures: [FontFeature.tabularFigures()],
-        ),
+        text: '$name $deg° · ROM ${rep.restDeg}→${rep.turnDeg}°',
+        style: const TextStyle(fontFamily: Gz.mono, fontSize: 11, fontWeight: FontWeight.w600, color: Gz.text),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -472,8 +636,8 @@ class _FigurePainter extends CustomPainter {
     final w = label.width + 14, h = label.height + 8;
     final left = at.dx + 12 + w > size.width - 4 ? at.dx - 12 - w : at.dx + 12;
     final box = Rect.fromLTWH(left, (at.dy - 22).clamp(4, size.height - h - 4), w, h);
-    canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(10)),
-        Paint()..color = const Color(0xCC1C1C1F));
+    canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(4)),
+        Paint()..color = const Color(0xD90D0F12));
     label.paint(canvas, box.topLeft + const Offset(7, 4));
   }
 

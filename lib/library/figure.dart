@@ -348,6 +348,27 @@ Skeleton solvePose(BodyPose p) {
 /// Tiempos de la animación (s). Tempo didáctico habitual: bajar controlando
 /// el doble de lento que subir, con una pausa breve en cada extremo. Es solo
 /// la animación de la guía; no es una prescripción del motor.
+/// Fases de la animación (y de la repetición): inicio, concéntrica (vence
+/// la carga), giro y excéntrica (cede controlando).
+enum FigurePhase {
+  start('INICIO'),
+  concentric('CONCÉNTRICA'),
+  turn('GIRO'),
+  eccentric('EXCÉNTRICA');
+
+  const FigurePhase(this.label);
+  final String label;
+
+  /// Cuánto trabaja el músculo en esta fase, para iluminarlo (0–1). La
+  /// excéntrica también es trabajo (frena la carga); en el inicio, poco.
+  double get activation => switch (this) {
+        FigurePhase.start => 0.35,
+        FigurePhase.concentric => 1,
+        FigurePhase.turn => 0.9,
+        FigurePhase.eccentric => 0.7,
+      };
+}
+
 abstract final class FigureTempo {
   static const concentric = 1.0;
   static const eccentric = 2.0;
@@ -477,6 +498,27 @@ class FigureSpec {
     if (s < FigureTempo.pauseAtTurn) return 1;
     s -= FigureTempo.pauseAtTurn;
     return 1 - _ease(s / toRest);
+  }
+
+  /// Fase de la animación en el segundo [seconds] del ciclo, con lo que
+  /// lleva de ella (0–1) y su duración, para rotularla.
+  ({FigurePhase phase, double progress, double seconds}) phaseAt(double seconds) {
+    final toTurn = concentric == ConcentricPhase.toTurn ? FigureTempo.concentric : FigureTempo.eccentric;
+    final toRest = concentric == ConcentricPhase.toTurn ? FigureTempo.eccentric : FigureTempo.concentric;
+    final away = concentric == ConcentricPhase.toTurn ? FigurePhase.concentric : FigurePhase.eccentric;
+    final back = concentric == ConcentricPhase.toTurn ? FigurePhase.eccentric : FigurePhase.concentric;
+    var s = seconds % FigureTempo.cycle;
+    if (s < FigureTempo.pauseAtRest) {
+      return (phase: FigurePhase.start, progress: s / FigureTempo.pauseAtRest, seconds: FigureTempo.pauseAtRest);
+    }
+    s -= FigureTempo.pauseAtRest;
+    if (s < toTurn) return (phase: away, progress: s / toTurn, seconds: toTurn);
+    s -= toTurn;
+    if (s < FigureTempo.pauseAtTurn) {
+      return (phase: FigurePhase.turn, progress: s / FigureTempo.pauseAtTurn, seconds: FigureTempo.pauseAtTurn);
+    }
+    s -= FigureTempo.pauseAtTurn;
+    return (phase: back, progress: s / toRest, seconds: toRest);
   }
 
   static double _ease(double x) => x < 0.5 ? 4 * x * x * x : 1 - math.pow(-2 * x + 2, 3) / 2;

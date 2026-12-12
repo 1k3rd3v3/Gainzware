@@ -43,6 +43,10 @@ void main() {
     await old.customStatement('ALTER TABLE user_profile DROP COLUMN location');
     await old.customStatement('DROP TABLE body_measurements');
     await old.customStatement('DROP TABLE progress_photos');
+    await old.customStatement('DROP TABLE muscle_feedback_entries');
+    for (final c in ['priorities', 'session_minutes', 'joints', 'favorites', 'banned', 'recovery_profile']) {
+      await old.customStatement('ALTER TABLE training_plan DROP COLUMN $c');
+    }
     await old.customStatement('PRAGMA user_version = 3');
     await old.close();
 

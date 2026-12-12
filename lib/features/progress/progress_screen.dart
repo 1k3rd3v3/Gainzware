@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
@@ -8,11 +9,15 @@ import '../../engine/engine.dart';
 import '../../library/exercise.dart';
 import '../train/explanation_tile.dart';
 import '../../data/plan_repository.dart' show dayKey;
+import '../plan/plan_snapshot.dart';
 import '../body_check/body_check_screen.dart';
+import '../quick_log/quick_log_sheet.dart';
 import 'body_log.dart';
+import 'consistency_matrix.dart';
 import 'exercise_history_screen.dart';
 import 'body_summary.dart';
 import 'muscle_groups.dart';
+import 'progress_insights.dart';
 import 'volume_bars.dart';
 
 /// e1RM de un ejercicio ahora y hace [StrengthRow.lookbackDays] días.
@@ -44,6 +49,19 @@ class ProgressData {
     required this.trainedDays,
     required this.now,
     required this.rir,
+    required this.loadDays,
+    required this.form,
+    required this.fatigue,
+    required this.volumeHistory,
+    required this.targets,
+    required this.records30,
+    required this.sessionsThisWeek,
+    required this.strengthHistory,
+    required this.forecasts,
+    required this.weightForecast,
+    required this.weeklyHardSets,
+    required this.daySets,
+    required this.streak,
   });
 
   final BodySummary body;
@@ -56,6 +74,35 @@ class ProgressData {
 
   /// Sesgo de tu RIR (null hasta tener suficientes series al fallo).
   final Recommendation<RirBias>? rir;
+
+  /// Modelo de forma y fatiga de las últimas 12 semanas (ADR 0015).
+  final List<LoadDay> loadDays;
+  final Recommendation<TrainingForm>? form;
+
+  /// Carga reciente por músculo, 0–1 (mapa corporal).
+  final Map<Muscle, double> fatigue;
+
+  /// Series duras por músculo de las últimas 8 semanas.
+  final List<Map<Muscle, double>> volumeHistory;
+
+  /// Objetivos de la semana según tus prioridades (null sin plan).
+  final Map<Muscle, MuscleTarget>? targets;
+  final int records30;
+  final int sessionsThisWeek;
+
+  /// e1RM por sesión de cada multiarticular (id → puntos).
+  final Map<String, List<(DateTime, double)>> strengthHistory;
+
+  /// Tendencia y previsión de cada multiarticular con datos suficientes.
+  final Map<String, Recommendation<Forecast>> forecasts;
+  final Recommendation<Forecast>? weightForecast;
+
+  /// Series duras reales por semana (8 semanas; la última es la actual).
+  final List<int> weeklyHardSets;
+
+  /// Series duras por día y racha de semanas (matriz de constancia).
+  final Map<String, int> daySets;
+  final int streak;
 }
 
 class ProgressController extends ScreenController<ProgressData> {
@@ -69,6 +116,8 @@ class ProgressController extends ScreenController<ProgressData> {
     final history = await services.training.activeSets();
     final past = now.subtract(const Duration(days: StrengthRow.lookbackDays));
     final rows = <StrengthRow>[];
+    final strengthHistory = <String, List<(DateTime, double)>>{};
+    final forecasts = <String, Recommendation<Forecast>>{};
     for (final e in services.library.all.where((e) => e.compound)) {
       final mine = [
         for (final w in history)
@@ -96,15 +145,22 @@ class ProgressController extends ScreenController<ProgressData> {
               .reduce((a, b) => a.isAfter(b) ? a : b),
         ),
       );
+      strengthHistory[e.id] = e1rmBySession(mine);
+      final f = strengthForecast(history: mine, now: now, exerciseName: e.name);
+      if (f != null) forecasts[e.id] = f;
     }
     rows.sort((a, b) => b.lastDone.compareTo(a.lastDone));
+    final body = await BodySummary.load(services, at: now);
+    final monday = startOfWeek(now);
+    final plan = await loadPlanSnapshot(services, at: now);
+    final loadDays = loadHistory(history: history, from: now.subtract(const Duration(days: 84)), now: now);
     return ProgressData(
-      body: await BodySummary.load(services, at: now),
+      body: body,
       strength: rows,
       volume: weeklyVolume(
         history: history,
         exercises: services.library.profiles,
-        monday: startOfWeek(now),
+        monday: monday,
       ),
       trainedDays: {
         for (final w in history)
@@ -112,15 +168,56 @@ class ProgressController extends ScreenController<ProgressData> {
       },
       now: now,
       rir: rirCalibration(history: history, now: now),
+      loadDays: loadDays,
+      form: formToday(loadDays),
+      fatigue: muscleFatigue(history: history, exercises: services.library.profiles, now: now),
+      volumeHistory: weeklyVolumeHistory(history: history, exercises: services.library.profiles, now: now),
+      targets: plan?.targets,
+      records30: recordsSince(history, now.subtract(const Duration(days: 30))),
+      sessionsThisWeek: {
+        for (final w in history)
+          if (!w.isWarmup && !w.performedAt.isBefore(monday)) w.sessionId,
+      }.length,
+      strengthHistory: strengthHistory,
+      forecasts: forecasts,
+      weeklyHardSets: weeklyHardSetCounts(history: history, now: now),
+      daySets: hardSetsByDay(history),
+      streak: weekStreak(history: history, now: now, perWeek: plan?.settings.weekdays.length ?? 3),
+      weightForecast: trendForecast(
+        series: [for (final p in body.trend) (p.day, p.trendKg)],
+        now: now,
+        what: 'Peso (tendencia)',
+        unit: 'kg',
+        evidence: const [Sources.weightTrendSmoothing, Sources.engine],
+      ),
     );
   }
 }
 
-/// Pestaña Progreso: tendencia de peso, comida de hoy, fuerza y volumen.
-class ProgressScreen extends StatelessWidget {
+/// Las cuatro áreas de Progreso (ADR 0015).
+enum ProgressSection {
+  summary('Resumen'),
+  strength('Fuerza'),
+  volume('Volumen'),
+  body('Cuerpo');
+
+  const ProgressSection(this.label);
+  final String label;
+}
+
+/// Pestaña Progreso: resumen (forma, mapa muscular, constancia), fuerza con
+/// previsión, volumen por semana y cuerpo (peso, comida, medidas).
+class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key, required this.onOpenSettings});
 
   final VoidCallback onOpenSettings;
+
+  @override
+  State<ProgressScreen> createState() => _ProgressScreenState();
+}
+
+class _ProgressScreenState extends State<ProgressScreen> {
+  ProgressSection _section = ProgressSection.summary;
 
   @override
   Widget build(BuildContext context) => ControllerScope<ProgressController>(
@@ -129,128 +226,154 @@ class ProgressScreen extends StatelessWidget {
       final d = c.data!;
       final b = d.body;
       var i = 0;
-      return ListView(
-        padding: EdgeInsets.only(
-          top: MediaQuery.paddingOf(context).top,
-          bottom: 132,
-        ),
-        children: [
-          ScreenHeader(
-            kicker: 'Peso, comida y fuerza',
-            title: 'Progreso',
-            trailing: CircleIconButton(
-              icon: Icons.tune,
-              tooltip: 'Ajustes y datos',
-              onPressed: onOpenSettings,
+      Widget gap() => const SizedBox(height: Gz.gap);
+      final children = switch (_section) {
+        ProgressSection.summary => [
+            Reveal(index: i++, child: FormCard(days: d.loadDays, form: d.form)),
+            gap(),
+            Reveal(index: i++, child: BodyMapCard(fatigue: d.fatigue, volume: d.volume, targets: d.targets)),
+            gap(),
+            Reveal(
+              index: i++,
+              child: WeekStatsRow(
+                sessions: d.sessionsThisWeek,
+                hardSets: d.weeklyHardSets.last,
+                records: d.records30,
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Gz.gutter, 12, Gz.gutter, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (b.profile == null) ...[
-                  GzCard(
-                    onTap: onOpenSettings,
-                    semanticLabel: 'Completar perfil',
-                    child: const Row(
-                      children: [
-                        Icon(Icons.person_outline),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Completa tu perfil (altura, edad y sexo) para estimar tus calorías.',
-                          ),
-                        ),
-                        Icon(Icons.chevron_right),
-                      ],
+            gap(),
+            Reveal(index: i++, child: ConsistencyMatrix(daySets: d.daySets, now: d.now, streak: d.streak)),
+          ],
+        ProgressSection.strength => [
+            Reveal(
+              index: i++,
+              child: StrengthChartCard(
+                rows: d.strength,
+                history: d.strengthHistory,
+                forecasts: d.forecasts,
+                now: d.now,
+              ),
+            ),
+            gap(),
+            Reveal(index: i++, child: _StrengthCard(rows: d.strength)),
+            gap(),
+            Reveal(index: i++, child: _RirCard(rir: d.rir)),
+          ],
+        ProgressSection.volume => [
+            Reveal(
+              index: i++,
+              child: VolumeHeatmapCard(
+                history: d.volumeHistory,
+                totals: d.weeklyHardSets,
+                targets: d.targets,
+                now: d.now,
+              ),
+            ),
+            gap(),
+            Reveal(
+              index: i++,
+              child: GzCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Series duras esta semana', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text(
+                      d.targets == null
+                          ? 'Meta por músculo: ${weeklySetsMin.toInt()}–${weeklySetsMax.toInt()}. Los secundarios cuentan media serie.'
+                          : 'Franja: tu rango según la prioridad de cada músculo. Los secundarios cuentan media serie.',
+                      style: Gz.noteStyle,
                     ),
-                  ),
-                  const SizedBox(height: Gz.gap),
-                ],
-                Reveal(
-                  index: i++,
-                  child: _WeightCard(body: b, log: c.log),
+                    const SizedBox(height: 12),
+                    VolumeBars(volume: d.volume, targets: d.targets),
+                  ],
                 ),
-                const SizedBox(height: Gz.gap),
-                Reveal(
-                  index: i++,
-                  child: _NutritionCard(
-                    kcal: b.kcalToday,
-                    kcalGoal: b.target?.value.kcal.toDouble(),
-                    protein: b.proteinToday,
-                    proteinGoal: b.target?.value.proteinMinG.toDouble(),
-                  ),
+              ),
+            ),
+          ],
+        ProgressSection.body => [
+            if (b.profile == null) ...[
+              GzCard(
+                onTap: widget.onOpenSettings,
+                semanticLabel: 'Completar perfil',
+                child: const Row(
+                  children: [
+                    Icon(CupertinoIcons.person),
+                    SizedBox(width: 12),
+                    Expanded(child: Text('Completa tu perfil (altura, edad y sexo) para estimar tus calorías.')),
+                    Icon(CupertinoIcons.chevron_right),
+                  ],
                 ),
-                const SizedBox(height: Gz.gap),
-                if ((b.adjustment?.value ?? 0) != 0) ...[
-                  _AdjustmentCard(adjustment: b.adjustment!),
-                  const SizedBox(height: Gz.gap),
-                ],
-                Reveal(
-                  index: i++,
-                  child: _FoodCard(body: b, log: c.log),
-                ),
-                const SizedBox(height: Gz.gap),
-                Reveal(
-                  index: i++,
-                  child: _ConsistencyCard(days: d.trainedDays, now: d.now),
-                ),
-                const SizedBox(height: Gz.gap),
-                Reveal(
-                  index: i++,
-                  child: _StrengthCard(rows: d.strength),
-                ),
-                const SizedBox(height: Gz.gap),
-                Reveal(index: i++, child: _RirCard(rir: d.rir)),
-                const SizedBox(height: Gz.gap),
-                GzCard(
-                  onTap: () => openBodyCheck(context),
-                  semanticLabel: 'Medidas y fotos, con bloqueo',
-                  child: const Row(
-                    children: [
-                      Icon(Icons.lock_outline),
-                      SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Medidas y fotos', style: TextStyle(fontWeight: FontWeight.w700)),
-                            Text('Con huella o PIN. Cintura, brazo, pecho, muslo y fotos de progreso.', style: Gz.noteStyle),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.chevron_right),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: Gz.gap),
-                Reveal(
-                  index: i++,
-                  child: GzCard(
+              ),
+              gap(),
+            ],
+            Reveal(index: i++, child: _WeightCard(body: b, log: c.log, forecast: d.weightForecast)),
+            gap(),
+            Reveal(
+              index: i++,
+              child: _NutritionCard(
+                kcal: b.kcalToday,
+                kcalGoal: b.target?.value.kcal.toDouble(),
+                protein: b.proteinToday,
+                proteinGoal: b.target?.value.proteinMinG.toDouble(),
+              ),
+            ),
+            gap(),
+            if ((b.adjustment?.value ?? 0) != 0) ...[
+              _AdjustmentCard(adjustment: b.adjustment!),
+              gap(),
+            ],
+            Reveal(index: i++, child: _FoodCard(body: b, log: c.log)),
+            gap(),
+            GzCard(
+              onTap: () => openBodyCheck(context),
+              semanticLabel: 'Medidas y fotos, con bloqueo',
+              child: const Row(
+                children: [
+                  Icon(CupertinoIcons.lock),
+                  SizedBox(width: 12),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Series duras esta semana',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Meta por músculo: ${weeklySetsMin.toInt()}–${weeklySetsMax.toInt()}. '
-                          'Los secundarios cuentan media serie.',
-                          style: Gz.noteStyle,
-                        ),
-                        const SizedBox(height: 12),
-                        VolumeBars(volume: d.volume),
+                        Text('Medidas y fotos', style: TextStyle(fontWeight: FontWeight.w700)),
+                        Text('Con huella o PIN. Cintura, brazo, pecho, muslo y fotos de progreso.', style: Gz.noteStyle),
                       ],
                     ),
                   ),
-                ),
-              ],
+                  Icon(CupertinoIcons.chevron_right),
+                ],
+              ),
+            ),
+          ],
+      };
+      return ListView(
+        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: 132),
+        children: [
+          ScreenHeader(
+            kicker: 'Forma, fuerza, volumen y cuerpo',
+            title: 'Progreso',
+                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              CircleIconButton(icon: CupertinoIcons.plus, tooltip: 'Registrar peso o comida', onPressed: () => showQuickLog(context)),
+              const SizedBox(width: 8),
+              CircleIconButton(icon: CupertinoIcons.slider_horizontal_3, tooltip: 'Ajustes y datos', onPressed: widget.onOpenSettings),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Gz.gutter, 12, Gz.gutter, 0),
+            child: SectionTabs<ProgressSection>(
+              values: ProgressSection.values,
+              selected: _section,
+              label: (s) => s.label,
+              onChanged: (s) => setState(() => _section = s),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Gz.gutter, 14, Gz.gutter, 0),
+            child: Column(
+              key: ValueKey(_section),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
             ),
           ),
         ],
@@ -264,10 +387,11 @@ void _toast(BuildContext context, String? error, String ok) =>
         .showSnackBar(SnackBar(content: Text(error ?? ok)));
 
 class _WeightCard extends StatefulWidget {
-  const _WeightCard({required this.body, required this.log});
+  const _WeightCard({required this.body, required this.log, this.forecast});
 
   final BodySummary body;
   final BodyLog log;
+  final Recommendation<Forecast>? forecast;
 
   @override
   State<_WeightCard> createState() => _WeightCardState();
@@ -307,11 +431,16 @@ class _WeightCardState extends State<_WeightCard> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              if (last == null)
-                const ValueUnit('—', 'kg', size: 48)
-              else
-                CountUp(value: last.trendKg, format: decimal, unit: 'kg', size: 48),
-              const Spacer(),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.bottomLeft,
+                  child: last == null
+                      ? const ValueUnit('—', 'kg', size: 48)
+                      : CountUp(value: last.trendKg, format: decimal, unit: 'kg', size: 48),
+                ),
+              ),
+              const SizedBox(width: 8),
               if (rate != null)
                 TintPill(
                   '${rate.value >= 0 ? '↑' : '↓'} ${decimal(rate.value.abs(), digits: 2)} %/sem',
@@ -322,7 +451,11 @@ class _WeightCardState extends State<_WeightCard> {
           if (last != null)
             Text('Último pesaje: ${kg(last.rawKg)}', style: Gz.noteStyle),
           const SizedBox(height: 12),
-          Sparkline(values: b.recentTrend(60), height: 96, color: Gz.weight),
+          if (widget.forecast case final f?) ...[
+            ForecastChart(forecast: f.value, color: Gz.weight, unit: 'kg'),
+            ExplanationTile(explanation: f.why, title: '¿Hacia dónde va tu peso?'),
+          ] else
+            Sparkline(values: b.recentTrend(60), height: 96, color: Gz.weight),
           if (rate != null) ...[
             ExplanationTile(
               explanation: rate.why,
@@ -620,7 +753,7 @@ class _StrengthCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Icon(Icons.chevron_right, size: 18, color: Gz.dim),
+                  const Icon(CupertinoIcons.chevron_right, size: 18, color: Gz.dim),
                 ],
               ),
             ),
@@ -628,91 +761,6 @@ class _StrengthCard extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// Las últimas 12 semanas: una columna por semana, un punto por día.
-class _ConsistencyCard extends StatelessWidget {
-  const _ConsistencyCard({required this.days, required this.now});
-
-  static const weeks = 12;
-
-  final Set<String> days;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final firstMonday = startOfWeek(now);
-    final start = DateTime(
-      firstMonday.year,
-      firstMonday.month,
-      firstMonday.day - 7 * (weeks - 1),
-    );
-    var count = 0;
-    final columns = [
-      for (var w = 0; w < weeks; w++)
-        [
-          for (var d = 0; d < 7; d++)
-            () {
-              final date = DateTime(
-                start.year,
-                start.month,
-                start.day + 7 * w + d,
-              );
-              final trained = days.contains(dayKey(date));
-              if (trained) count++;
-              return (trained, date.isAfter(now));
-            }(),
-        ],
-    ];
-    return GzCard(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Constancia',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                ),
-              ),
-              Text('$count días en $weeks semanas', style: Gz.noteStyle),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Semantics(
-            label: '$count días entrenados en las últimas $weeks semanas',
-            excludeSemantics: true,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                for (final col in columns)
-                  Column(
-                    children: [
-                      for (final (trained, future) in col)
-                        Container(
-                          width: 10,
-                          height: 10,
-                          margin: const EdgeInsets.symmetric(vertical: 2.5),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: trained
-                                ? Gz.training
-                                : future
-                                ? Colors.transparent
-                                : const Color(0x1FFFFFFF),
-                          ),
-                        ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Qué tan bien estimas el RIR, comparado con tus series al fallo.

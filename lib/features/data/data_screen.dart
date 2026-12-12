@@ -1,8 +1,11 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../app/accent.dart';
 import '../../app/services.dart';
+import '../../app/theme.dart';
 import '../../data/backup.dart';
 import '../../data/profile_repository.dart';
 import '../../engine/engine.dart' show Sex;
@@ -255,6 +258,24 @@ class _DataScreenState extends State<DataScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Color de acento', style: theme.textTheme.titleLarge),
+                  Text('El color de marca y de entrenamiento. Las demás métricas mantienen el suyo.',
+                      style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 14),
+                  AccentPicker(
+                    selected: Gz.accentChoice,
+                    onChanged: (c) => AccentPrefs(Services.of(context).secrets).set(context, c),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const IntegrationsCard(),
           Card(
             child: Padding(
@@ -367,12 +388,12 @@ class _DataScreenState extends State<DataScreen> {
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     FilledButton.icon(
                       onPressed: _busy ? null : _export,
-                      icon: const Icon(Icons.upload_outlined),
+                      icon: const Icon(CupertinoIcons.square_arrow_up),
                       label: const Text('Exportar'),
                     ),
                     OutlinedButton.icon(
                       onPressed: _busy ? null : _import,
-                      icon: const Icon(Icons.download_outlined),
+                      icon: const Icon(CupertinoIcons.square_arrow_down),
                       label: const Text('Importar'),
                     ),
                   ]),
@@ -382,7 +403,7 @@ class _DataScreenState extends State<DataScreen> {
           ),
           Card(
             child: ListTile(
-              leading: const Icon(Icons.science_outlined),
+              leading: const Icon(CupertinoIcons.lab_flask),
               title: const Text('Laboratorio de visión'),
               subtitle: const Text('Probar la cámara y grabar series para validación'),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(

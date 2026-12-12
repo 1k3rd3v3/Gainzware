@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
@@ -9,6 +10,7 @@ import '../../library/planner.dart';
 import '../library/exercise_detail_screen.dart';
 import '../progress/volume_bars.dart';
 import '../train/explanation_tile.dart';
+import 'plan_personalize_screen.dart';
 import 'plan_setup_screen.dart';
 import 'plan_snapshot.dart';
 import 'week_strip.dart';
@@ -109,6 +111,8 @@ class _Overview extends StatelessWidget {
     final adherence = p.adherence;
     final trained = [for (final m in Muscle.values) if ((p.volume[m] ?? 0) > 0) p.volume[m]!];
     final avgSets = trained.isEmpty ? 0.0 : trained.reduce((a, b) => a + b) / trained.length;
+    final aims = [for (final t in p.targets.values) if (t.priority != MusclePriority.minimum) t.sets];
+    final avgTarget = aims.isEmpty ? 0.0 : aims.reduce((a, b) => a + b) / aims.length;
     var i = 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -118,6 +122,7 @@ class _Overview extends StatelessWidget {
         Reveal(
           index: i++,
           child: GzCard(
+            marked: true,
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,7 +143,7 @@ class _Overview extends StatelessWidget {
                       : block.length - block.week == 1
                           ? 'La semana que viene toca descarga'
                           : 'Descarga en ${block.length - block.week} semanas',
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Gz.training),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Gz.training),
                 ),
                 const SizedBox(height: 18),
                 _BlockBars(block: block),
@@ -169,6 +174,8 @@ class _Overview extends StatelessWidget {
             ),
           ),
         ],
+        const SizedBox(height: Gz.gap),
+        Reveal(index: i++, child: _FocusCard(plan: p)),
         const SizedBox(height: Gz.gap),
         Reveal(
           index: i++,
@@ -201,7 +208,7 @@ class _Overview extends StatelessWidget {
                       const SizedBox(height: 8),
                       _RangeMarker(value: avgSets),
                       const SizedBox(height: 4),
-                      Text('Meta ${weeklySetsMin.toInt()}–${weeklySetsMax.toInt()}', style: Gz.noteStyle),
+                      Text('Objetivo medio ${decimal(avgTarget)} (según tus prioridades)', style: Gz.noteStyle),
                     ],
                   ),
                 ),
@@ -217,20 +224,94 @@ class _Overview extends StatelessWidget {
           if (j < p.routines.length - 1) const SizedBox(height: Gz.gap),
         ],
         const SizedBox(height: 20),
-        const Text('VOLUMEN PLANIFICADO · SERIES/SEMANA', style: Gz.kickerStyle),
+        const Text('VOLUMEN POR PRIORIDAD · SERIES/SEMANA', style: Gz.kickerStyle),
         const SizedBox(height: 8),
         GzCard(
-          child: Column(children: [
-            VolumeBars(volume: p.volume),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            VolumeBars(volume: p.volume, targets: p.targets),
             const SizedBox(height: 8),
             const Text(
-              'Cuenta 1 serie para el músculo principal y media para los secundarios. '
-              'Por debajo del rango, el músculo crece más lento; muy por encima, cuesta más recuperarse.',
+              'Franja: tu rango según la prioridad. Naranja = Crecer, violeta = Mantener, '
+              'gris = Mínimo (solo trabajo indirecto). Cuenta 1 serie para el músculo '
+              'principal y media para los secundarios.',
               style: Gz.noteStyle,
             ),
+            for (final n in p.build.notes) ...[
+              const SizedBox(height: 10),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(
+                  n.ruleId == 'plan.short' ? CupertinoIcons.exclamationmark_triangle : CupertinoIcons.wand_stars,
+                  size: 16,
+                  color: n.ruleId == 'plan.short' ? Gz.kcal : Gz.muted,
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: Text(n.summary, style: Gz.noteStyle.copyWith(color: Gz.text))),
+              ]),
+            ],
           ]),
         ),
       ],
+    );
+  }
+}
+
+/// Tu enfoque: qué crece, cuánto subió el volumen en el bloque y el acceso a
+/// Personalizar.
+class _FocusCard extends StatelessWidget {
+  const _FocusCard({required this.plan});
+
+  final PlanSnapshot plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = plan;
+    final prefs = p.settings.preferences;
+    final grow = [for (final t in p.targets.values) if (t.priority == MusclePriority.grow) t];
+    final offset = grow.isEmpty ? 0.0 : grow.map((t) => t.offset).reduce((a, b) => a + b) / grow.length;
+    final facts = [
+      prefs.sessionMinutes == null ? 'Sin límite de tiempo' : '${prefs.sessionMinutes} min por sesión',
+      if (prefs.joints.isNotEmpty) 'Cuidando ${prefs.joints.map((j) => j.label.toLowerCase()).join(', ')}',
+      if (prefs.favorites.isNotEmpty) '${prefs.favorites.length} favoritos',
+      if (prefs.banned.isNotEmpty) '${prefs.banned.length} vetados',
+    ];
+    return GzCard(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Expanded(child: Text('TU ENFOQUE', style: Gz.kickerStyle)),
+            if (!p.block.value.isDeload && grow.isNotEmpty)
+              TintPill(
+                '${offset >= 0 ? '+' : ''}${decimal(offset)} series en el bloque',
+                color: offset >= 0 ? Gz.training : Gz.recovery,
+              ),
+          ]),
+          const SizedBox(height: 10),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final t in grow) TintPill(t.muscle.label, color: Gz.training),
+            if (grow.isEmpty) const Text('Ningún músculo en Crecer', style: Gz.noteStyle),
+          ]),
+          const SizedBox(height: 10),
+          Text(facts.join(' · '), style: Gz.noteStyle),
+          const SizedBox(height: 4),
+          Text(
+            'Sobrecarga en dos ejes: peso y repeticiones (doble progresión) y series '
+            'de los músculos en Crecer, que suben cada semana según tu feedback.',
+            style: Gz.noteStyle,
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => PlanPersonalizeScreen(settings: p.settings),
+              )),
+              icon: const Icon(CupertinoIcons.slider_horizontal_3, size: 18),
+              label: const Text('Personalizar'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -358,11 +439,13 @@ class _RoutineCard extends StatelessWidget {
             Row(children: [
               Expanded(
                 child: Text(routine.name,
-                    style: const TextStyle(fontFamily: Gz.display, fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+                    style: const TextStyle(fontFamily: Gz.display, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 0)),
               ),
               if (isNext) const Pill('SIGUIENTE', accent: true),
             ]),
-            Text('${routine.slots.length} ejercicios · ${routine.slots.fold(0, (a, s) => a + plan.prescriptionFor(s).sets)} series',
+            Text(
+                '${routine.slots.length} ejercicios · ${routine.slots.fold(0, (a, s) => a + plan.prescriptionFor(s).sets)} series'
+                ' · ~${routine.minutes.round()} min',
                 style: Gz.noteStyle),
             const SizedBox(height: 8),
             for (final slot in routine.slots) _SlotRow(slot: slot, plan: plan),
@@ -387,8 +470,10 @@ class _SlotRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final rx = plan.prescriptionFor(slot);
     final e = slot.exercise;
+    final explained = slot.notes.any((n) => n.contains('en lugar de') || n.startsWith('Vetaste'));
     final notes = [
-      if (slot.replaces case final r?) 'en lugar de ${r.name} (falta equipo)',
+      ...slot.notes,
+      if (slot.replaces case final r? when !explained) 'en lugar de ${r.name} (falta equipo)',
       if (slot.absorbs.isNotEmpty) 'incluye las series de ${slot.absorbs.map((a) => a.name).join(', ')}',
     ];
     return InkWell(
@@ -413,7 +498,17 @@ class _SlotRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(e.name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                  Row(children: [
+                    Flexible(child: Text(e.name, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600))),
+                    if (slot.caution.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      const Icon(CupertinoIcons.bandage, size: 15, color: Gz.kcal, semanticLabel: 'Cuidado con una molestia'),
+                    ],
+                    if (slot.added) ...[
+                      const SizedBox(width: 6),
+                      Icon(CupertinoIcons.plus_circle, size: 15, color: Gz.training, semanticLabel: 'Añadido por prioridad'),
+                    ],
+                  ]),
                   if (notes.isNotEmpty) Text(notes.join(' · '), style: Gz.noteStyle),
                 ],
               ),

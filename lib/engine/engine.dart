@@ -2,6 +2,7 @@
 /// Importa solo este archivo desde fuera del motor.
 library;
 
+export 'analytics.dart';
 export 'bodyweight.dart';
 export 'e1rm.dart';
 export 'evidence.dart';
@@ -9,6 +10,7 @@ export 'explanation.dart';
 export 'models.dart';
 export 'nutrition.dart';
 export 'planning.dart';
+export 'priorities.dart';
 export 'progression.dart';
 export 'records.dart';
 export 'rest.dart';

@@ -2,9 +2,11 @@
 /// este archivo en vez de cada pieza por separado.
 library;
 
+export 'body_map.dart';
 export 'cards.dart';
 export 'celebration.dart';
 export 'charts.dart';
 export 'exercise_figure.dart';
 export 'glass.dart';
 export 'glass_nav.dart';
+export 'line_chart.dart';

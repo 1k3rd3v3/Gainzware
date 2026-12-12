@@ -1,4 +1,5 @@
 import 'package:camera/camera.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/device.dart';
@@ -8,7 +9,9 @@ import '../../camera/pose_camera.dart';
 import '../../engine/engine.dart' show velocityRirEstimate;
 import '../../library/exercise.dart';
 import '../../vision/vision.dart';
+import '../../app/services.dart';
 import 'live_overlay.dart';
+import 'set_report_card.dart' show scoreColor;
 
 /// Cámara dentro de la sesión (ADR 0009 y 0013): cuenta repeticiones en
 /// vivo, dibuja el segmento que mide, muestra y dice la fase del
@@ -61,6 +64,29 @@ class _LiveCountPanelState extends State<LiveCountPanel> {
   bool _opened = false;
   bool _switching = false;
   String? _ended;
+
+  /// Estatura (perfil) para la velocidad lineal estimada; null sin perfil.
+  double? _heightCm;
+
+  /// Destello de corrección: el marco del HUD se pone rojo un momento.
+  bool _alert = false;
+
+  void _flash() {
+    setState(() => _alert = true);
+    Future<void>.delayed(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _alert = false);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_heightCm == null) {
+      Services.of(context).profiles.load().then((p) {
+        if (mounted && p != null) setState(() => _heightCm = p.heightCm);
+      }, onError: (_) {});
+    }
+  }
 
   @override
   void initState() {
@@ -119,6 +145,7 @@ class _LiveCountPanelState extends State<LiveCountPanel> {
       final cue = _coach.onRep(rep, reps, velocityLossPct: loss);
       voice.say(cue.say, interrupt: true);
       cue.alert ? Device.alertFeedback() : Device.tapFeedback();
+      if (cue.alert) _flash();
       _advice = cue.show;
       _adviceWarn = cue.kind == CueKind.stop || (cue.kind != CueKind.effort && cue.show != null);
       _ended = null;
@@ -197,12 +224,23 @@ class _LiveCountPanelState extends State<LiveCountPanel> {
                               phase: _analyzer.phase,
                               mirror: _camera.front,
                               depth: _analyzer.useDepth,
+                              trail: _analyzer.trail,
                             ),
                           ),
                       ]),
                     ),
                   ),
                 ),
+              // Marco de telemetría: escuadras en el color del acento; rojo un
+              // instante cuando hay que corregir la postura.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AnimatedSwitcher(
+                    duration: Gz.fast,
+                    child: CustomPaint(key: ValueKey(_alert), painter: HudFrame(_alert ? Gz.warn : Gz.accent, alert: _alert)),
+                  ),
+                ),
+              ),
               // Fase y medidor del recorrido, a la izquierda.
               Positioned(
                 left: 12,
@@ -224,6 +262,14 @@ class _LiveCountPanelState extends State<LiveCountPanel> {
                         style: Gz.number(72).copyWith(shadows: const [Shadow(blurRadius: 14)])),
                   ),
                   const Text('reps', style: TextStyle(fontWeight: FontWeight.w700, shadows: [Shadow(blurRadius: 8)])),
+                  if (last != null && !last.lowConfidence)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: () {
+                        final score = scoreRep(last, _analyzer.spec).value;
+                        return _Chip('Técnica ${score.round()}', color: scoreColor(score));
+                      }(),
+                    ),
                   if (rir != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
@@ -238,20 +284,20 @@ class _LiveCountPanelState extends State<LiveCountPanel> {
                 child: ListenableBuilder(
                   listenable: voice,
                   builder: (context, _) => Row(children: [
-                    _RoundButton(icon: Icons.close, tooltip: 'Cerrar cámara', onTap: widget.onClose),
+                    _RoundButton(icon: CupertinoIcons.xmark, tooltip: 'Cerrar cámara', onTap: widget.onClose),
                     _RoundButton(
-                      icon: voice.enabled ? Icons.volume_up_outlined : Icons.volume_off_outlined,
+                      icon: voice.enabled ? CupertinoIcons.speaker_2 : CupertinoIcons.speaker_slash,
                       tooltip: voice.enabled ? 'Silenciar la voz' : 'Activar la voz',
                       onTap: () => voice.setEnabled(!voice.enabled),
                     ),
                     _RoundButton(
-                      icon: Icons.graphic_eq,
+                      icon: CupertinoIcons.waveform,
                       tooltip: _phaseVoice ? 'Dejar de decir las fases' : 'Decir las fases (sube, baja…)',
                       selected: _phaseVoice,
                       onTap: () => setState(() => _phaseVoice = !_phaseVoice),
                     ),
                     _RoundButton(
-                      icon: Icons.cameraswitch_outlined,
+                      icon: CupertinoIcons.camera_rotate,
                       tooltip: _camera.front ? 'Usar la cámara trasera' : 'Usar la cámara frontal (te ves)',
                       onTap: _flip,
                     ),
@@ -292,6 +338,11 @@ class _LiveCountPanelState extends State<LiveCountPanel> {
                           if (last != null)
                             _Chip('Tempo ${_s(last.concentric)}/${_s(_eccentric(last))} s', color: Gz.text),
                           if (loss != null) _Chip('Velocidad −${loss.round()} %', color: Gz.strength),
+                          if (last != null && _heightCm != null)
+                            if (estimatedVelocityMps(last, _analyzer.spec, heightCm: _heightCm!) case final v?)
+                              _Chip('VBT ${v.toStringAsFixed(2).replaceAll('.', ',')} m/s · est.', color: Gz.strength),
+                          if (last?.asymmetryPct case final a?)
+                            _Chip('Simetría ${a.round()} %', color: a > asymmetryOkPct ? Gz.kcal : Gz.weight),
                           _Chip(
                             'Seguimiento ${(_analyzer.trackingQuality * 100).round()} %'
                             '${_camera.fps > 0 ? ' · ${_camera.fps.round()} fps' : ''}'
@@ -359,9 +410,13 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(color: const Color(0xCC141416), borderRadius: BorderRadius.circular(999)),
-        child: Text(text,
-            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: color, fontFeatures: const [FontFeature.tabularFigures()])),
+        // Lectura de instrumento: mono, esquinas firmes y borde fino.
+        decoration: BoxDecoration(
+          color: const Color(0xD90D0F12),
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
+        ),
+        child: Text(text, style: TextStyle(fontFamily: Gz.mono, fontSize: 11, fontWeight: FontWeight.w600, color: color)),
       );
 }
 
@@ -382,7 +437,7 @@ class _EndBanner extends StatelessWidget {
           border: Border.all(color: Gz.weight.withValues(alpha: 0.6)),
         ),
         child: Row(children: [
-          const Icon(Icons.flag_outlined, color: Gz.weight, size: 20),
+          Icon(CupertinoIcons.flag, color: Gz.weight, size: 20),
           const SizedBox(width: 10),
           Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.3))),
           if (onSave != null) ...[

@@ -1,17 +1,18 @@
-/// Sistema de diseño de Gainzware, "Cristal" (ADR 0011 y 0012).
+/// Sistema de diseño de Gainzware, "Telemetría" (ADR 0018, sobre 0017).
 ///
-/// - **Dos capas, como el Liquid Glass de Apple.** El contenido vive en
-///   superficies opacas por capas (más claras cuanto más arriba); el vidrio
-///   líquido (`Glass`, con refracción por shader) es la capa de controles
-///   que flota encima. Nunca en tarjetas ni sobre la cámara.
-/// - **Oscuro luminoso:** grafito neutro, nunca negro puro, con superficies
-///   que se separan por luz y no por sombras (en oscuro apenas se ven).
-/// - **Un color por métrica** (ADR 0012): naranja = entrenamiento (también
-///   el acento de marca), verde = peso, amarillo = calorías, violeta =
-///   recuperación y sueño, cian = fuerza. Así se reconoce cada dato de un
-///   vistazo, como los anillos de Apple Fitness. Blanco = acción principal;
-///   rojo = avisos (más oscuro que el naranja, para distinguirlos también
-///   por luminosidad).
+/// - **Cyber-fitness limpio y técnico:** fondo carbón, tarjetas de gris
+///   metálico con borde de 1 px y esquinas firmes (6–8 px), rejilla tenue de
+///   fondo y marcas de visor en las piezas protagonistas.
+/// - **Dos capas:** el contenido en superficies opacas; el vidrio líquido
+///   (`Glass`) solo en la capa de controles. Nunca en tarjetas ni sobre la
+///   cámara.
+/// - **Acento elegible** en Ajustes ([AccentChoice]: verde neón por
+///   defecto o naranja intenso): marca y entrenamiento.
+/// - **Un color por métrica:** acento = entrenamiento, azul = peso,
+///   amarillo = calorías, violeta = recuperación, cian = fuerza. Blanco =
+///   acción principal; rojo = avisos.
+/// - **Tipografía:** Rajdhani (geométrica condensada) en títulos, Inter en
+///   textos y JetBrains Mono en cifras, unidades y etiquetas.
 /// - Minimalista en lo visual, NO en los datos.
 /// - Los widgets reutilizables están en `lib/app/ui/`.
 library;
@@ -19,48 +20,66 @@ library;
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 
+/// Acentos disponibles (ADR 0018).
+enum AccentChoice {
+  neon('Verde neón', Color(0xFF39FF14)),
+  orange('Naranja intenso', Color(0xFFFF5500));
+
+  const AccentChoice(this.label, this.color);
+  final String label;
+  final Color color;
+}
+
 /// Tokens de color: úsalos por su nombre, nunca un `Color(0x…)` suelto.
 abstract final class Gz {
-  static const bg = Color(0xFF0E0F12);
-  static const surface = Color(0xFF17181C);
-  static const surfaceHigh = Color(0xFF212328);
-  static const edge = Color(0xFF2A2C32);
-  static const outline = Color(0xFF3E4149);
-  static const text = Color(0xFFF5F6F8);
-  static const muted = Color(0xFFA4A8B1);
+  static const bg = Color(0xFF0D0F12);
+  static const surface = Color(0xFF121417);
+  static const surfaceHigh = Color(0xFF1E2229);
+  static const edge = Color(0xFF2A2F38);
+  static const outline = Color(0xFF3B424E);
+  static const text = Color(0xFFF2F4F7);
+  static const muted = Color(0xFF9CA3AF);
 
-  /// Texto terciario. Contraste ≥4.5:1 sobre `surface` (texto pequeño legible).
-  static const dim = Color(0xFF888C96);
+  /// Texto terciario. Contraste ≥4.5:1 sobre `surfaceHigh` (texto pequeño legible).
+  static const dim = Color(0xFF8A929E);
 
   /// Vidrio líquido: relleno casi transparente, borde de luz (solo en `Glass`).
   static const glassTop = Color(0x2EFFFFFF);
   static const glassBottom = Color(0x0FFFFFFF);
-  static const glassTint = Color(0x5715161A);
+  static const glassTint = Color(0x66121417);
   static const glassEdge = Color(0x29FFFFFF);
   static const glassRim = Color(0x99FFFFFF);
 
-  /// Superficies de contenido: más claras arriba (la luz viene de encima).
-  static const cardTop = Color(0xFF1F2126);
-  static const cardBottom = Color(0xFF18191D);
-  static const cardEdge = Color(0x14FFFFFF);
+  /// Tarjetas: gris metálico con un borde fino.
+  static const cardTop = Color(0xFF1E2229);
+  static const cardBottom = Color(0xFF191C22);
+  static const cardEdge = Color(0x17FFFFFF);
+
+  /// Rejilla de fondo: líneas finas y mayores.
+  static const gridMinor = Color(0x06FFFFFF);
+  static const gridMajor = Color(0x0CFFFFFF);
+
+  /// Acento elegido. Cambiarlo cambia toda la app (`repaintAll`).
+  static AccentChoice accentChoice = AccentChoice.neon;
 
   /// Color de marca y de entrenamiento (series, carga, bloque).
-  static const accent = Color(0xFFFF8A3D);
+  static Color get accent => accentChoice.color;
 
-  /// Colores por métrica (ADR 0012).
-  static const training = accent;
-  static const weight = Color(0xFF3DDC84);
+  /// Colores por métrica. El peso deja el verde a la marca y pasa a azul.
+  static Color get training => accent;
+  static const weight = Color(0xFF4D7CFF);
   static const kcal = Color(0xFFFFD23F);
-  static const recovery = Color(0xFF8B8CFF);
+  static const recovery = Color(0xFFA78BFA);
   static const strength = Color(0xFF38C9F0);
 
   /// Avisos (molestias, fatiga, volumen excesivo).
   static const warn = Color(0xFFF43F5E);
 
-  static const radius = 18.0;
+  /// Esquinas firmes, ligeramente redondeadas (ADR 0018).
+  static const radius = 6.0;
 
-  /// Radio de las tarjetas: amplio y suave.
-  static const cardRadius = 26.0;
+  /// Radio de las tarjetas.
+  static const cardRadius = 8.0;
 
   /// Margen lateral de las pantallas y separación entre bloques.
   static const gutter = 20.0;
@@ -78,35 +97,39 @@ abstract final class Gz {
   // Estilos de texto con nombre, para la jerarquía.
   static const titleStyle = TextStyle(
     fontFamily: display,
-    fontSize: 34,
-    height: 1.1,
+    fontSize: 38,
+    height: 1.05,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.9,
+    letterSpacing: -0.2,
     color: text,
   );
   static const labelStyle = TextStyle(fontFamily: font, fontSize: 13, fontWeight: FontWeight.w600, color: muted);
   static const noteStyle = TextStyle(fontFamily: font, fontSize: 12.5, height: 1.4, color: muted);
+  /// Etiqueta de instrumento: mono, mayúsculas espaciadas.
   static const kickerStyle = TextStyle(
-    fontFamily: font,
-    fontSize: 11,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 1.0,
+    fontFamily: mono,
+    fontSize: 10.5,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 1.2,
     color: dim,
   );
 
-  /// Cifras grandes: Inter Display, con números de ancho fijo.
+  /// Unidades y datos pequeños en mono (kg, %, °/s…).
+  static const monoStyle = TextStyle(fontFamily: mono, fontSize: 12, fontWeight: FontWeight.w500, color: muted);
+
+  /// Cifras: JetBrains Mono, de ancho fijo por diseño (no bailan al cambiar).
   static TextStyle number(double size, {Color color = text}) => TextStyle(
-        fontFamily: display,
+        fontFamily: mono,
         fontSize: size,
         height: 1,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.03 * size,
+        fontWeight: size >= 28 ? FontWeight.w700 : FontWeight.w600,
+        letterSpacing: -0.04 * size,
         color: color,
-        fontFeatures: const [FontFeature.tabularFigures()],
       );
 
   static const font = 'Inter';
-  static const display = 'InterDisplay';
+  static const display = 'Rajdhani';
+  static const mono = 'JetBrainsMono';
 }
 
 ThemeData buildTheme() {
@@ -163,9 +186,9 @@ ThemeData buildTheme() {
       centerTitle: false,
       titleTextStyle: TextStyle(
         fontFamily: Gz.display,
-        fontSize: 24,
+        fontSize: 26,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.8,
+        letterSpacing: 0,
         color: Gz.text,
       ),
     ),
@@ -174,7 +197,7 @@ ThemeData buildTheme() {
       elevation: 0,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(14),
         side: const BorderSide(color: Gz.cardEdge),
       ),
     ),
@@ -278,7 +301,7 @@ ThemeData buildTheme() {
       showDragHandle: true,
       dragHandleColor: Gz.outline,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
         side: BorderSide(color: Color(0x1FFFFFFF)),
       ),
     ),
@@ -286,7 +309,7 @@ ThemeData buildTheme() {
       backgroundColor: Gz.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(18),
         side: const BorderSide(color: Color(0x1FFFFFFF)),
       ),
     ),

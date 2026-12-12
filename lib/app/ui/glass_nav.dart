@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
@@ -17,11 +19,14 @@ class NavItem {
 /// La pestaña elegida lleva una "gota" de luz que se desliza con un muelle y
 /// se estira mientras viaja, como un líquido. El contenido pasa por debajo.
 class GlassNavBar extends StatefulWidget {
-  const GlassNavBar({super.key, required this.items, required this.index, required this.onSelect});
+  const GlassNavBar({super.key, required this.items, required this.index, required this.onSelect, this.centerGap = 0});
 
   final List<NavItem> items;
   final int index;
   final ValueChanged<int> onSelect;
+
+  /// Hueco en el centro para el botón principal (Entrenar), ADR 0018.
+  final double centerGap;
 
   @override
   State<GlassNavBar> createState() => _GlassNavBarState();
@@ -55,13 +60,17 @@ class _GlassNavBarState extends State<GlassNavBar> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) => Glass(
-        radius: 32,
+        radius: 22,
         padding: const EdgeInsets.all(6),
         child: SizedBox(
           height: 52,
           child: LayoutBuilder(
             builder: (context, box) {
-              final slot = box.maxWidth / widget.items.length;
+              final n = widget.items.length;
+              final gap = widget.centerGap;
+              final slot = (box.maxWidth - gap) / n;
+              // Posición x de la gota: salta el hueco central a mitad de camino.
+              double xOf(double p) => p * slot + gap * (p - (n / 2 - 1)).clamp(0.0, 1.0);
               return Stack(
                 children: [
                   AnimatedBuilder(
@@ -72,7 +81,7 @@ class _GlassNavBarState extends State<GlassNavBar> with SingleTickerProviderStat
                       final stretch = 1 + 0.35 * math.sin(math.pi * _move.value) * (_to - _from).abs().clamp(0, 1);
                       final w = slot * stretch;
                       return Positioned(
-                        left: _position * slot - (w - slot) / 2,
+                        left: xOf(_position) - (w - slot) / 2,
                         top: 0,
                         bottom: 0,
                         width: w,
@@ -82,10 +91,12 @@ class _GlassNavBarState extends State<GlassNavBar> with SingleTickerProviderStat
                   ),
                   Row(
                     children: [
-                      for (final (i, item) in widget.items.indexed)
+                      for (final (i, item) in widget.items.indexed) ...[
+                        if (gap > 0 && i == n ~/ 2) SizedBox(width: gap),
                         Expanded(
                           child: _Item(item: item, selected: i == widget.index, onTap: () => widget.onSelect(i)),
                         ),
+                      ],
                     ],
                   ),
                 ],
@@ -103,7 +114,7 @@ class _Droplet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(16),
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -154,4 +165,73 @@ class _Item extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Botón principal "Entrenar" (ADR 0018): círculo grande en el color del
+/// acento con su resplandor, icono y etiqueta. Al pulsar se hunde con un
+/// muelle y vibra; con texto negro, el contraste es máximo sobre el neón.
+class TrainButton extends StatefulWidget {
+  const TrainButton({super.key, required this.onPressed, this.size = 76});
+
+  final VoidCallback onPressed;
+  final double size;
+
+  @override
+  State<TrainButton> createState() => _TrainButtonState();
+}
+
+class _TrainButtonState extends State<TrainButton> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = Gz.accent;
+    final s = widget.size;
+    return Semantics(
+      button: true,
+      label: 'Entrenar ahora',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) {
+          setState(() => _down = false);
+          HapticFeedback.mediumImpact();
+          widget.onPressed();
+        },
+        child: AnimatedScale(
+          scale: _down ? 0.92 : 1,
+          duration: Gz.fast,
+          curve: Gz.spring,
+          child: Container(
+            width: s,
+            height: s,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: a,
+              border: Border.all(color: Gz.bg, width: 4),
+              boxShadow: [
+                BoxShadow(color: a.withValues(alpha: 0.45), blurRadius: 24, spreadRadius: 1),
+                const BoxShadow(color: Color(0x99000000), blurRadius: 12, offset: Offset(0, 6)),
+              ],
+            ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(CupertinoIcons.play_fill, color: Color(0xFF0A0B0D), size: 26),
+              const SizedBox(height: 1),
+              Text(
+                'ENTRENAR',
+                style: TextStyle(
+                  fontFamily: Gz.display,
+                  fontSize: s * 0.15,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: const Color(0xFF0A0B0D),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 }

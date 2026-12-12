@@ -10,3 +10,4 @@ export 'pose.dart';
 export 'recording.dart';
 export 'rep_analyzer.dart';
 export 'set_coach.dart';
+export 'technique.dart';

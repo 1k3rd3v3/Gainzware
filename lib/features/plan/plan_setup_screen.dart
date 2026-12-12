@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
@@ -5,7 +6,9 @@ import '../../app/services.dart';
 import '../../app/theme.dart';
 import '../../data/plan_repository.dart';
 import '../../engine/engine.dart';
+import '../../library/plan_preferences.dart';
 import '../../library/split.dart';
+import 'plan_personalize_screen.dart';
 
 /// Elegir días, nivel y división. Las divisiones se filtran por los días que
 /// puedes entrenar: la mejor división es la que puedes cumplir.
@@ -131,18 +134,30 @@ class _PlanSetupScreenState extends State<PlanSetupScreen> {
     // los días conserva el bloque en curso.
     final newBlock = current == null || current.splitId != _splitId || current.level != _level;
     try {
-      await s.plans.save(PlanSettings(
+      final saved = PlanSettings(
         splitId: _splitId!,
         level: _level,
         weekdays: _days,
         // Se guarda el instante exacto: las semanas del bloque cuentan desde
         // su lunes, y los días previos de esta semana no cuentan como faltas.
         blockStart: newBlock ? DateTime.now() : current.blockStart,
-      ));
+        // La personalización (prioridades, molestias…) no se pierde al
+        // cambiar de días, nivel o división.
+        preferences: current?.preferences ?? const PlanPreferences(),
+      );
+      await s.plans.save(saved);
       s.changed();
       // Los avisos siguen a los días del plan.
       await s.reminders.sync(_days);
-      if (mounted) Navigator.of(context).pop();
+      if (!mounted) return;
+      if (current == null) {
+        // Plan nuevo: siguiente paso del alta, tu volumen óptimo y prioridades.
+        await Navigator.of(context).pushReplacement(MaterialPageRoute(
+          builder: (_) => PlanPersonalizeScreen(settings: saved),
+        ));
+      } else {
+        Navigator.of(context).pop();
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -212,7 +227,7 @@ class _SplitCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(child: Text(split.name, style: theme.textTheme.titleMedium)),
-                  Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                  Icon(selected ? CupertinoIcons.largecircle_fill_circle : CupertinoIcons.circle,
                       color: selected ? Gz.text : Gz.dim),
                   const SizedBox(width: 8),
                 ],

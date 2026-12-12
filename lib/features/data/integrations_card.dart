@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/services.dart';
@@ -103,7 +104,7 @@ class _IntegrationsCardState extends State<IntegrationsCard> {
             const SizedBox(height: 8),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.monitor_heart_outlined),
+              leading: const Icon(CupertinoIcons.waveform_path_ecg),
               title: const Text('Health Connect'),
               subtitle: Text(
                 _available == false
@@ -121,7 +122,7 @@ class _IntegrationsCardState extends State<IntegrationsCard> {
             const Divider(),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              secondary: const Icon(Icons.notifications_outlined),
+              secondary: const Icon(CupertinoIcons.bell),
               title: const Text('Aviso los días de entrenar'),
               subtitle: Text('Cada día de tu plan a las ${_hour.toString().padLeft(2, '0')}:00'),
               value: _reminder,
@@ -141,7 +142,7 @@ class _IntegrationsCardState extends State<IntegrationsCard> {
                 final voice = Services.of(context).voice;
                 return SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.record_voice_over_outlined),
+                  secondary: const Icon(CupertinoIcons.waveform),
                   title: const Text('Voz durante la serie'),
                   subtitle: const Text('Con la cámara: cuenta las repeticiones y corrige la técnica en voz alta. '
                       'Usa la voz de texto a voz instalada en el teléfono.'),

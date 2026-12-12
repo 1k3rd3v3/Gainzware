@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/services.dart';
@@ -69,7 +70,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             padding: const EdgeInsets.fromLTRB(Gz.gutter, 12, Gz.gutter, 10),
             child: TextField(
               decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(CupertinoIcons.search),
                 hintText: 'Nombre, alias o músculo',
                 fillColor: const Color(0x12FFFFFF),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
@@ -189,7 +190,7 @@ class _ExerciseTile extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(color: Gz.training.withValues(alpha: 0.16), shape: BoxShape.circle),
-                      child: const Icon(Icons.videocam_rounded, size: 14, color: Gz.training),
+                      child: Icon(CupertinoIcons.videocam_fill, size: 14, color: Gz.training),
                     ),
                   ),
                 ),

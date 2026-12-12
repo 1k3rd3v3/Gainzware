@@ -189,7 +189,8 @@ void main() {
       final r = SetCoach(curl, first).report([for (var i = 1; i <= 8; i++) curlRep(i, drift: 5)]);
       expect(r.focus.ok, isTrue);
       expect(r.romPct, closeTo(100, 0.1));
-      expect(r.speech(lastSet: false), 'Serie hecha: 8 repeticiones. Técnica estable: repite así.');
+      expect(r.speech(lastSet: false), startsWith('Serie hecha: 8 repeticiones. Técnica '));
+      expect(r.speech(lastSet: false), endsWith('de 100. Técnica estable: repite así.'));
     });
 
     test('un fallo aislado no es un patrón; repetido sí, y usa la corrección de la ficha', () {

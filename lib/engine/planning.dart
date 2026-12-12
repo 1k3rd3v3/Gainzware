@@ -10,6 +10,7 @@ import 'evidence.dart';
 import 'explanation.dart';
 import 'models.dart';
 import 'progression.dart';
+import 'rest.dart';
 import 'stats.dart';
 import 'volume.dart' show secondaryMuscleWeight;
 
@@ -432,6 +433,33 @@ Map<Muscle, double> plannedWeeklySets({
     }
   }
   return out;
+}
+
+// ── Duración de la sesión ──────────────────────────────────────────────────
+
+/// Segundos de trabajo de una serie de 8–12 repeticiones a 2–3 s cada una.
+const int workSecondsPerSet = 40;
+
+/// Preparar el ejercicio y cambiar los discos.
+const int transitionSecondsPerExercise = 60;
+
+/// Calentamiento general y series de aproximación del primer multiarticular.
+const int sessionOverheadMinutes = 8;
+
+/// Un bloque de series de un ejercicio, para estimar la duración.
+typedef TimedExercise = ({int sets, bool compound, bool unilateral});
+
+/// Minutos estimados de una sesión: trabajo (el doble a una mano o a una
+/// pierna: se hace cada lado), descanso entre series (rest.dart) y
+/// transiciones. Es una estimación para planificar, no un cronómetro.
+double sessionMinutes(Iterable<TimedExercise> exercises) {
+  var seconds = sessionOverheadMinutes * 60.0;
+  for (final e in exercises) {
+    final work = workSecondsPerSet * (e.unilateral ? 2 : 1);
+    final rest = (e.compound ? restCompound : restIsolation).inSeconds;
+    seconds += e.sets * work + math.max(0, e.sets - 1) * rest + transitionSecondsPerExercise;
+  }
+  return seconds / 60;
 }
 
 DateTime _monday(DateTime d) {

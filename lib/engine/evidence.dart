@@ -165,6 +165,28 @@ abstract final class Sources {
     'de las series de trabajo en ejercicios multiarticulares.',
     EvidenceLevel.coachingPractice,
   );
+  static const bickel2011 = Evidence(
+    'Bickel CS, Cross JM, Bamman MM. (2011). Exercise dosing to retain '
+    'resistance training adaptations in young and older adults. '
+    'Med Sci Sports Exerc 43(7):1177-1187.',
+    EvidenceLevel.study,
+    verified: false,
+  );
+  static const rpAutoregulation = Evidence(
+    'Israetel M, Hoffmann J, Smith CW. Scientific Principles of Hypertrophy '
+    'Training (Renaissance Periodization): ajustar el volumen semanal con '
+    'bombeo, agujetas y rendimiento.',
+    EvidenceLevel.coachingPractice,
+    verified: false,
+  );
+  static const banister1975 = Evidence(
+    'Banister EW, Calvert TW, Savage MV, Bach T. (1975). A systems model of '
+    'training for athletic performance. Aust J Sports Med 7:57-61. Modelo de '
+    'impulso-respuesta (fitness − fatiga); pensado para resistencia, no '
+    'validado para hipertrofia.',
+    EvidenceLevel.study,
+    verified: false,
+  );
   static const engine = Evidence(
     'Regla propia del motor de Gainzware.',
     EvidenceLevel.engineAssumption,

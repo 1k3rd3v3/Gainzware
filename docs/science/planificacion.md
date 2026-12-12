@@ -74,6 +74,99 @@ Se redondean **hacia abajo** a tus pesos reales y se omiten los repetidos. Solo 
 
 Los puntos son una **suposición del motor**: ordenan los candidatos, no miden nada fisiológico.
 
+## Prioridades y volumen (ADR 0014)
+
+Código: `lib/engine/priorities.dart` (objetivos y feedback) y `buildPlan` en `lib/library/planner.dart` (equilibrado).
+
+### Tres prioridades por músculo
+
+| Prioridad | Series semanales | Fundamento |
+|---|---|---|
+| **Crecer** | Empieza en `growRanges[nivel].start` y sube durante el bloque hasta `.max` | Dosis-respuesta con rendimientos decrecientes: 10–20 series/semana (Schoenfeld 2017; Pelland 2024, *sin verificar*). Los cortes por nivel son una **suposición del motor** |
+| **Mantener** | `maintainRange` = 4–8 | En adultos jóvenes, una fracción del volumen (~1/3 o menos) mantuvo el tamaño durante meses (Bickel 2011, *sin verificar*) |
+| **Mínimo** | 0 directas | El trabajo indirecto (media serie por ejercicio secundario) basta para no programar nada específico. **Suposición del motor** |
+
+| Nivel | Crecer: inicio → techo |
+|---|---|
+| Novato | 10 → 16 |
+| Intermedio | 12 → 20 |
+| Avanzado | 14 → 24 |
+
+- Por defecto todo está en Crecer salvo el deltoide anterior (Mínimo: ya lo trabajan los empujes), las pantorrillas y el abdomen (Mantener).
+- `focusedGrowMuscles` = 6: con más músculos en Crecer, el volumen extra se diluye. Es un aviso, no un bloqueo, y el número es una **suposición del motor**. A los novatos no se les avisa: con poco volumen todo crece a la vez.
+- Las series se cuentan igual que el volumen real: 1 por músculo principal y 0.5 por secundario (Pelland 2024 usa este conteo "fraccional").
+
+### Volumen óptimo personal (ADR 0018)
+
+Código: `personalGrowRange` en `lib/engine/priorities.dart`.
+
+- **Qué es:** el rango de Crecer del nivel, movido por lo que recuperas. Cada factor suma o resta series al techo y la mitad al punto de partida:
+
+  | Factor | Valores y ajuste en series |
+  |---|---|
+  | Sueño | ≥8 h +2 · 7–8 h 0 · 6–7 h −2 · <6 h −4 |
+  | Estrés (1–5) | +2, +1, 0, −2, −4 |
+  | Recuperación entre sesiones (1–5) | −4, −2, 0, +2, +3 |
+  | Edad | ≥50 −3 · ≥40 −1 |
+
+- **Límites:** inicio ≥8 series (`personalStartMin`) y techo ≤26 (`personalMaxCeiling`), con al menos 2 series entre ambos.
+- **Fundamento:**
+  - La dosis-respuesta tiene rendimientos decrecientes: mucho de 10 a 20 series y cada vez menos por encima (Schoenfeld 2017; Pelland 2024, *sin verificar*).
+  - El techo útil depende de la capacidad de recuperación, y sueño, estrés y edad son sus moduladores habituales.
+  - **Los valores de cada factor son suposiciones del motor**: el feedback semanal de 3 toques corrige lo que esta estimación no acierte.
+- **Cuándo se aplica:** sin responder el cuestionario, se usa el rango del nivel.
+
+### Sobrecarga de volumen dentro del bloque
+
+- Cada semana dura completada suma un paso a los músculos en Crecer.
+- **Sin feedback:** `defaultWeeklyStep` = +1.
+- **Con feedback:** el paso lo decide la valoración más reciente de esa semana.
+- **Límites:**
+  - cada paso queda entre −2 y +2 (`maxWeeklyStep`);
+  - el total queda entre `inicio − 2` (`growFloorBelowStart`) y el techo.
+- La descarga usa el volumen de la última semana dura multiplicado por 0.5, como antes.
+- Cada bloque vuelve al punto de partida: el bloque nuevo empieza con fatiga baja.
+
+### Feedback de 3 toques
+
+Al terminar la sesión se valoran los músculos principales trabajados: como mucho 6, sin los que están en Mínimo.
+
+| Señales | Paso | Regla |
+|---|---|---|
+| Aún con agujetas **y** peor rendimiento | −2 | `volume.feedback.overreached` |
+| Aún con agujetas **o** peor rendimiento | −1 | `volume.feedback.strained` |
+| Recuperado de sobra **y** poco bombeo | +2 | `volume.feedback.room` |
+| Recuperado de sobra **o** mejor rendimiento | +1 | `volume.feedback.progress` |
+| Resto | 0 | `volume.feedback.hold` |
+
+- La lógica viene de la autorregulación de Renaissance Periodization (Israetel y col.). Es **práctica de entrenadores** y está *sin verificar*: no hay ensayos que comparen esta tabla con otras.
+- Los números exactos son una **suposición del motor**.
+- El rendimiento y la recuperación mandan porque son las señales más directas de que el volumen supera lo que recuperas. El bombeo solo matiza.
+- **Rendimiento medido** (`measuredPerformance`):
+  - Compara la mejor serie de hoy de cada ejercicio con la de la sesión anterior de ese ejercicio. Usa el e1RM de Epley con repeticiones + RIR.
+  - Un cambio de ±2.5 % (`performanceNoisePct`) o menos se considera ruido. Es una **suposición del motor**: la variación de un día a otro suele rondar ese tamaño.
+  - Llega preseleccionado y se puede corregir.
+
+### Equilibrado del plan (`buildPlan`)
+
+1. Plantilla, sustitutos y nivel (sección anterior), con las preferencias:
+   - **Vetados:** nunca entran.
+   - **Favoritos:** ocupan el lugar de un ejercicio de la plantilla si comparten patrón y músculo principal (≥6 puntos).
+   - **Molestias:** se busca un sustituto que no cargue esa zona. Si no lo hay, el ejercicio queda con RIR +1 (`cautionRirBonus`) y un aviso.
+   - **Detección de la zona** (`JointStress.stresses`): por las articulaciones de la ficha. La zona lumbar, por el patrón de bisagra o de flexión de tronco. No hay listas escritas a mano.
+2. **Mínimo:** se quitan los ejercicios cuyos músculos principales están todos en Mínimo.
+3. **Mantener por encima del techo:** se quitan series de los ejercicios que no aportan a ningún músculo en Crecer.
+4. **Crecer, y Mantener por debajo de 4:**
+   - Primero se suma una serie al ejercicio más específico (menos músculos principales) y con menos series, sin pasar el techo de ningún músculo.
+   - Si no cabe, se añade un ejercicio en la rutina que menos trabaja ese músculo (más frecuencia), con `addedExerciseSets` = 3 series como máximo. En la elección pesan: sin molestias +4, favorito +3, específico +2, nuevo en el plan +1.
+5. **Tiempo** (`sessionMinutes` en `lib/engine/planning.dart`):
+   - La duración se estima así: trabajo (40 s por serie, el doble si es unilateral) + descanso entre series + 1 min de transición por ejercicio + 8 min de calentamiento.
+   - Si la sesión no cabe, se recorta primero lo menos prioritario y, a igualdad, lo que tiene más series.
+   - Las cifras de la estimación son **suposiciones del motor**.
+6. **Aviso único** con los músculos que no llegan a su objetivo y qué cambiar.
+
+Todo es determinista (hay test) y cada cambio queda explicado en la pantalla Plan.
+
 ## Descanso
 
 Código: `lib/engine/rest.dart`.

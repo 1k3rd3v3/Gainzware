@@ -104,13 +104,15 @@ PoseFrame sideFrame(
 }
 
 /// Vista frontal: ambos brazos abiertos [abductionDeg] de forma simétrica.
-PoseFrame frontFrame(double t, {required double abductionDeg, double likelihood = 0.95}) {
+/// Con [rightAbductionDeg], el brazo derecho va a otro ángulo (asimetría).
+PoseFrame frontFrame(double t, {required double abductionDeg, double? rightAbductionDeg, double likelihood = 0.95}) {
   final points = <(Side, BodyPoint), Keypoint>{};
   for (final side in Side.values) {
     final sign = side == Side.left ? 1.0 : -1.0;
     final shoulder = (x: 300.0 - sign * 60, y: 200.0);
     final hip = (x: shoulder.x, y: 400.0);
-    final armDir = _rotate((x: 0.0, y: 1.0), sign * abductionDeg);
+    final deg = side == Side.right ? (rightAbductionDeg ?? abductionDeg) : abductionDeg;
+    final armDir = _rotate((x: 0.0, y: 1.0), sign * deg);
     final elbow = _add(shoulder, armDir, 100);
     final wrist = _add(elbow, armDir, 100);
     for (final MapEntry(key: p, value: v) in {

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
@@ -47,11 +48,11 @@ class _ValueStepperState extends State<ValueStepper> {
         padding: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
           color: const Color(0x0DFFFFFF),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0x12FFFFFF)),
         ),
         child: Row(children: [
-          _round(Icons.remove, 'Menos ${widget.label}', widget.onMinus, -1),
+          _round(CupertinoIcons.minus, 'Menos ${widget.label}', widget.onMinus, -1),
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(widget.label.toUpperCase(), style: Gz.kickerStyle),
@@ -74,7 +75,7 @@ class _ValueStepperState extends State<ValueStepper> {
               ),
             ]),
           ),
-          _round(Icons.add, 'Más ${widget.label}', widget.onPlus, 1),
+          _round(CupertinoIcons.plus, 'Más ${widget.label}', widget.onPlus, 1),
         ]),
       );
 }
@@ -110,7 +111,7 @@ class ChoiceButton extends StatelessWidget {
                 border: Border.all(color: selected ? Gz.text : const Color(0x12FFFFFF)),
               ),
               child: Text(label,
-                  style: TextStyle(fontFamily: Gz.display, fontSize: 16, fontWeight: FontWeight.w700, color: selected ? Gz.bg : Gz.text)),
+                  style: TextStyle(fontFamily: Gz.display, fontSize: 18, fontWeight: FontWeight.w700, color: selected ? Gz.bg : Gz.text)),
             ),
           ),
         ),

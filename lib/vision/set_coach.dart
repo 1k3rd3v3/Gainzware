@@ -8,7 +8,9 @@ library;
 import '../engine/engine.dart' show Recommendation, velocityRirEstimate;
 import '../library/exercise.dart';
 import 'feedback.dart';
+import 'pose.dart' show BodyPoint;
 import 'rep_analyzer.dart';
+import 'technique.dart';
 
 /// Por debajo del 80 % del recorrido objetivo, la repetición es parcial.
 /// SUPOSICIÓN DEL MOTOR (docs/science/vision-coach.md).
@@ -261,6 +263,17 @@ class SetReport {
     required this.focus,
     required this.lines,
     required this.targetRir,
+    this.score,
+    this.breakdown,
+    this.repScores = const [],
+    this.romCvPct,
+    this.repSpeeds = const [],
+    this.curves = const [],
+    this.paths = const [],
+    this.meanPath = const [],
+    this.pathPoint,
+    this.pathDeviationPct,
+    this.asymmetryPct,
   });
 
   final int reps;
@@ -284,9 +297,40 @@ class SetReport {
   final List<ReportLine> lines;
   final int targetRir;
 
+  // ── Datos técnicos (ADR 0016) ──
+
+  /// Nota de técnica de la serie, 0–100 (null sin repeticiones fiables).
+  final double? score;
+
+  /// Desglose medio por partes (recorrido, técnica, control…).
+  final TechniqueScore? breakdown;
+
+  /// Nota de cada repetición fiable.
+  final List<double> repScores;
+
+  /// Variación del recorrido entre repeticiones (coeficiente de variación).
+  final double? romCvPct;
+
+  /// Velocidad media de la fase de esfuerzo de cada repetición (°/s).
+  final List<double> repSpeeds;
+
+  /// Curva del ángulo de cada repetición (tiempo 0–1, grados).
+  final List<List<(double, double)>> curves;
+
+  /// Trayectoria de cada repetición y la media (largos de tronco).
+  final List<List<(double, double)>> paths;
+  final List<(double, double)> meanPath;
+  final BodyPoint? pathPoint;
+
+  /// Separación media de cada repetición respecto a la trayectoria media.
+  final double? pathDeviationPct;
+
+  /// Diferencia izquierda–derecha media (null si no se vieron ambos lados).
+  final double? asymmetryPct;
+
   /// Lo que se dice al guardar la serie.
   String speech({required bool lastSet}) {
-    final head = 'Serie hecha: $reps repeticiones.';
+    final head = 'Serie hecha: $reps repeticiones.${score == null ? '' : ' Técnica ${score!.round()} de 100.'}';
     if (lastSet) return focus.ok ? '$head Buen trabajo.' : '$head La próxima vez: ${focus.say}';
     return focus.ok ? '$head ${focus.say}' : '$head Para la siguiente: ${focus.say}';
   }
@@ -370,8 +414,20 @@ class SetReport {
       focus = const SetFocus(say: 'Técnica estable: repite así.', why: 'Sin patrones de error en esta serie.', ok: true);
     }
 
+    final scored = scoreSet(reps, spec);
+    final consistency = pathConsistency(reps);
+    final asyms = [for (final r in reliable) ?r.asymmetryPct];
+    final asymmetry = asyms.isEmpty ? null : asyms.reduce((a, b) => a + b) / asyms.length;
+    final pathDev = consistency == null
+        ? null
+        : consistency.deviationPct.reduce((a, b) => a + b) / consistency.deviationPct.length;
+    final pathPoint = [for (final r in reliable) ?r.pathPoint].lastOrNull;
+
     final prev = context.previous;
     final lines = <ReportLine>[
+      if (scored != null)
+        ('Nota técnica', '${scored.value.round()} / 100 · ${gradeOf(scored.value)}'
+            '${_delta(scored.value, prev?.score, '')}', scored.value < 50),
       if (romPct != null)
         ('Recorrido', '${romPct.round()} % del objetivo (mín. ${romMin!.round()} %)'
             '${_delta(romPct, prev?.romPct, ' %')}', partials > 0),
@@ -392,6 +448,12 @@ class SetReport {
       if (stuck != null) ('Atasco', 'en la repetición $stuck', false),
       if (reliable.length < n) ('Seguimiento', '${n - reliable.length} repeticiones con poca visibilidad', true),
       if (reps.any((r) => r.depth)) ('Medición', 'en 3D (no estabas en la vista ideal): algo menos precisa', false),
+      if (scored?.romCvPct case final cv?)
+        ('Constancia', 'el recorrido varía ${cv.round()} % entre repeticiones', cv > romCvZeroPct),
+      if (pathDev != null)
+        ('Trayectoria', 'cada repetición se separa ${pathDev.round()} % del tronco de tu media', false),
+      if (asymmetry != null)
+        ('Simetría', '${asymmetry.round()} % de diferencia izquierda–derecha', asymmetry > asymmetryOkPct),
     ];
 
     return SetReport(
@@ -409,6 +471,17 @@ class SetReport {
       focus: focus,
       lines: lines,
       targetRir: context.targetRir,
+      score: scored?.value,
+      breakdown: scored?.mean,
+      repScores: scored?.perRep ?? const [],
+      romCvPct: scored?.romCvPct,
+      repSpeeds: [for (final r in reps) r.concentricDegPerSec],
+      curves: [for (final r in reliable) if (r.curve.isNotEmpty) r.curve],
+      paths: [for (final r in reliable) if (r.path.length == curvePoints) r.path],
+      meanPath: consistency?.mean ?? const [],
+      pathPoint: pathPoint,
+      pathDeviationPct: pathDev,
+      asymmetryPct: asymmetry,
     );
   }
 }

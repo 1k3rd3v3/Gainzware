@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:image_picker/image_picker.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
@@ -262,12 +263,12 @@ class _PoseRow extends StatelessWidget {
       builder: (context) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
+            leading: const Icon(CupertinoIcons.camera),
             title: const Text('Tomar foto'),
             onTap: () => Navigator.of(context).pop(ImageSource.camera),
           ),
           ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
+            leading: const Icon(CupertinoIcons.photo_on_rectangle),
             title: const Text('Elegir de la galería'),
             onTap: () => Navigator.of(context).pop(ImageSource.gallery),
           ),
@@ -286,7 +287,7 @@ class _PoseRow extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text(pose.label, style: const TextStyle(fontWeight: FontWeight.w700))),
-            TextButton.icon(onPressed: () => _add(context), icon: const Icon(Icons.add_a_photo_outlined), label: const Text('Añadir')),
+            TextButton.icon(onPressed: () => _add(context), icon: const Icon(CupertinoIcons.camera_on_rectangle), label: const Text('Añadir')),
           ]),
           if (photos.isEmpty)
             const Text('Sin fotos todavía.', style: Gz.noteStyle)
@@ -389,7 +390,7 @@ class _PhotoCompare extends StatelessWidget {
       appBar: AppBar(
         title: Text(photo.pose.label),
         actions: [
-          IconButton(tooltip: 'Borrar foto', onPressed: () => _delete(context), icon: const Icon(Icons.delete_outline)),
+          IconButton(tooltip: 'Borrar foto', onPressed: () => _delete(context), icon: const Icon(CupertinoIcons.trash)),
         ],
       ),
       body: Padding(

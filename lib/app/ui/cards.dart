@@ -47,11 +47,16 @@ class GzCard extends StatelessWidget {
     this.borderColor,
     this.semanticLabel,
     this.radius = Gz.cardRadius,
+    this.marked = false,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
+
+  /// Marcas de esquina tipo visor de instrumento: solo en las piezas
+  /// protagonistas, para que destaquen (ADR 0017).
+  final bool marked;
 
   /// Solo para avisos (p. ej. rojo en el del respaldo).
   final Color? borderColor;
@@ -83,13 +88,49 @@ class GzCard extends StatelessWidget {
         child: Padding(padding: padding, child: child),
       ),
     );
-    if (onTap == null) return card;
+    final framed = marked ? CustomPaint(foregroundPainter: _CornerMarks(Gz.accent), child: card) : card;
+    if (onTap == null) return framed;
     return Semantics(
       button: true,
       label: semanticLabel,
-      child: PressableScale(onTap: onTap, child: card),
+      child: PressableScale(onTap: onTap, child: framed),
     );
   }
+}
+
+/// Cuatro escuadras finas en las esquinas, separadas del borde.
+class _CornerMarks extends CustomPainter {
+  const _CornerMarks(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const inset = 7.0, len = 12.0;
+    final p = Paint()
+      ..color = color.withValues(alpha: 0.75)
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.square;
+    final r = Rect.fromLTWH(inset, inset, size.width - 2 * inset, size.height - 2 * inset);
+    for (final (corner, dx, dy) in [
+      (r.topLeft, 1.0, 1.0),
+      (r.topRight, -1.0, 1.0),
+      (r.bottomLeft, 1.0, -1.0),
+      (r.bottomRight, -1.0, -1.0),
+    ]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(corner.dx, corner.dy + dy * len)
+          ..lineTo(corner.dx, corner.dy)
+          ..lineTo(corner.dx + dx * len, corner.dy),
+        p,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CornerMarks old) => old.color != color;
 }
 
 /// Fila de la rejilla: 1 hijo ocupa todo el ancho; 2 hijos, mitad y mitad.

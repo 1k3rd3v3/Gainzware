@@ -144,6 +144,9 @@ class ProgressPhotos extends Table {
 /// Plan de entrenamiento. Una sola fila (id = 1). Las rutinas no se
 /// guardan: se generan de la división, tu equipo y tu nivel (deterministas),
 /// así que cambiar de equipo regenera el plan sin datos huérfanos.
+/// Minutos por sesión por defecto (ADR 0017).
+const int defaultSessionMinutes = 60;
+
 @DataClassName('PlanRow')
 class TrainingPlan extends Table {
   IntColumn get id => integer().check(id.equals(1))();
@@ -160,8 +163,49 @@ class TrainingPlan extends Table {
   /// Inicio del bloque actual (las semanas del bloque cuentan desde aquí).
   DateTimeColumn get blockStart => dateTime()();
 
+  // Personalización (esquema 6, ADR 0014). Listas como texto separado por
+  // comas; vacío = valores por defecto.
+
+  /// `músculo:prioridad` (nombres de `Muscle` y `MusclePriority`).
+  TextColumn get priorities => text().withDefault(const Constant(''))();
+
+  /// Minutos por sesión; null = sin límite. Los planes que ya existían al
+  /// migrar reciben 60: sin límite, el plan por prioridades hace sesiones
+  /// de más de hora y media.
+  IntColumn get sessionMinutes => integer()
+      .nullable()
+      .check(sessionMinutes.isBetweenValues(20, 180))
+      .withDefault(const Constant(defaultSessionMinutes))();
+
+  /// Nombres de `JointArea` con molestias.
+  TextColumn get joints => text().withDefault(const Constant(''))();
+
+  /// Ids de ejercicios favoritos y vetados.
+  TextColumn get favorites => text().withDefault(const Constant(''))();
+  TextColumn get banned => text().withDefault(const Constant(''))();
+
+  /// Perfil de recuperación para el volumen óptimo personal (ADR 0018):
+  /// `sueño,estrés,recuperación` (p. ej. `7.5,3,4`); vacío = sin responder.
+  TextColumn get recoveryProfile => text().withDefault(const Constant(''))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Cómo respondió cada músculo a una sesión (ADR 0014): bombeo,
+/// recuperación desde la sesión anterior y rendimiento, de 0 a 2 (índice
+/// de los enums del motor). Una fila por sesión y músculo; se puede corregir.
+@DataClassName('FeedbackRow')
+class MuscleFeedbackEntries extends Table {
+  TextColumn get sessionId => text().references(Sessions, #id)();
+  TextColumn get muscle => text()();
+  IntColumn get pump => integer().check(pump.isBetweenValues(0, 2))();
+  IntColumn get recovery => integer().check(recovery.isBetweenValues(0, 2))();
+  IntColumn get performance => integer().check(performance.isBetweenValues(0, 2))();
+  DateTimeColumn get recordedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {sessionId, muscle};
 }
 
 /// Cómo llegas a entrenar cada día (1–5). Una fila por día.
@@ -189,6 +233,7 @@ class Checkins extends Table {
   Checkins,
   BodyMeasurements,
   ProgressPhotos,
+  MuscleFeedbackEntries,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
@@ -199,8 +244,10 @@ class AppDatabase extends _$AppDatabase {
   /// 3. Plan (`training_plan`) y disposición diaria (`checkins`).
   /// 4. Equipo del gimnasio y lugar actual en `user_profile`.
   /// 5. Medidas (`body_measurements`) y fotos de progreso (`progress_photos`).
+  /// 6. Personalización del plan en `training_plan` y `muscle_feedback_entries`.
+  /// 7. Perfil de recuperación (`training_plan.recovery_profile`, ADR 0018).
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 7;
 
   /// Una migración transforma una base vieja (del teléfono) en la nueva
   /// SIN perder datos. Nunca se borra y se recrea una tabla con datos.
@@ -222,6 +269,16 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(bodyMeasurements);
             await m.createTable(progressPhotos);
           }
+          // Desde el esquema 2, `training_plan` se acaba de crear ya completa.
+          if (from >= 3 && from < 6) {
+            await m.addColumn(trainingPlan, trainingPlan.priorities);
+            await m.addColumn(trainingPlan, trainingPlan.sessionMinutes);
+            await m.addColumn(trainingPlan, trainingPlan.joints);
+            await m.addColumn(trainingPlan, trainingPlan.favorites);
+            await m.addColumn(trainingPlan, trainingPlan.banned);
+          }
+          if (from >= 3 && from < 7) await m.addColumn(trainingPlan, trainingPlan.recoveryProfile);
+          if (from < 6) await m.createTable(muscleFeedbackEntries);
         },
       );
 }

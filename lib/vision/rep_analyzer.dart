@@ -103,6 +103,10 @@ class RepMetrics {
     this.peakDegPerSec = 0,
     this.holdAtTurn = Duration.zero,
     this.depth = false,
+    this.curve = const [],
+    this.path = const [],
+    this.pathPoint,
+    this.asymmetryPct,
   });
 
   final int index;
@@ -143,13 +147,59 @@ class RepMetrics {
 
   /// Tiempo bajo tensión de la repetición.
   Duration get tut => toTurn + toRest;
+
+  /// Curva del ángulo: (fracción del tiempo de la repetición 0–1, grados),
+  /// [curvePoints] muestras (ADR 0016).
+  final List<(double, double)> curve;
+
+  /// Trayectoria del punto que más se mueve, relativa a su posición de
+  /// inicio y en largos de tronco (x a la derecha, y hacia abajo), con
+  /// [curvePoints] muestras en el tiempo. Vacía si no se pudo medir.
+  final List<(double, double)> path;
+
+  /// Qué punto describe [path] (p. ej. la muñeca en un press).
+  final BodyPoint? pathPoint;
+
+  /// Diferencia de recorrido entre izquierda y derecha, en % del recorrido
+  /// medio. null si no se vieron bien los dos lados (lo normal de perfil).
+  final double? asymmetryPct;
 }
 
+/// Muestras por repetición de la curva y de la trayectoria.
+const int curvePoints = 24;
+
+/// Cobertura mínima de cada lado para comparar izquierda y derecha.
+const double minSideCoverage = 0.6;
+
+/// Duración de la estela que se dibuja en vivo.
+const Duration trailLength = Duration(milliseconds: 1500);
+
+/// Punto que se dibuja en vivo por defecto: el extremo que suele moverse.
+BodyPoint movingPointFor(JointAngle a) => switch (a) {
+      JointAngle.elbow => BodyPoint.wrist,
+      JointAngle.shoulderFlexion || JointAngle.shoulderAbduction => BodyPoint.elbow,
+      JointAngle.hip || JointAngle.trunkLean => BodyPoint.shoulder,
+      JointAngle.knee => BodyPoint.hip,
+    };
+
 class _Sample {
-  const _Sample(this.timestamp, this.angles, {this.pointX, this.torso});
+  const _Sample(
+    this.timestamp,
+    this.angles, {
+    this.pointX,
+    this.torso,
+    this.points = const {},
+    this.sides = (null, null),
+  });
 
   final Duration timestamp;
   final Map<JointAngle, double> angles;
+
+  /// Posición (px) de los puntos del ángulo principal, para la trayectoria.
+  final Map<BodyPoint, (double, double)> points;
+
+  /// Ángulo principal medido por separado a la izquierda y a la derecha.
+  final (double?, double?) sides;
 
   /// Posición horizontal del punto de estabilidad y largo del tronco, en
   /// píxeles (si se vieron).
@@ -255,6 +305,15 @@ class RepAnalyzer {
   final _trace = <(_Sample, double)>[];
 
   double get trackingQuality => totalFrames == 0 ? 0 : validFrames / totalFrames;
+
+  /// Estela del punto que se mueve, en píxeles de la imagen, para dibujarla
+  /// en vivo (los últimos [trailLength]).
+  List<(double, double)> get trail => [for (final (_, p) in _trail) p];
+  final _trail = <(Duration, (double, double))>[];
+
+  /// Punto que se dibuja en vivo: el que más se movió en la última
+  /// repetición, o el de por defecto del ángulo.
+  BodyPoint get livePoint => reps.lastOrNull?.pathPoint ?? movingPointFor(spec.rep.angle);
 
   /// Pérdida de velocidad concéntrica: la mejor de las 2 primeras
   /// repeticiones contra la última. `null` con menos de 3 repeticiones.
@@ -456,6 +515,8 @@ class RepAnalyzer {
     _setEndEvent = false;
     _lastMotionAt = Duration.zero;
     _lastValidAt = Duration.zero;
+    _trail.clear();
+    _sideFilters.clear();
   }
 
   void _track(_Sample s) {
@@ -515,6 +576,7 @@ class RepAnalyzer {
       }
     }
 
+    final path = _path();
     return RepMetrics(
       index: reps.length + 1,
       restDeg: restDeg,
@@ -530,7 +592,93 @@ class RepAnalyzer {
       peakDegPerSec: _peakSpeed(extreme.timestamp, concentricToTurn),
       holdAtTurn: _hold(),
       depth: useDepth,
+      curve: _curve(end),
+      path: path?.$2 ?? const [],
+      pathPoint: path?.$1,
+      asymmetryPct: _asymmetry(),
     );
+  }
+
+  /// Muestras de la repetición en curso (de la salida del reposo al final).
+  List<_Sample> get _repSamples => [
+        for (final (s, _) in _trace)
+          if (s.timestamp >= _leftRestAt) s,
+      ];
+
+  /// [values] (tiempo, valor) remuestreados a [curvePoints] instantes
+  /// equiespaciados por interpolación lineal.
+  static List<(double, double)> _resample(List<(double, double)> values) {
+    if (values.length < 2) return const [];
+    final out = <(double, double)>[];
+    var j = 0;
+    for (var i = 0; i < curvePoints; i++) {
+      final t = i / (curvePoints - 1);
+      while (j < values.length - 2 && values[j + 1].$1 < t) {
+        j++;
+      }
+      final (t0, v0) = values[j];
+      final (t1, v1) = values[j + 1];
+      final k = t1 == t0 ? 0.0 : ((t - t0) / (t1 - t0)).clamp(0.0, 1.0);
+      out.add((t, v0 + (v1 - v0) * k));
+    }
+    return out;
+  }
+
+  List<(double, double)> _curve(_Sample end) {
+    final samples = _repSamples;
+    if (samples.length < 2) return const [];
+    final t0 = samples.first.timestamp, span = (samples.last.timestamp - t0).inMicroseconds;
+    if (span <= 0) return const [];
+    return _resample([
+      for (final s in samples) ((s.timestamp - t0).inMicroseconds / span, s.angles[spec.rep.angle]!),
+    ]);
+  }
+
+  /// El punto del ángulo principal que más recorrió, con su trayectoria en
+  /// largos de tronco desde su posición de inicio.
+  (BodyPoint, List<(double, double)>)? _path() {
+    final samples = _repSamples;
+    if (samples.length < 3) return null;
+    final torsos = [for (final s in samples) ?s.torso];
+    if (torsos.isEmpty) return null;
+    final torso = torsos.reduce((a, b) => a + b) / torsos.length;
+    if (torso <= 0) return null;
+    BodyPoint? best;
+    var bestLen = 0.0;
+    for (final b in pointsFor(spec.rep.angle)) {
+      final pts = [for (final s in samples) ?s.points[b]];
+      if (pts.length < samples.length * minSideCoverage) continue;
+      var len = 0.0;
+      for (var i = 1; i < pts.length; i++) {
+        len += math.sqrt(math.pow(pts[i].$1 - pts[i - 1].$1, 2) + math.pow(pts[i].$2 - pts[i - 1].$2, 2));
+      }
+      if (len > bestLen) {
+        bestLen = len;
+        best = b;
+      }
+    }
+    if (best == null) return null;
+    final t0 = samples.first.timestamp, span = (samples.last.timestamp - t0).inMicroseconds;
+    if (span <= 0) return null;
+    final seen = [for (final s in samples) if (s.points[best] case final p?) (s.timestamp, p)];
+    final (ox, oy) = seen.first.$2;
+    final xs = _resample([for (final (t, p) in seen) ((t - t0).inMicroseconds / span, (p.$1 - ox) / torso)]);
+    final ys = _resample([for (final (t, p) in seen) ((t - t0).inMicroseconds / span, (p.$2 - oy) / torso)]);
+    if (xs.isEmpty) return null;
+    return (best, [for (var i = 0; i < xs.length; i++) (xs[i].$2, ys[i].$2)]);
+  }
+
+  double? _asymmetry() {
+    final samples = _repSamples;
+    if (samples.isEmpty) return null;
+    final left = [for (final s in samples) ?s.sides.$1];
+    final right = [for (final s in samples) ?s.sides.$2];
+    if (left.length < samples.length * minSideCoverage || right.length < samples.length * minSideCoverage) return null;
+    double rom(List<double> v) => v.reduce(math.max) - v.reduce(math.min);
+    final l = rom(left), r = rom(right);
+    final mean = (l + r) / 2;
+    if (mean < 10) return null; // sin recorrido no hay nada que comparar
+    return (l - r).abs() / mean * 100;
   }
 
   /// Velocidad angular máxima en la fase de esfuerzo (entre fotogramas
@@ -616,12 +764,42 @@ class RepAnalyzer {
       angles[a] = (_filters[a] ??= OneEuroFilter()).filter(raw, frame.seconds);
     }
     final point = spec.stability?.point;
-    if (point == null) return _Sample(frame.timestamp, angles);
+    final points = <BodyPoint, (double, double)>{
+      for (final b in pointsFor(spec.rep.angle)) b: ?_pointXY(frame, b),
+    };
+    if (points[livePoint] case final xy?) {
+      _trail.add((frame.timestamp, xy));
+      while (_trail.isNotEmpty && frame.timestamp - _trail.first.$1 > trailLength) {
+        _trail.removeAt(0);
+      }
+    }
+    double? side(Side s) {
+      final raw = measure(frame, spec.rep.angle, s, depth: useDepth);
+      return raw == null ? null : (_sideFilters[s] ??= OneEuroFilter()).filter(raw, frame.seconds);
+    }
+
     return _Sample(
       frame.timestamp,
       angles,
-      pointX: _pointX(frame, BodyPoint.values.byName(point.name)),
+      pointX: point == null ? null : _pointX(frame, BodyPoint.values.byName(point.name)),
       torso: _torso(frame),
+      points: points,
+      sides: (side(Side.left), side(Side.right)),
+    );
+  }
+
+  final _sideFilters = <Side, OneEuroFilter>{};
+
+  /// Posición de [point] en los lados que se usan (media si son dos).
+  (double, double)? _pointXY(PoseFrame frame, BodyPoint point) {
+    final ks = [
+      for (final side in _sides)
+        if (frame.point(side, point) case final k? when k.likelihood >= minLikelihood) k,
+    ];
+    if (ks.isEmpty) return null;
+    return (
+      ks.fold(0.0, (a, k) => a + k.x) / ks.length,
+      ks.fold(0.0, (a, k) => a + k.y) / ks.length,
     );
   }
 

@@ -67,7 +67,7 @@ class _DayCell extends StatelessWidget {
                   colors: [Color(0x29FFFFFF), Color(0x0FFFFFFF)],
                 )
               : null,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: isToday ? const Color(0x33FFFFFF) : Colors.transparent),
         ),
         child: Column(

@@ -76,6 +76,46 @@ Fundamento de `lib/vision/set_coach.dart` y de las métricas nuevas de `lib/visi
 
 Una sola corrección cada vez: dar varias a la vez dificulta aplicarlas. Es práctica habitual de entrenadores, no un resultado medido aquí.
 
+## Datos técnicos por repetición (ADR 0016)
+
+Código: `lib/vision/rep_analyzer.dart` (los datos) y `lib/vision/technique.dart` (la nota).
+
+- **Curva del ángulo:** el ángulo principal durante la repetición, remuestreado a 24 puntos (`curvePoints`) en tiempo normalizado (0 = sale del reposo, 1 = termina). Al superponer las curvas se ve si repites el movimiento igual o si la fatiga lo cambia.
+- **Trayectoria:** de los tres puntos del ángulo principal se elige el que más recorre en la imagen. En un curl es la muñeca; en una sentadilla, la cadera.
+  - Su camino se guarda relativo a su posición de inicio y en largos de tronco (hombro–cadera), para que no dependa de la distancia a la cámara.
+  - Es el equivalente del "bar path" de las apps de velocidad, pero con un punto del cuerpo, que es lo que ve el modelo de pose.
+- **Repetibilidad de la trayectoria** (`pathConsistency`): la distancia media de cada repetición a la trayectoria media de la serie, en % del tronco. No existe una trayectoria "correcta" para todos los ejercicios, pero sí la tuya, que conviene repetir.
+- **Simetría:** el recorrido del ángulo principal medido por separado en cada lado. Asimetría = |izq − der| / media.
+  - Solo se calcula si cada lado se vio en ≥60 % de la repetición (`minSideCoverage`) y el recorrido medio pasa de 10°.
+  - De perfil casi nunca se cumple, porque el lado lejano está tapado: la simetría es sobre todo para los ejercicios de frente.
+- **Estela en vivo:** los últimos 1,5 s (`trailLength`) del punto que se mueve, dibujados sobre la cámara.
+
+## Puntuación de técnica (ADR 0016)
+
+Una nota de 0 a 100 por repetición, con sus partes a la vista:
+
+| Parte | Peso | Puntúa entera… | Cero… |
+|---|---|---|---|
+| Recorrido | 30 | ≥90 % del objetivo de la ficha | 0 % (proporcional) |
+| Técnica (fallos de la ficha) | 30 | sin fallos | con 2 fallos (−50 % cada uno) |
+| Control (duración de la bajada) | 20 | ≥1,5 s | ≤0,5 s |
+| Estabilidad (si la ficha la vigila) | 10 | desvío ≤ límite de la ficha | ≥ 2 × límite |
+| Simetría (si se ven los dos lados) | 10 | ≤10 % | ≥30 % |
+
+- **Lo que no se mide no cuenta:** la nota se calcula sobre los pesos de las partes medidas. Sin simetría, por ejemplo, el máximo sigue siendo 100.
+- **Nota de la serie:** la media de las repeticiones fiables pesa el 85 %. El 15 % restante (`consistencyShare`) es la constancia del recorrido, medida con el coeficiente de variación: entera hasta el 5 % y cero desde el 20 %.
+- **Etiquetas:** Excelente ≥85, Buena ≥70, Mejorable ≥50, Revisar <50.
+- **Fundamento:**
+  - El orden de los pesos refleja lo que más pesa en la evidencia y en la práctica: el recorrido completo y la ausencia de fallos de técnica, y después el control de la bajada.
+  - **Todos los pesos y cortes son suposiciones del motor**, sin validar. Se ajustarán con los videos anotados de `test/fixtures/vision/`.
+  - La nota no "mide" la calidad de un músculo trabajando: resume las métricas que la cámara puede ver.
+
+## Velocidad lineal estimada (VBT, ADR 0018)
+
+- **Cálculo** (`estimatedVelocityMps`): la distancia que recorre en la fase de esfuerzo el punto que más se mueve, en largos de tronco, × 0,288 × tu estatura, ÷ la duración de esa fase.
+- **De dónde sale 0,288:** es la fracción hombro–cadera de la estatura en las tablas de segmentos de Drillis y Contini (1966, *sin verificar*).
+- **Límites:** es una **estimación**. Depende de la vista de la cámara, de que tus proporciones se parezcan a las medias y de la estatura del perfil. Sirve para comparar tus series entre sí (pérdida de velocidad), no para fijar zonas de velocidad absolutas como haría un encoder lineal.
+
 ## Lo que no se puede medir
 
 - **Espalda redondeada:** el modelo de pose no tiene puntos en la columna.

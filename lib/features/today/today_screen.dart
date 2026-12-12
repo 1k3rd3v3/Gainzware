@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
@@ -11,7 +12,9 @@ import '../plan/plan_setup_screen.dart';
 import '../plan/plan_snapshot.dart';
 import '../plan/week_strip.dart';
 import '../progress/body_summary.dart';
+import '../progress/consistency_matrix.dart';
 import '../progress/muscle_groups.dart';
+import '../progress/progress_insights.dart' show BodyMapCard;
 import '../progress/weekly_summary.dart';
 import '../quick_log/quick_log_sheet.dart';
 import '../session/session_screen.dart';
@@ -29,6 +32,11 @@ class TodayData {
     required this.nextWeek,
     required this.hasWeights,
     required this.sleepHours,
+    required this.form,
+    required this.fatigue,
+    required this.daySets,
+    required this.streak,
+    required this.hardSetsWeek,
   });
 
   final PlanSnapshot? plan;
@@ -50,6 +58,13 @@ class TodayData {
 
   /// Sueño de anoche medido por el reloj (Health Connect), si lo hay.
   final double? sleepHours;
+
+  // Telemetría (ADR 0018).
+  final Recommendation<TrainingForm>? form;
+  final Map<Muscle, double> fatigue;
+  final Map<String, int> daySets;
+  final int streak;
+  final int hardSetsWeek;
 
   /// Falta algo del primer arranque (perfil, plan o primer pesaje).
   bool get needsSetup => body.profile == null || plan == null || !hasWeights;
@@ -96,6 +111,11 @@ class TodayController extends ScreenController<TodayData> {
             ).value,
       hasWeights: body.weights.isNotEmpty,
       sleepHours: (await services.health.peek(now))?.sleepHours,
+      form: formToday(loadHistory(history: history, from: now.subtract(const Duration(days: 2)), now: now)),
+      fatigue: muscleFatigue(history: history, exercises: services.library.profiles, now: now),
+      daySets: hardSetsByDay(history),
+      streak: weekStreak(history: history, now: now, perWeek: plan?.settings.weekdays.length ?? 3),
+      hardSetsWeek: weeklyHardSetCounts(history: history, now: now, weeks: 1).single,
       backupDue: BackupReminder.isDue(
         last: lastExport,
         now: now,
@@ -145,13 +165,23 @@ class TodayScreen extends StatelessWidget {
               ScreenHeader(
                 kicker: longDate(d.now),
                 title: 'Hoy',
-                trailing: CircleIconButton(icon: Icons.tune, tooltip: 'Ajustes y datos', onPressed: onOpenSettings),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  CircleIconButton(
+                    icon: CupertinoIcons.plus,
+                    tooltip: 'Registro rápido: peso, comida o entrenar',
+                    onPressed: () => showQuickLog(context),
+                  ),
+                  const SizedBox(width: 8),
+                  CircleIconButton(icon: CupertinoIcons.slider_horizontal_3, tooltip: 'Ajustes y datos', onPressed: onOpenSettings),
+                ]),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gz.gutter, 12, Gz.gutter, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Reveal(index: i++, child: _Telemetry(data: d)),
+                    const SizedBox(height: Gz.gap),
                     if (d.needsSetup) ...[
                       Reveal(index: i++, child: _SetupCard(data: d, onOpenSettings: onOpenSettings)),
                       const SizedBox(height: Gz.gap),
@@ -175,7 +205,7 @@ class TodayScreen extends StatelessWidget {
                               ButtonSegment(
                                 value: l,
                                 label: Text(l.label),
-                                icon: Icon(l == TrainingLocation.home ? Icons.home_outlined : Icons.fitness_center),
+                                icon: Icon(l == TrainingLocation.home ? CupertinoIcons.house : Icons.fitness_center),
                               ),
                           ],
                           selected: {profile.location},
@@ -190,12 +220,11 @@ class TodayScreen extends StatelessWidget {
                       Reveal(index: i++, child: _CheckinCard(onSave: c.saveCheckin, sleepHours: d.sleepHours)),
                     ],
                     const SizedBox(height: Gz.gap),
-                    Reveal(index: i++, child: _WeightPanel(body: d.body, onTap: onOpenProgress)),
+                    Reveal(index: i++, child: BodyMapCard(fatigue: d.fatigue, volume: d.volume, targets: p?.targets)),
                     const SizedBox(height: Gz.gap),
-                    Reveal(
-                      index: i++,
-                      child: _SignalsRow(plan: p, body: d.body, volume: d.volume, onPlan: onOpenPlan, onProgress: onOpenProgress),
-                    ),
+                    Reveal(index: i++, child: ConsistencyMatrix(daySets: d.daySets, now: d.now, streak: d.streak)),
+                    const SizedBox(height: Gz.gap),
+                    Reveal(index: i++, child: _WeightPanel(body: d.body, onTap: onOpenProgress)),
                   ],
                 ),
               ),
@@ -219,6 +248,7 @@ class _SessionHero extends StatelessWidget {
     final p = plan;
     if (p == null) {
       return GzCard(
+      marked: true,
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,13 +277,15 @@ class _SessionHero extends StatelessWidget {
     final sets = routine.slots.fold(0, (a, s) => a + p.prescriptionFor(s).sets);
     // Estimación para planificar el día: ~1 min por serie más ~2 de
     // descanso, y 5 de calentamiento. Solo informativa.
-    final minutes = sets * 3 + 5;
+    // La misma estimación que el plan (engine.sessionMinutes).
+    final minutes = routine.minutes.round();
     final rir = routine.slots.isEmpty ? null : p.prescriptionFor(routine.slots.first).targetRir;
     final r = p.readiness;
     final first = routine.slots.isEmpty ? null : routine.slots.first.exercise;
     return GzCard(
+      marked: true,
       padding: EdgeInsets.zero,
-      radius: 32,
+      radius: 20,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -301,7 +333,7 @@ class _SessionHero extends StatelessWidget {
                 Text(p.isTrainingDay ? 'SESIÓN DE HOY' : 'DESCANSO · PRÓXIMA SESIÓN', style: Gz.kickerStyle),
                 const SizedBox(height: 6),
                 Text(routine.name,
-                    style: const TextStyle(fontFamily: Gz.display, fontSize: 32, height: 1.1, fontWeight: FontWeight.w700, letterSpacing: -0.9)),
+                    style: const TextStyle(fontFamily: Gz.display, fontSize: 34, height: 1.1, fontWeight: FontWeight.w700, letterSpacing: 0)),
                 const SizedBox(height: 6),
                 Text('${routine.slots.length} ejercicios · $sets series · ~$minutes min',
                     style: const TextStyle(color: Gz.muted, fontFeatures: [FontFeature.tabularFigures()])),
@@ -325,13 +357,13 @@ class _SessionHero extends StatelessWidget {
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: () => _start(context, followPlan: true),
-                      icon: const Icon(Icons.play_arrow_rounded),
+                      icon: const Icon(CupertinoIcons.play_fill),
                       label: Text(p.trainedToday ? 'Continuar' : (p.isTrainingDay ? 'Empezar' : 'Entrenar igual')),
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                     ),
                   ),
                   const SizedBox(width: 10),
-                  CircleIconButton(icon: Icons.format_list_bulleted, tooltip: 'Ver rutinas del plan', onPressed: onOpenPlan),
+                  CircleIconButton(icon: CupertinoIcons.list_bullet, tooltip: 'Ver rutinas del plan', onPressed: onOpenPlan),
                 ]),
               ],
             ),
@@ -502,124 +534,6 @@ class _WeightPanel extends StatelessWidget {
 
 /// Bloque, calorías y series en una sola superficie con tres columnas: se
 /// leen de un vistazo sin repetir tres tarjetas iguales.
-class _SignalsRow extends StatelessWidget {
-  const _SignalsRow({
-    required this.plan,
-    required this.body,
-    required this.volume,
-    required this.onPlan,
-    required this.onProgress,
-  });
-
-  final PlanSnapshot? plan;
-  final BodySummary body;
-  final Map<Muscle, double> volume;
-  final VoidCallback onPlan;
-  final VoidCallback onProgress;
-
-  @override
-  Widget build(BuildContext context) {
-    final b = plan?.block.value;
-    final left = b == null ? 0 : b.length - b.week;
-    final target = body.target?.value.kcal;
-    final kcalLeft = target == null ? null : target - body.kcalToday;
-    final adjust = body.adjustment?.value ?? 0;
-    final total = volume.values.fold(0.0, (a, v) => a + v);
-    final groups = MuscleGroup.values;
-    final avg = [for (final g in groups) g.averageSets(volume)];
-    const num = TextStyle(fontSize: 22, height: 1.1, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]);
-
-    Widget column({
-      required String label,
-      required String semantics,
-      required Widget value,
-      required Widget visual,
-      required String note,
-      required VoidCallback onTap,
-    }) =>
-        Expanded(
-          child: Semantics(
-            button: true,
-            label: semantics,
-            child: InkWell(
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: Gz.labelStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    const SizedBox(height: 10),
-                    SizedBox(height: 40, child: Align(alignment: Alignment.centerLeft, child: visual)),
-                    const SizedBox(height: 10),
-                    value,
-                    const SizedBox(height: 2),
-                    Text(note, style: Gz.noteStyle, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-
-    const rule = VerticalDivider(width: 1, thickness: 1, color: Color(0x12FFFFFF), indent: 18, endIndent: 18);
-    return GzCard(
-      padding: EdgeInsets.zero,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            column(
-              label: 'Bloque',
-              semantics: b == null ? 'Bloque: sin plan' : (b.isDeload ? 'Bloque: semana de descarga' : 'Bloque: semana ${b.week} de ${b.length - 1}'),
-              visual: ProgressRing(value: b == null ? 0 : b.week / b.length, size: 40, stroke: 5, color: Gz.training),
-              value: Text(b == null ? '—' : (b.isDeload ? 'Desc.' : '${b.week}/${b.length - 1}'), style: num),
-              note: b == null ? 'Sin plan' : (b.isDeload ? 'Descarga' : 'Descarga en $left sem'),
-              onTap: onPlan,
-            ),
-            rule,
-            column(
-              label: 'Calorías',
-              semantics: 'Calorías de hoy: ${thousands(body.kcalToday)}${target == null ? '' : ' de ${thousands(target)}'}',
-              visual: SizedBox(
-                width: double.infinity,
-                child: MeterBar(value: target == null || target == 0 ? 0 : body.kcalToday / target, height: 6, color: Gz.kcal),
-              ),
-              value: Text(thousands(body.kcalToday), style: num),
-              note: adjust != 0
-                  ? 'Ajuste ${adjust > 0 ? '+' : '−'}${adjust.abs()}/día'
-                  : target == null
-                      ? 'Sin objetivo'
-                      : kcalLeft! > 0
-                          ? 'Faltan ${thousands(kcalLeft)}'
-                          : 'Cumplido',
-              onTap: onProgress,
-            ),
-            rule,
-            column(
-              label: 'Series',
-              semantics: [
-                'Series esta semana: ${decimal(total)}',
-                for (final (i, g) in groups.indexed) '${g.label} ${decimal(avg[i])}',
-              ].join(', '),
-              visual: MiniBars(
-                values: [for (final a in avg) a / weeklySetsMax],
-                strong: [for (final a in avg) a >= weeklySetsMin],
-                height: 32,
-                color: Gz.training,
-              ),
-              value: Text(decimal(total), style: num),
-              note: 'Meta ${weeklySetsMin.toInt()}–${weeklySetsMax.toInt()}',
-              onTap: onProgress,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Aviso de respaldo: rojo porque es un riesgo real de perder datos.
 class _BackupCard extends StatelessWidget {
   const _BackupCard({required this.last, required this.now, required this.onExport});
 
@@ -633,7 +547,7 @@ class _BackupCard extends StatelessWidget {
     return GzCard(
       borderColor: Gz.warn,
       child: Row(children: [
-        const Icon(Icons.cloud_off_outlined, color: Gz.warn),
+        const Icon(CupertinoIcons.cloud, color: Gz.warn),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -695,10 +609,10 @@ class _SetupCard extends StatelessWidget {
           for (final (title, note, ok, open) in steps)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(ok ? Icons.check_circle : Icons.radio_button_unchecked, color: ok ? Gz.accent : Gz.dim),
+              leading: Icon(ok ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle, color: ok ? Gz.accent : Gz.dim),
               title: Text(title, style: TextStyle(color: ok ? Gz.muted : Gz.text, fontWeight: FontWeight.w600)),
               subtitle: ok ? null : Text(note, style: Gz.noteStyle),
-              trailing: ok ? null : const Icon(Icons.chevron_right),
+              trailing: ok ? null : const Icon(CupertinoIcons.chevron_right),
               onTap: ok ? null : open,
             ),
         ],
@@ -757,5 +671,40 @@ class _WeeklyCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+
+/// Cabecera de telemetría: volumen de la semana, recuperación estimada,
+/// racha y calorías que faltan (ADR 0018).
+class _Telemetry extends StatelessWidget {
+  const _Telemetry({required this.data});
+
+  final TodayData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    final form = d.form;
+    final target = d.body.target?.value.kcal;
+    final left = target == null ? null : (target - d.body.kcalToday).round();
+    final formPct = form == null ? null : form.why.inputs['forma_pct'] as double?;
+    return TelemetryStrip(cells: [
+      ('VOLUMEN', '${d.hardSetsWeek}', 'series/sem', Gz.training),
+      (
+        'FORMA EST',
+        formPct == null ? '—' : '${formPct >= 0 ? '+' : ''}${formPct.round()}%',
+        form == null ? 'sin datos' : form.value.label.toLowerCase(),
+        switch (form?.value) {
+          TrainingForm.fresh => Gz.recovery,
+          TrainingForm.productive => Gz.training,
+          TrainingForm.loaded => Gz.kcal,
+          TrainingForm.overloaded => Gz.warn,
+          null => Gz.muted,
+        },
+      ),
+      ('RACHA', '${d.streak}', d.streak == 1 ? 'semana' : 'semanas', Gz.text),
+      ('KCAL', left == null ? '—' : thousands(left.abs()), left == null ? 'sin meta' : (left >= 0 ? 'faltan' : 'de más'), Gz.kcal),
+    ]);
   }
 }

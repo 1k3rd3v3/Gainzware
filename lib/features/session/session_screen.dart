@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/device.dart';
@@ -15,6 +16,7 @@ import '../train/exercise_picker.dart';
 import '../train/explanation_tile.dart';
 import 'session_controller.dart';
 import 'live_count_panel.dart';
+import 'muscle_feedback_sheet.dart';
 import 'session_controls.dart';
 import 'set_report_card.dart';
 
@@ -60,6 +62,13 @@ class _SessionScreenState extends State<SessionScreen> {
   void _toast(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), margin: _above));
 
+  /// Terminar: primero la valoración por músculo (se puede omitir).
+  Future<void> _finish() async {
+    final id = _c?.sessionId;
+    if (id != null) await showMuscleFeedback(context, sessionId: id);
+    if (mounted) Navigator.of(context).pop();
+  }
+
   Future<void> _save() async {
     final c = _c!;
     final error = await c.logSet();
@@ -86,7 +95,7 @@ class _SessionScreenState extends State<SessionScreen> {
       content: record == null
           ? const Text('Serie guardada')
           : Row(children: [
-              const Icon(Icons.emoji_events_outlined, color: Gz.bg, size: 20),
+              const Icon(CupertinoIcons.rosette, color: Gz.bg, size: 20),
               const SizedBox(width: 10),
               Expanded(child: Text(record.why.summary)),
             ]),
@@ -233,7 +242,7 @@ class _SessionScreenState extends State<SessionScreen> {
                     left: Gz.gutter,
                     right: Gz.gutter,
                     bottom: 24 + MediaQuery.paddingOf(context).bottom,
-                    child: _ControlBar(controller: c, onSave: _save, onFinish: () => Navigator.of(context).pop()),
+                    child: _ControlBar(controller: c, onSave: _save, onFinish: _finish),
                   ),
                   if (c.lastSetAt != null)
                     Positioned(
@@ -273,7 +282,7 @@ class _TopBar extends StatelessWidget {
           Row(
             children: [
               CircleIconButton(
-                icon: Icons.close,
+                icon: CupertinoIcons.xmark,
                 tooltip: 'Salir de la sesión',
                 onPressed: () => Navigator.of(context).pop(),
               ),
@@ -291,7 +300,7 @@ class _TopBar extends StatelessWidget {
                   ],
                 ),
               ),
-              CircleIconButton(icon: Icons.format_list_bulleted, tooltip: 'Ejercicios de la sesión', onPressed: onList),
+              CircleIconButton(icon: CupertinoIcons.list_bullet, tooltip: 'Ejercicios de la sesión', onPressed: onList),
             ],
           ),
           if (!c.isEmpty) ...[
@@ -381,7 +390,7 @@ class _ExercisePanel extends StatelessWidget {
                 Positioned.fill(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(32),
+                      borderRadius: BorderRadius.circular(18),
                       gradient: RadialGradient(
                         center: const Alignment(0, 0.4),
                         radius: 0.85,
@@ -396,13 +405,13 @@ class _ExercisePanel extends StatelessWidget {
                   top: 0,
                   child: Column(children: [
                     if (e.vision != null) ...[
-                      CircleIconButton(icon: Icons.videocam_outlined, tooltip: 'Contar repeticiones con la cámara aquí', onPressed: onCamera),
+                      CircleIconButton(icon: CupertinoIcons.videocam, tooltip: 'Contar repeticiones con la cámara aquí', onPressed: onCamera),
                       const SizedBox(height: 8),
                     ],
-                    CircleIconButton(icon: Icons.swap_horiz, tooltip: 'Cambiar por otro ejercicio', onPressed: onSwap),
+                    CircleIconButton(icon: CupertinoIcons.arrow_right_arrow_left, tooltip: 'Cambiar por otro ejercicio', onPressed: onSwap),
                     const SizedBox(height: 8),
                     CircleIconButton(
-                      icon: Icons.info_outline,
+                      icon: CupertinoIcons.info_circle,
                       tooltip: 'Técnica completa',
                       onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => ExerciseDetailScreen(exercise: e),
@@ -414,7 +423,7 @@ class _ExercisePanel extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 12),
-        Text(e.name, style: const TextStyle(fontFamily: Gz.display, fontSize: 26, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -0.6)),
+        Text(e.name, style: const TextStyle(fontFamily: Gz.display, fontSize: 28, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: 0)),
         const SizedBox(height: 4),
         Text(
           [...e.primary, ...e.secondary].map((m) => m.label).join(' · '),
@@ -514,7 +523,7 @@ class _TargetCard extends StatelessWidget {
               ])),
             )
           else
-            Text(why, style: const TextStyle(fontFamily: Gz.display, fontSize: 20, fontWeight: FontWeight.w700)),
+            Text(why, style: const TextStyle(fontFamily: Gz.display, fontSize: 22, fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             Pill(plan),
@@ -660,7 +669,7 @@ class _SetRow extends StatelessWidget {
             border: w == null ? Border.all(color: const Color(0x2EFFFFFF), width: 1.5) : null,
             boxShadow: w == null ? null : [BoxShadow(color: Gz.training.withValues(alpha: 0.5), blurRadius: 10)],
           ),
-          child: w == null ? null : const Icon(Icons.check, size: 16, color: Gz.bg),
+          child: w == null ? null : const Icon(CupertinoIcons.checkmark, size: 16, color: Gz.bg),
         ),
       ]),
     );
@@ -697,7 +706,7 @@ class _ControlBar extends StatelessWidget {
         ),
     };
     return Glass(
-      radius: 36,
+      radius: 22,
       padding: const EdgeInsets.all(8),
       child: SizedBox(
         height: 56,
@@ -705,7 +714,7 @@ class _ControlBar extends StatelessWidget {
           IconButton(
             tooltip: 'Ejercicio anterior',
             onPressed: c.index > 0 ? c.previous : null,
-            icon: const Icon(Icons.skip_previous_rounded),
+            icon: const Icon(CupertinoIcons.backward_end),
             iconSize: 26,
           ),
           const SizedBox(width: 4),
@@ -723,7 +732,7 @@ class _ControlBar extends StatelessWidget {
           IconButton(
             tooltip: complete ? 'Guardar una serie extra' : 'Siguiente ejercicio',
             onPressed: complete ? onSave : (last ? null : c.next),
-            icon: Icon(complete ? Icons.add_rounded : Icons.skip_next_rounded),
+            icon: Icon(complete ? CupertinoIcons.plus : CupertinoIcons.forward_end),
             iconSize: 26,
           ),
         ]),
@@ -852,7 +861,7 @@ class _EmptySession extends StatelessWidget {
               style: TextStyle(color: Gz.muted),
             ),
             const SizedBox(height: 20),
-            FilledButton.icon(onPressed: onAdd, icon: const Icon(Icons.add), label: const Text('Agregar ejercicio')),
+            FilledButton.icon(onPressed: onAdd, icon: const Icon(CupertinoIcons.plus), label: const Text('Agregar ejercicio')),
           ],
         ),
       );
@@ -885,7 +894,7 @@ class _ExerciseListSheet extends StatelessWidget {
                     selected: i == c.index,
                     selectedColor: Gz.text,
                     leading: Icon(
-                      c.isComplete(id) ? Icons.check_circle : Icons.radio_button_unchecked,
+                      c.isComplete(id) ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle,
                       color: c.isComplete(id) ? Gz.accent : Gz.dim,
                     ),
                     title: Text(c.services.library.byId[id]!.name),
@@ -901,7 +910,7 @@ class _ExerciseListSheet extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.all(Gz.gutter),
-            child: OutlinedButton.icon(onPressed: onAdd, icon: const Icon(Icons.add), label: const Text('Agregar ejercicio')),
+            child: OutlinedButton.icon(onPressed: onAdd, icon: const Icon(CupertinoIcons.plus), label: const Text('Agregar ejercicio')),
           ),
         ],
       ),
